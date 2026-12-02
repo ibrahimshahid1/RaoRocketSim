@@ -7,57 +7,115 @@ area $2\pi r_1^2(1-\cos\eta)$ \cite[PDF pp.~8, 16, printed pp.~5, 13, Eq.~17]{si
 With $A/A^*=(R/r_1)^2$ (our derivation), $M$ is the supersonic root of the area--Mach
 relation \cite[PDF p.~220, printed p.~204, Eq.~5.20]{anderson}.
 
-GCI follows \cite[PDF pp.~5--7, printed pp.~3--5, Eqs.~1--7]{celik2008}. It is applied
-to integrated functionals, because Richardson extrapolation fails at discontinuities
-\cite{nparcspatial2021}.
+\textbf{GCI.} GCI follows \cite[PDF pp.~1--2, printed pp.~078001-1--2, Eqs.~1--7]{celik2008};
+iteration error follows its appendix (PDF pp.~3--4, Eqs.~A1--A3). It is applied to
+integrated functionals and to samples in smooth regions (Celik shows profile error bars,
+PDF pp.~2--3); Richardson extrapolation fails at discontinuities \cite{nparcspatial2021}.
+Eq.~A1 (PDF p.~3, printed p.~078001-3) defines
+$\varepsilon^n_{\mathrm{iter}}=(\phi^{n+1}-\phi^n)/(\lambda-1)$, and Eq.~A3 (PDF p.~4,
+printed p.~078001-4) prints $\delta_{\mathrm{iter}}=\|\varepsilon^n_{\mathrm{iter}}\|/(\lambda_{\mathrm{ave}}-1)$.
+Read literally, A3 divides by $(\lambda-1)$ twice and fails an exact geometric-history
+test, so the code applies A1 with $\lambda_{\mathrm{ave}}$; the limiter $|\lambda|<2$ is
+applied by clipping each $\lambda_i$ at 2, and $\lambda_{\mathrm{ave}}\ge1$ gives
+UNAVAILABLE (project policy).
 
-\textbf{E05: FAIL as pre-registered.} The maximum errors are non-monotone in two of
-four cases, and a third case converges at order 0.76. The cause is the exit-lip special
-row, whose last interior point lies at 0.18--0.54 of the normal near-axis spacing
-(MOC-27).
-Post hoc, excluding that row, the interior max-norm order is 1.59--1.76 and the axis
-order is within 0.02 of it. In E05b, exit-plane mass and thrust converge at order about
-2.0 in the $15^\circ$ cones and are barely affected by the lip row. The $25^\circ$ cases
-are invalid as an oracle, because their exit plane lies partly upstream of the start
-line's axis foot.
+\textbf{GCI admissibility (project policy, revision 2).} Celik's Eq.~3a takes absolute
+values to force extrapolation toward zero grid spacing, flags $\varepsilon_{32}/\varepsilon_{21}<0$ as
+oscillatory, and states that the procedure fails when either difference is near zero
+\cite[PDF p.~2, printed p.~078001-2]{celik2008}; iteration error should be at least an
+order below discretisation error, with $|\lambda|<2$ (PDF p.~4, printed p.~078001-4).
+\code{tests/experiments/nozzle/moc_ext_cfd_uncertainty.py} types each estimate
+AVAILABLE or UNAVAILABLE\_\{NONFINITE: non-finite or unordered data;
+ITERATIVE\_CONTAMINATION: a CFD case without a stationarity PASS (Section~\ref{sec:cfd})
+or no AVAILABLE iteration error; ZERO\_DIFFERENCE: $|\varepsilon_{21}|$ or
+$|\varepsilon_{32}|$ below $\max(10\times$ iteration error, floor of
+Table~\ref{tab:gci-policy}$)$; OSCILLATORY; NONCONVERGENT: no root $p\in(0,10]$ of
+Celik's Eq.~3 without its outer absolute value (for constant $r$, a ratio in $(0,1]$; for
+non-constant $r$ a ratio below 1 can converge: $r_{21}=2$, $r_{32}=1.3$, $p=1.5$ gives
+0.746); ORDER\_OUTSIDE\_WINDOW: $p\notin[1.0,2.5]$; NEAR\_ZERO\_REFERENCE: relative form
+with $|f_1|$ below the reference scale (absolute form reported)\}. A comparison is
+AGREE\_WITHIN\_NUMERICAL, DISAGREE or UNDETERMINED (Section~\ref{sec:cfd}); AGREE also
+needs order evidence: four or more levels with $|\Delta p|\le0.5$ across overlapping
+triplets, or three levels with $|p-2|\le0.5$. The ratio
+$\mathrm{GCI}_{32}/(r^p\mathrm{GCI}_{21})$ is a diagnostic only: for a constant-$r$
+triplet with $p$ from that triplet it equals $|f_1/f_2|$. E05's earlier helper predates
+this policy, and its recorded statuses stand. The policy (rev2.1, $F_s=1.25$) is frozen
+in that module.
 
-\textbf{MOC-14, narrowed.} No active defect was found on the two tested paths. On the forward-net axis process
-(\code{nasa_moc._calc_axial_mesh_point}, which evaluates the source at the off-axis
-parent), E05 never met the pre-registered trigger of an axis order more than 0.5 below
-interior. \code{solve_axis_point} was unit-probed in E06, at order about 2 in $M$ and 3
-in $x$. The BVP residual source term \code{rao_residuals._source_axisym} (with its
-$r\le10^{-12}\Rightarrow S=0$ guard) and its JAX mirrors were not exercised. MOC-14
-stays open for that path until X0 adds a midpoint-limit oracle test.
+\textbf{Floor of VTK-derived observables (open tightening).} The CFD floor's basis
+(\texttt{writePrecision} 15) covers OFstream outputs (\texttt{.dat}, sets, fields,
+polyMesh) but not VTK surfaces: ASCII legacy VTK carries 6 significant digits and both
+encodings are float32 (\texttt{vtkWritePolyDataTemplates.C}:100, 106--119;
+\texttt{vtkWriteOps.C}:98--114 at 65eda17); B2 measured area-vector errors of
+$4.5\times10^{-5}$ (ASCII) and $9.0\times10^{-7}$ (binary) of $\max|S_f|$. The next policy
+version, frozen before any CFD1 data, will give VTK-derived observables the floor
+$\max(10^{-9},\text{propagated data resolution})$ and take quadrature area vectors from
+polyMesh or the exact face table; no CFD GCI is computed before then, and the rev2.1
+values are unchanged. Pointwise CFD samples use $r=y/\cos h$ on the flat-faced wedge of
+half-angle $h$ (a wedge term, reported only).
 
-\textbf{Other evidence.} E07b matches the BVP (Section~\ref{sec:g4}), and the NASA
-M3.5Perf parity \cite{rice2003} remains. E14 is INFEASIBLE. Farley and Campbell's
-contours are the 8/10 streamlines of Clippinger's sharp-throat nozzles, with a wall
-radius of about 0.8 throat diameters \cite[PDF p.~4]{farley1960}, and include
-boundary-layer corrections \cite[Fig.~2, PDF p.~19]{farley1960}. No coordinates are
-tabulated. Back's taps \cite[PDF pp.~9, 13]{back} and the field of Cuffel et al.\
+\begingroup\scriptsize\setlength{\tabcolsep}{4pt}
+\par\addvspace{\LTpre}\noindent\begin{minipage}{\linewidth}\centering\captionsetup{hypcap=false}
+\captionof{table}{Per-observable scales and caps (pre-registered policy rev2.1). Floor
+$=10^{-10}$ (MOC ladders) or $10^{-9}$ (CFD) $\times\max(|f_1|,\text{floor scale})$.
+Caps from \texttt{RaoFieldConvergenceTolerances}
+(\protect\code{src/lrekit/components/nozzle/solvers/variational.py}); new caps are tightening.}
+\label{tab:gci-policy}
+\begin{tabular}{@{}lllccl@{}}
+\toprule\textbf{Observable} & \textbf{Normalisation} & \textbf{Forms} & \textbf{Ref.\ scale} & \textbf{Floor scale} & \textbf{Cap}\\\midrule
+$C_{F,\mathrm{vac}}$ & $p_0A^*_{\mathrm{wedge}}$ & abs., rel. & 0.1 & 1.0 & $10^{-3}$ rel.\ (existing)\\
+$\dot m$ & $\dot m_{\mathrm{1D,ideal}}$ & abs., rel. & 0.1 & 1.0 & $10^{-3}$ rel.\ (new)\\
+$C_D$, $C_F/C_D$ & none & abs., rel. & 0.1 & 1.0 & $10^{-3}$ rel.\ (new)\\
+exit $\bar M$, Mach sample & none & abs.\ (rel.\ reported) & 0.1 & 1.0 & $5\times10^{-3}$ abs.\ (existing)\\
+$\theta$ sample & deg & abs.\ only & -- & 1.0 & $0.05^\circ$ abs.\ (existing)\\
+$p/p_0$ sample & $p_0$ & abs.\ (rel.\ reported) & $10^{-3}$ & $10^{-2}$ & $10^{-3}$ abs.\ (existing)\\
+sonic $x/R_t$ & $R_t$ & abs.\ only & -- & 1.0 & none (never AGREE)\\
+\bottomrule
+\end{tabular}\par\end{minipage}\par\addvspace{\LTpost}
+\endgroup
+
+\textbf{E05} is FAIL as pre-registered (Table~\ref{tab:experiments}). The cause is the
+exit-lip special row (MOC-27); excluding it post hoc, the axis order is within 0.02 of
+the interior order. The $25^\circ$ cases of E05b are invalid as an oracle, because their
+exit plane lies partly upstream of the start line's axis foot.
+
+\textbf{MOC-14, narrowed.} No active defect was found on the two tested paths. On the
+forward-net axis process (\code{_calc_axial_mesh_point} in
+\code{src/lrekit/components/nozzle/solvers/nasa.py}, which evaluates the source at the
+off-axis parent), E05 never met the pre-registered trigger of an axis order more than 0.5
+below interior. \code{solve_axis_point} was unit-probed in E06. The BVP residual source term \code{_source_axisym}
+(\code{solvers/residuals.py}, with its $r\le10^{-12}\Rightarrow S=0$ guard) and its JAX
+mirrors were not exercised. MOC-14 stays open for that path until X0 adds a
+midpoint-limit oracle test.
+
+\textbf{Other evidence.} The NASA M3.5Perf parity \cite{rice2003} remains. Back's
+taps \cite[PDF pp.~9, 13]{back} and the field of Cuffel et al.\
 \cite[PDF pp.~1--2]{cuffel1969} are viscous measurements and support only benchmark
 agreement.
 
-\begingroup\footnotesize
+\begingroup\scriptsize
 \par\addvspace{\LTpre}{\centering\begin{tabular}{@{}P{0.30\linewidth}P{0.50\linewidth}P{0.13\linewidth}@{}}
 \toprule\textbf{Approach} & \textbf{Assessment} & \textbf{Verdict}\\\midrule
 Exact oracles (source flow, uniform, planar simple wave) & Exact for the same model; cheap; gives observed order & \textbf{X0}\\
 NASA M3.5Perf code-to-code & Same method family & keep\\
 Published data (Back, Cuffel, Farley--Campbell) & Real viscous flow; digitisation; Farley lacks coordinates & B0\\
-External Euler CFD & Independent full field & CFD1 (D1)\\
+External Euler CFD & Independent full field & CFD1a, CFD1k (D1, D12)\\
 In-repo Euler FV & Not independent of the team & reject\\
 Explicit axis limit $S\to(\partial\theta/\partial r)\sin\mu$ & Only if an untested path shows degraded order & conditional\\
 \bottomrule
 \end{tabular}\par}\addvspace{\LTpost}
 \endgroup
 
-\begingroup\footnotesize
+\begingroup\scriptsize
 \par\addvspace{\LTpre}{\centering\begin{tabular}{@{}P{0.09\linewidth}P{0.36\linewidth}P{0.30\linewidth}P{0.17\linewidth}@{}}
 \toprule\textbf{ID} & \textbf{Numerical verification} & \textbf{Benchmark agreement} & \textbf{Physical validation}\\\midrule
-X0 & Oracles; order $\ge1.5$ on all nodes including the lip row; midpoint-limit test for \code{_source_axisym}; functional GCI & n/a & n/a\\
-B0 & Double digitisation within reading resolution & assets: Back, Cuffel, Ruf--McDaniels, TP-1207, Boldman, TP-2725 & n/a\\
+X0 & \multicolumn{3}{P{\dimexpr0.83\linewidth+4\tabcolsep\relax}@{}}{Oracles; order $\ge1.5$ on all nodes including the lip row; axis probe order $\ge1$ with no zero-branch hits (E06); midpoint-limit test for \code{_source_axisym}; functional GCI under the admissibility policy. \emph{Benchmark agreement and physical validation: n/a.}}\\
+B0 & Double digitisation within reading resolution & Assets: Back, Cuffel, Ruf--McDaniels, TP-1207, Boldman, TP-2725 (TP-2725 adjusted column reproduced under its own convention) & n/a\\
 Q0 & Reproduces the t19 metrics (done) & n/a & n/a\\
-A0 & Oracle orders and GCI across the domain & CFD1 and B0 comparisons & only with matched data\\
+A0 & Per capability, oracle orders and admissible GCI across the declared domain; N2 for derivative claims & CFD1a, B0 and, per capability, CFD1b/CFD1c & only with matched data\\
 \bottomrule
 \end{tabular}\par}\addvspace{\LTpost}
 \endgroup
+A0 delivers capability-specific envelopes with their own prerequisites: smooth constant
+gas (X0, N0, CFD1a, M0), derivatives (N2), frozen variable gas (T1a, T1b), shocks (S1),
+viscous (V0c).

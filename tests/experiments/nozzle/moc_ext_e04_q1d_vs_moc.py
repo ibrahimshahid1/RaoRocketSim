@@ -10,7 +10,7 @@ import math
 
 import numpy as np
 
-from scripts import moc_ext_e00_common as C
+from tests.experiments.nozzle import moc_ext_e00_common as C
 
 REL_TOL = 1.0e-10
 P0_OVER_PA = (20.0, 50.0, 100.0)

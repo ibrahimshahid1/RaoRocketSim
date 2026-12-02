@@ -1,0 +1,306 @@
+"""Static checks of the rev2 CFD case families (tests/experiments/nozzle/moc_ext_cfd_case_families.py).
+
+Write-only research code, opt-in; never runs OpenFOAM or any other process (subprocess is monkeypatched).  Uses a
+synthetic Nozzle-B-like contour, a synthetic inflow-plane file and a manufactured NASA-7 set.
+"""
+
+import io
+import json
+import math
+import os
+import subprocess
+
+import numpy as np
+import pytest
+
+from tests.experiments.nozzle import moc_ext_cfd_case_families as fam
+
+E13 = fam.E13
+BASE = dict(turn_limit_deg=0.5, coarse_dx_rt=0.05, coarse_nr=8)
+
+
+def _synthetic_src():
+    Rt, Rd, tb = 1.0, 0.382, math.radians(20.0)
+    ph = np.linspace(0.0, tb, 400)
+    arc = np.c_[Rd * np.sin(ph), Rt + Rd * (1.0 - np.cos(ph))]
+    xB, rB = arc[-1]
+    xE, rE = 2.0, 1.6
+    t = np.linspace(0.0, 1.0, 30)[1:]
+    dx = xE - xB
+    h00, h10, h01, h11 = 2 * t**3 - 3 * t**2 + 1, t**3 - 2 * t**2 + t, -2 * t**3 + 3 * t**2, t**3 - t**2
+    r = h00 * rB + h10 * dx * math.tan(tb) + h01 * rE + h11 * dx * math.tan(math.radians(8.0))
+    wall = np.vstack([arc, np.c_[xB + t * dx, r]])
+    cfg = dict(Rt=1.0, epsilon=rE**2, gamma=1.23, starting_line_method="kliegel_levine")
+    return dict(wall_raw=wall, theta_B=tb, B=(xB, rB), E=(xE, rE), E_state=dict(M=2.5, theta_rad=0.14),
+                B_state=dict(M=1.9, theta_rad=tb), D=(1.0, 1.0), thrust_coefficient=1.5, Rt=Rt, Rd=Rd, Ru=1.5,
+                gamma=1.23, epsilon=rE**2, config=cfg, kind="synthetic", files={})
+
+
+def _plane(tmp, src, p, profile, name):
+    xs, rw, tw = fam.choose_x_s(src, p)
+    path = os.path.join(tmp, name)
+    with open(path, "w") as f:
+        json.dump(fam.synthetic_inflow_plane("nozzleB", xs, rw, tw, src["gamma"], profile=profile), f)
+    return fam.load_inflow_plane(path, allow_synthetic=True, case="nozzleB")
+
+
+def _ctx(tmp, src, p, plane, nasa7, **kw):
+    return dict(dict(nozzleB_src=src, p=p, base=BASE, nozzleB_plane=plane, top_plane=None, nasa7=nasa7,
+                     include_l4_matched=False, kl_sensitivities=True, inputs=str(tmp), ds=1e-4,
+                     top_plane_search_dir=str(tmp)), **kw)
+
+
+@pytest.fixture(scope="module")
+def world(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp("families")
+
+    def _no_process(*a, **k):
+        raise AssertionError("case writer spawned a process")
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(subprocess, "Popen", _no_process)
+        src = _synthetic_src()
+        p = dict(E13.DEFAULTS, gamma=src["gamma"])
+        plane = _plane(str(tmp), src, p, "nonuniform", "plane_nonuniform.json")
+        n7path = os.path.join(str(tmp), "nasa7.json")
+        fam.write_nasa7(n7path, fam.manufactured_nasa7_set())
+        nasa7 = fam.load_nasa7(n7path)
+        plans, unavailable = fam.family_plans(_ctx(tmp, src, p, plane, nasa7))
+        walls = {}
+        built = {pl["case_id"]: (pl, fam.build_case(pl, walls)) for pl in plans}
+        yield dict(tmp=tmp, src=src, p=p, plane=plane, nasa7=nasa7, plans=plans, unavailable=unavailable,
+                   walls=walls, built=built)
+
+
+def test_families_present_and_static_checks(world):
+    fams = {pl["family"] for pl in world["plans"]}
+    assert fams == {"nozzleB_fullconv", "nozzleB_matched", "top_fullconv", "janaf_fullconv", "kl_throat"}
+    assert [u["family"] for u in world["unavailable"]] == ["top_matched"]
+    for cid, (pl, (files, man, mesh)) in world["built"].items():
+        assert man["static_checks"]["all_pass"], (cid, man["static_checks"])
+        assert man["geometry"]["faceting"]["polyline_turn_ok"] and man["geometry"]["faceting"]["segment_ratio_ok"]
+        assert man["schema"] == E13.MANIFEST_SCHEMA and man["case_id"] == cid and man["family"] == pl["family"]
+        assert man["runtime_compatibility"].startswith("PENDING") and man["solver_executed"] is False
+
+
+def test_no_forbidden_function_object_in_any_mu_zero_case(world):
+    for cid, (pl, (files, man, mesh)) in world["built"].items():
+        assert E13.transport_mu_zero(files) is True, cid
+        assert E13.forbidden_function_objects(files) == [], cid
+        assert man["static_checks"]["no_forbidden_function_objects_when_mu_zero"]
+    files = dict(next(iter(world["built"].values()))[1][0])
+    files["system/functions"] += "\n#includeFunc forcesCompressible(name=wallForces, patches=(wall))\n"
+    assert E13.forbidden_function_objects(files) == ["system/functions: forcesCompressible"]
+
+
+def test_wall_faces_closure_and_normals_every_family(world):
+    seen = set()
+    for cid, (pl, (files, man, mesh)) in world["built"].items():
+        seen.add(pl["family"])
+        wt = np.load(io.BytesIO(mesh["wall_faces_npz"]), allow_pickle=False)
+        X, R, half = mesh["X"], mesh["R"], mesh["half"]
+        expected = (R[0] ** 2 - R[-1] ** 2) * math.sin(2 * half) / 2
+        assert abs(wt["Sf_m2"][:, 0].sum() - expected) <= 1e-12 * abs(expected), cid
+        assert np.all(wt["Sf_m2"][:, 1] > 0), cid
+        c = man["geometry"]["closed_surface_check"]
+        assert c["closed_surface_rel"] <= 1e-12 and c["wall_min_n_r"] > 0, cid
+        assert c["inlet_normals_negative_x"] and c["outlet_normals_positive_x"]
+    assert seen == {"nozzleB_fullconv", "nozzleB_matched", "top_fullconv", "janaf_fullconv", "kl_throat"}
+
+
+def _list_len(text):
+    parsed = E13.parse_foam(text)["boundaryField"]["inlet"]["value"]
+    return int(parsed[2]), len(parsed[3])
+
+
+def test_inlet_lists_and_mass_defect_convergence(world, tmp_path):
+    matched = {pl["lv"]["case_suffix"]: (pl, b) for cid, (pl, b) in world["built"].items()
+               if pl["family"] == "nozzleB_matched"}
+    assert set(matched) == {"L1", "L2", "L3", "FP_L2", "FP_L3", "L3_wedge0p2"}
+    for suffix, (pl, (files, man, mesh)) in matched.items():
+        n = pl["lv"]["nr"]
+        assert man["inflow"]["n_inlet_faces"] == n == mesh["nr"]
+        for fld in ("0/p", "0/T", "0/U"):
+            assert _list_len(files[fld]) == (n, n), (suffix, fld)
+        assert man["static_checks"]["nonuniform_list_lengths_ok"]
+        assert man["inflow"]["mode"] == "supersonic_plane" and man["inflow"]["synthetic"] is True
+        assert man["inflow"]["cfd1a_eligible"] is False
+    d = [matched[k][1][1]["inflow"]["mass_flux"]["defect"] for k in ("L1", "L2", "L3")]
+    assert abs(d[0] / d[1]) >= 2 ** 1.5 and abs(d[1] / d[2]) >= 2 ** 1.5, d
+    assert abs(d[2]) <= 1e-3
+    uni = _plane(str(tmp_path), world["src"], world["p"], "uniform", "plane_uniform.json")
+    plans, _ = fam.family_plans(_ctx(tmp_path, world["src"], world["p"], uni, None, kl_sensitivities=False),
+                                families=("nozzleB_matched",))
+    for pl in plans:
+        if pl["lv"]["case_suffix"] in ("L1", "L2", "L3"):
+            man = fam.build_case(pl, {})[1]
+            assert abs(man["inflow"]["mass_flux"]["defect"]) <= 1e-12, pl["case_id"]
+
+
+def test_janaf_dictionary_and_cp(world):
+    (pl, (files, man, mesh)), = [v for v in world["built"].values() if v[0]["family"] == "janaf_fullconv"]
+    d = E13.parse_foam(files["constant/physicalProperties"])
+    tt = d["thermoType"]
+    assert set(tt) == set(E13.THERMO_TYPE_KEYS)
+    assert [tt[k][0] for k in E13.THERMO_TYPE_KEYS] == ["hePsiThermo", "pureMixture", "const", "janaf", "perfectGas",
+                                                        "specie", "sensibleInternalEnergy"]
+    th = d["mixture"]["thermodynamics"]
+    lo = [float(v) for v in th["lowCpCoeffs"][0]]
+    hi = [float(v) for v in th["highCpCoeffs"][0]]
+    Tl, Tc, Th = float(th["Tlow"][0]), float(th["Tcommon"][0]), float(th["Thigh"][0])
+    assert len(lo) == 7 and len(hi) == 7 and Tl < Tc <= Th
+    assert d["mixture"]["transport"]["mu"] == ["0"]
+    n7 = world["nasa7"]
+    writer = E13.Nasa7(dict(Tlow=Tl, Tcommon=Tc, Thigh=Th, low=lo, high=hi))
+    Ts = np.array([250.0, 700.0, 1000.0, 2200.0, 3600.0])
+    ref = np.array([np.polyval((n7["low"] if T < n7["Tcommon"] else n7["high"])[4::-1], T) for T in Ts])
+    assert np.max(np.abs(writer.cp_R(Ts) / ref - 1.0)) <= 1e-12
+    g = man["gas"]
+    assert g["model"] == "nasa7_frozen" and g["nasa7"]["sha256"] == n7["sha256"]
+    assert g["nasa7"]["coverage"]["covers_flow"] is True
+    assert man["inflow"]["bc_gamma"] == pytest.approx(float(writer.gamma(np.array([E13.DEFAULTS["T0_k"]]))[0]), rel=1e-15)
+    assert "gamma(T0)" in man["inflow"]["bc_gamma_policy"]
+    assert pl["case_id"] == "janaf_fullconv_manufactured_L1"
+
+
+def test_janaf_unavailable_without_input(world, tmp_path):
+    plans, un = fam.family_plans(_ctx(tmp_path, world["src"], world["p"], world["plane"], None),
+                                 families=("janaf_fullconv",))
+    assert plans == [] and un[0]["status"] == "UNAVAILABLE" and un[0]["input_slot"]["cli"] == "--nasa7-json PATH"
+    assert any("catalog_v1.json" in e for e in un[0]["evidence"])
+
+
+def test_top_matched_with_pass_file(world, tmp_path):
+    x, r, labels, th, meta = fam.top_contour_arrays()
+    con = fam.contour_from_arrays(x, r, labels, th)
+    xs = 0.5
+    sec = next(s for s in con["sections"] if s[2] <= xs < s[3])
+    rw = float(sec[1](np.array([xs]))[1][0])
+    tw = math.atan(float(sec[6](np.array([xs]))[0]))
+    d = fam.synthetic_inflow_plane("top", xs, rw, tw, 1.2)
+    d.update(synthetic=False, source=dict(kind="test"))
+    with open(tmp_path / "moc_inflow_plane_top_L1.json", "w") as f:
+        json.dump(d, f)
+    found = fam.find_plane_file("top", str(tmp_path))
+    assert found is not None and found["case"] == "top"
+    plans, un = fam.family_plans(_ctx(tmp_path, world["src"], world["p"], world["plane"], None, top_plane=found,
+                                      base=dict(BASE, turn_limit_deg=1.0, coarse_dx_rt=0.1)), families=("top_matched",))
+    assert un == [] and [pl["lv"]["level"] for pl in plans] == ["L1", "L2", "L3"]
+    files, man, mesh = fam.build_case(plans[0], {})
+    assert man["static_checks"]["all_pass"] and abs(man["inflow"]["mass_flux"]["defect"]) < 1e-2
+    assert man["geometry"]["x_inlet_m"] == pytest.approx(xs)
+
+
+def test_level_sequences_and_wedge_only_at_l3(world):
+    gc = fam.geometry_consistent_levels(BASE, include_l4=True)
+    assert [lv["level"] for lv in gc] == ["L1", "L2", "L3", "L4"]
+    for a, b in zip(gc[:-1], gc[1:]):
+        assert b["turn_limit_deg"] == a["turn_limit_deg"] / 2 and b["coarse_dx_rt"] == a["coarse_dx_rt"] / 2
+        assert b["nr"] == 2 * a["nr"] and b["axial_cells_per_block"] == 1
+    fp = fam.fixed_polyline_levels(BASE)
+    assert all(lv["turn_limit_deg"] == BASE["turn_limit_deg"] and not lv["geometry_consistent"] for lv in fp)
+    wedge = [pl for pl in world["plans"] if pl["lv"]["wedge_total_deg"] != E13.DEFAULTS["wedge_total_deg"]]
+    assert wedge and all(pl["lv"]["level"] == "L3" and pl["lv"]["wedge_total_deg"] == 0.2 for pl in wedge)
+    l1 = world["built"]["nozzleB_matched_L1"][1][2]
+    fp3 = world["built"]["nozzleB_matched_FP_L3"][1][2]
+    assert np.array_equal(l1["X"], fp3["X"]) and fp3["nr"] == 4 * l1["nr"]
+    l3 = world["built"]["nozzleB_matched_L3"][1][2]
+    assert len(l3["X"]) > len(l1["X"])
+
+
+def test_manifests_stationarity_and_flow_through(world):
+    for cid, (pl, (files, man, mesh)) in world["built"].items():
+        rc = man["run_controls"]
+        assert rc["stationarity"]["mass_imbalance_max"] == 1e-4 and rc["stationarity"]["cf_drift_max"] == 1e-5, cid
+        assert rc["flow_through_integral_s"] > 0 and rc["end_time_s"] > rc["flow_through_integral_s"]
+        for k in ("geometry", "gas", "inflow", "start_line_identity", "normalization", "refinement"):
+            assert man[k], (cid, k)
+        assert man["geometry"]["contour_source"]
+        assert man["refinement"]["geometry_consistent"] == pl["lv"]["geometry_consistent"]
+
+
+def test_contour_builder_csv_arrays_and_hash(world, tmp_path):
+    x, r, labels, th = fam.kl_contour_arrays(1.5)
+    a = fam.contour_from_arrays(x, r, labels, th)
+    path = tmp_path / "kl.csv"
+    sha = fam.write_contour_csv(str(path), x, r, labels, th)
+    c = fam.contour_from_csv(str(path))
+    assert c["sha256"] == a["sha256"] and c["source"]["sha256"] == sha and c["throat_section"] == 2
+    p = dict(world["p"], turn_limit_deg=0.5, coarse_dx_rt=0.05, gamma=1.23)
+    Xa, Ra, _, _ = fam.build_wall_generic(a, p, ds=1e-4)
+    Xc, Rc, _, ga = fam.build_wall_generic(c, p, ds=1e-4)
+    assert np.array_equal(Xa, Xc) and np.array_equal(Ra, Rc) and ga["throat_is_station"]
+    r2 = np.array(r)
+    r2[10] *= 1.0 + 1e-9
+    assert fam.contour_from_arrays(x, r2, labels, th)["sha256"] != a["sha256"]
+    with pytest.raises(ValueError):
+        fam.contour_from_arrays(x, r, labels, th - 5)
+
+
+def test_inflow_plane_loader_rejects(world, tmp_path):
+    good = json.load(open(os.path.join(fam.ROOT, world["plane"]["path"])))
+    for change, needle in ((dict(status="FAIL"), "status"), (dict(selected_for_cfd1a=False), "selected"),
+                           (dict(schema="x"), "schema")):
+        bad = dict(good, **change)
+        path = tmp_path / "bad.json"
+        path.write_text(json.dumps(bad))
+        with pytest.raises(ValueError, match=needle):
+            fam.load_inflow_plane(str(path), allow_synthetic=True)
+    path = tmp_path / "syn.json"
+    path.write_text(json.dumps(good))
+    with pytest.raises(ValueError, match="synthetic"):
+        fam.load_inflow_plane(str(path))
+
+
+def _d6_dir(tmp, world, per, l_star, status):
+    d6 = tmp / "d6"
+    d6.mkdir(parents=True, exist_ok=True)
+    xs, rw, tw = fam.choose_x_s(world["src"], world["p"])
+    base = fam.synthetic_inflow_plane("nozzleB", xs, rw, tw, world["src"]["gamma"])
+    base.update(synthetic=False, source=dict(kind="test", start_line_variant="V0"))
+    rec = {}
+    for tag, n, dt in fam.D6_LEVELS:
+        d = dict(base, level=dict(n_start=n, dtheta_kernel_deg=dt), selected_for_cfd1a=(n, dt) == l_star,
+                 status=per[tag])
+        p = d6 / f"moc_inflow_plane_nozzleB_{tag}.json"
+        p.write_text(json.dumps(d))
+        rec[f"nozzleB_{tag}"] = {fam._rel(str(p)): E13.sha256_file(str(p))}
+    res = dict(status=status, status_by_case=dict(nozzleB=status, top="FAIL"),
+               L_star=dict(n_start=l_star[0], dtheta_kernel_deg=l_star[1]), hypotheses=dict(D6=dict(nozzleB=per)),
+               plane_files_sha256=rec)
+    (d6 / "result.json").write_text(json.dumps(res))
+    return d6
+
+
+def test_resolve_nozzleB_plane_follows_d6(world, tmp_path):
+    src, p = world["src"], world["p"]
+    d6 = _d6_dir(tmp_path, world, dict(n128_dt0p03125="PASS", n64_dt0p0625="PASS"), (128, 0.03125), "PASS")
+    plane, info = fam.resolve_nozzleB_plane("auto", src, p, d6_dir=str(d6), inputs=str(tmp_path / "in"))
+    assert not plane.get("synthetic") and plane["level"] == dict(n_start=128, dtheta_kernel_deg=0.03125)
+    assert info["status"] == "AVAILABLE" and info["d6_status"] == "PASS" and info["sha256_matches_d6_record"]
+    pl = fam.family_plans(_ctx(tmp_path, src, p, plane, None), families=("nozzleB_matched",))[0][0]
+    man = fam.build_case(pl, {})[1]
+    assert man["inflow"]["cfd1a_eligible"] and man["inflow"]["plane_level"]["n_start"] == 128
+    d6 = _d6_dir(tmp_path / "b", world, dict(n128_dt0p03125="FAIL", n64_dt0p0625="PASS"), (64, 0.0625), "PASS")
+    plane, info = fam.resolve_nozzleB_plane("auto", src, p, d6_dir=str(d6), inputs=str(tmp_path / "in"))
+    assert plane["level"]["n_start"] == 64 and info["status"] == "AVAILABLE"
+    d6 = _d6_dir(tmp_path / "b", world, dict(n128_dt0p03125="FAIL", n64_dt0p0625="PASS"), (128, 0.03125), "PASS")
+    with pytest.raises(ValueError, match="inconsistent"):
+        fam.resolve_nozzleB_plane("auto", src, p, d6_dir=str(d6), inputs=str(tmp_path / "in"))
+    d6 = _d6_dir(tmp_path / "c", world, dict(n128_dt0p03125="FAIL", n64_dt0p0625="FAIL"), (128, 0.03125), "FAIL")
+    plane, info = fam.resolve_nozzleB_plane("auto", src, p, d6_dir=str(d6), inputs=str(tmp_path / "in"))
+    assert plane["synthetic"] and not plane.get("npz_sha256")
+    assert info["status"] == "UNAVAILABLE" and info["d6_status"] == "FAIL" and "FAIL" in info["reason"]
+    plane, info = fam.resolve_nozzleB_plane("auto", src, p, d6_dir=str(tmp_path / "none"), inputs=str(tmp_path / "in"))
+    assert plane["synthetic"] and info["d6_status"] == "ABSENT"
+    d6 = _d6_dir(tmp_path, world, dict(n128_dt0p03125="PASS", n64_dt0p0625="PASS"), (128, 0.03125), "PASS")
+    f = d6 / "moc_inflow_plane_nozzleB_n128_dt0p03125.json"
+    f.write_text(f.read_text().replace('"gamma": 1.23', '"gamma": 1.2300000001'))
+    with pytest.raises(ValueError, match="sha256 differs"):
+        fam.resolve_nozzleB_plane("auto", src, p, d6_dir=str(d6), inputs=str(tmp_path / "in"))
+
+
+def test_determinism_two_builds(world):
+    for cid in ("nozzleB_matched_L1", "top_fullconv_L1", "janaf_fullconv_manufactured_L1", "kl_throat_R0p625_g1p4_L1"):
+        pl, (files, man, mesh) = world["built"][cid]
+        files2, man2, mesh2 = fam.build_case(pl, {})
+        assert files == files2 and mesh["wall_faces_npz"] == mesh2["wall_faces_npz"], cid

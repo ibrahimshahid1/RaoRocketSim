@@ -18,49 +18,64 @@
 \vspace{0.15cm}
 {\large\sffamily\color{teal}Variable gas, shock fitting, viscous interaction and a differentiable forward net\par}
 \vspace{0.15cm}
-{\small RaoRocketSim / LREKit, subsystem S06 \hfill 21 November 2026\par}
+{\small RaoRocketSim / LREKit, subsystem S06 \hfill 21 November 2026 (revision 1); 22 November 2026 (revision 2)\par}
 \vspace{0.25cm}
 \textbf{Purpose.} This plan extends and supersedes the draft roadmap
-\emph{From MOC Verification to an Engine Solver Suite} (same date), revising its
-milestone graph with page-checked literature and fourteen experiments plus follow-ups.
+\emph{From MOC Verification to an Engine Solver Suite} (21 November 2026) with page-checked
+literature, fourteen experiments and seven revision-2 diagnostics (R2-D1 to R2-D7).
+
+\textbf{Revision 2} answers the literature and implementation audit
+(Appendix~\ref{sec:audit-response}; 28 findings in the groups TS, SA, CFD and AV). It corrects one
+equation transcription, the TDK delivered $I_{sp}$ (Eq.~\ref{eq:tdk-isp}), and
+strengthens the shock, derivative, start-line and engine-closure acceptance. No CFD has
+been run. No production default, KL coefficient or recorded status changed; the
+revision-1 stationarity thresholds ($10^{-4}$, $10^{-5}$) and constant-$c_p$ limit tests
+($10^{-10}$\,rad; $10^{-12}$ relative, revision-1 plan record) are kept. Before any CFD
+data, revision 2 withdraws three revision-1 CFD rules that the audit found
+incommensurate or tautological (CFD-03, CFD-04, CFD-06): $U_{\mathrm{MOC}}$ as the t19
+two-level difference; the pass/fail comparison of the full-convergent Nozzle-B case, now
+CFD1k with no pass band; and the GCI asymptotic-ratio check, now a diagnostic. Policy
+rev2.1 replaces them (Sections~\ref{sec:verification} and~\ref{sec:cfd}); its MOC term,
+an admissible GCI, can exceed the t19 difference, but the band is capped and AGREE needs
+order evidence. Other new thresholds are labelled project policy.
 
 \textbf{Principal findings.}
 \begin{itemize}
-\item \textbf{Start line.} The third-order Kliegel--Levine (KL) start line carries a
-sign error in one axisymmetric term, confirmed by three independent checks; the
-production coefficients were not changed. A \emph{diagnostic} forward replay of the
-accepted Nozzle-B wall, which was optimised with the uncorrected series, changes $C_F$
-by $-1.22$\,\% with the corrected start line (307 times the t19 refinement band),
-mostly through a $-1.25$\,\% change in mass flow. This is not a corrected design: the
-corrected-series re-solve has not been run or approved (D10).
-\item \textbf{Variable gas.} A thermodynamically consistent variable-gas MOC can keep
-the existing unit processes: along one isentrope the turning function, Mach angle
-and state are one-dimensional tables. In a manufactured test, a local $\gamma(T)$
-in the constant-$\gamma$ Prandtl--Meyer function gives 7.3--8.9\,deg errors over
-$M=1.05$--4, and a fixed chamber, throat or exit $\gamma$ gives 3.95--13.10\,deg (E03).
-\item \textbf{Forward net.} A diagnostic exit-limited harness of the forward net
-reproduces the BVP to $|\Delta C_F|/C_F=8.7\times10^{-6}$ (code-to-code, shared KL
-start line). The production march stops at a fold outside the nozzle (E07); folds at
-weak coalescences still block shock fitting and viscous coupling.
-\item \textbf{LEA/TOP.} The two LEA/TOP length failures come from an undeclared split
-between bell-length conventions. The repository's LEA case also uses a $0.382R_t$
-throat arc where the source shows $0.5y_t$, and the source's $15.0r_t$ is most likely
-$x_E-x_N$ (inferred), so the $15\pm0.02$ check was circular.
-\item \textbf{Optimiser.} The engine optimiser closes thrust with a fixed efficiency on a
-one-dimensional $C_F$. For Nozzle-B the MOC value is $0.9672$ of it with the production
-start line ($C_D=1.0075$) and about $0.955$ in the corrected-start-line replay.
+\item \textbf{Start line.} The third-order Kliegel--Levine (KL) series has a sign error in
+one axisymmetric term, confirmed three ways (Section~\ref{sec:kl}); production
+coefficients are unchanged. A diagnostic replay (not a corrected design) changes the
+accepted Nozzle-B $C_F$ by $-1.22$\,\%, mostly through mass flow; no re-solve is approved (D10).
+\item \textbf{Variable gas.} Along one isentrope the turning function, Mach angle and
+state are one-dimensional tables, so the unit processes are kept. A local $\gamma(T)$ in
+the constant-$\gamma$ Prandtl--Meyer function errs by 7.3--8.9\,deg, a fixed chamber,
+throat or exit $\gamma$ by 3.95--13.10\,deg (E03).
+\item \textbf{Forward net.} An exit-limited diagnostic harness reproduces the BVP to
+$|\Delta C_F|/C_F=8.7\times10^{-6}$ (code-to-code, shared KL start line); the production
+march stops at a fold outside the nozzle (E07). Folds at weak coalescences still block
+shock fitting and viscous coupling.
+\item \textbf{CFD writer.} The E13 wall-force monitor needs a viscous-stress model that
+the inviscid shockFluid case never builds, so the run would stop at start (predicted,
+not observed): source-level cause removed (static check); runtime compatibility PENDING
+the user's CFD0 dry run (D1/D12).
+\item \textbf{LEA/TOP.} The two length failures come from an undeclared split between
+bell-length conventions. The LEA case uses a $0.382R_t$ throat arc where the source shows
+$0.5y_t$, and the source's $15.0r_t$ is most likely $x_E-x_N$ (inferred), so the
+$15\pm0.02$ check was circular.
+\item \textbf{Optimiser.} The optimiser closes thrust with a fixed efficiency on a
+one-dimensional $C_F$. For Nozzle-B, $\lambda$ moves 1.22\,\% between start lines (0.9672
+production, about 0.955 corrected) but $\lambda/C_D$ only 0.025\,\% (exit-plane $C_D$;
+R2-D4): thrust and mass flow need one consistent contract (C0, M0).
 \end{itemize}
 \textbf{Evidence classes.} \emph{Numerical verification}: an exact solution, a limit,
 or code-to-code agreement between two repository algorithms on the same model.
 \emph{Benchmark agreement}: agreement with published or digitised data, or with an
 independent external code such as CFD. \emph{Physical validation}: agreement with
-matched measurements of the physical system; this plan claims none.
-
-Every new capability except the C0 result contract (typing and refusal of invalid
-results) is opt-in; promotion to a default (D0) needs a user decision. No default,
-tolerance, gate or coefficient was changed.
+matched measurements of the physical system; this plan claims none. Every new
+capability except the C0 result contract (typing and refusal of invalid results) is
+opt-in; promotion to a default (D0) needs a user decision.
 
 \vspace{0.3em}
+\keep{8}
 \section*{\contentsname}
 \makeatletter
 {\footnotesize\setlength{\parskip}{0pt}\renewcommand{\addvspace}[1]{\vspace{0.5pt}}%
@@ -80,6 +95,8 @@ tolerance, gate or coefficient was changed.
 \input{sections/12_roadmap}
 \input{sections/13_acquisitions}
 \input{sections/14_decisions}
+\appendix
+\input{sections/15_audit_response}
 \bibliographystyle{unsrtnat-short}
 \needspace{8\baselineskip}
 \section*{References}\addcontentsline{toc}{section}{References}

@@ -1,66 +1,79 @@
 \section{G4: A differentiable forward-wall net}
 \label{sec:g4}
 \subsection{Current state and governing results}
-The JAX layer differentiates converged solves implicitly. The installed Optimistix
-0.0.11 defaults to its implicit adjoint; this was checked in the library documentation
-and source, and the library itself is described in \cite{optimistix}.
+The JAX layer differentiates converged solves implicitly; the installed Optimistix
+0.0.11 defaults to its implicit adjoint (checked in its documentation and source;
+library described in \cite{optimistix}). Missing are a JAX start line
+(\code{build_start_line} raises \code{NotImplementedError}), sensitivities with
+exact-D attachment and wall coupling (refused by the API), and reverse-mode
+differentiation of \code{lax.while_loop} \cite{jaxwhileloop}; fixed-bound
+\code{lax.scan} \cite{jaxscan,bradbury2018} is the standard alternative, our design
+choice to be tested in N1.
 
-Three things are missing: the JAX start line (\code{build_start_line}) raises
-\code{NotImplementedError}; the sensitivity API refuses exact-D attachment and wall
-coupling; and \code{lax.while_loop} is not reverse-mode differentiable
-\cite{jaxwhileloop}. Fixed-bound \code{lax.scan} \cite{jaxscan,bradbury2018} is the
-standard alternative; using it is our design choice, to be tested in N1.
+For $F(z,x)=0$ with invertible $F_z$, $F_z\,\dd z/\dd x=-F_x$, so only linear solves
+are needed \cite[PDF pp.~3--4, Eqs.~1--3]{blondel}; the error from an approximate root
+is bounded under conditioning assumptions (PDF p.~6). An event time $t^*$ with
+$g(z(t^*))=0$ has $\dd t^*/\dd\xi=-(\dd g/\dd t)^{-1}(\partial g/\partial z)(\dd
+z/\dd\xi)$ for a transversal first crossing \cite[PDF p.~4, Eqs.~9--11]{chen2021}; this
+fails once the order of events changes.
 
-For $F(z,x)=0$ with invertible $F_z$, $F_z\,\dd z/\dd x=-F_x$, and only linear solves
-are needed \cite[PDF pp.~3--4, Eqs.~1--3]{blondel}. The error from an approximate root
-is bounded under conditioning assumptions (PDF p.~6).
+Giles and Ulbrich's Part~2 (Part~1 \cite{giles2010a} and Herty et al.\ \cite{herty2021}
+are not held; Section~\ref{sec:acquisitions}) proves convergence of discrete
+linearised and adjoint approximations for a modified
+Lax--Friedrichs scheme only when the smoothing spreads over an increasing number of
+points while the shock width vanishes
+\cite[PDF pp.~1, 5, printed pp.~905, 909]{giles2010b}; with fixed smoothing the discrete
+adjoint can look grid-converged at a wrong value (PDF p.~3, printed p.~907). Some
+discretisations recover the correct adjoint without an explicit internal shock
+condition \cite[PDF p.~6, printed p.~332]{giles2001}. Plain AD of a capturing
+discretisation therefore gives the derivative of that discrete algorithm, not by itself
+a converged continuum shock sensitivity; all these results are scalar or
+quasi-one-dimensional.
 
-An event time $t^*$ with $g(z(t^*))=0$ has
-$\dd t^*/\dd\xi=-(\dd g/\dd t)^{-1}(\partial g/\partial z)(\dd z/\dd\xi)$ for a
-transversal first crossing \cite[PDF p.~4, Eqs.~9--11]{chen2021}. This fails once the
-order of events changes.
+\textbf{Evidence (Table~\ref{tab:experiments}, Section~\ref{sec:exp-derivatives}).}
+E07b matches the BVP where the production march fails (E07). E12 is FAIL ($J_1$ and
+$J_3$ jump without a row-count change, mostly not at the $\theta_3=\max(\theta_3,0)$
+clamp); post-hoc E12b fails $J_1$.
 
-Tangents of a discontinuous solution need a shock-position equation
-\cite[PDF pp.~5--6, Lemma~2.6]{herty2021}. Giles and Ulbrich's Part~1 gives it as
-Eq.~1.4 \cite[printed pp.~884--885]{giles2010a}; that pointer comes from an
-unarchived copy. Both results are scalar and one-dimensional.
+\textbf{Approaches and choice.} Finite differences of the host net (exact model, noisy
+at events) and differentiable fixed-grid CFD \cite{bezgin2023} serve as references; AD
+through a capturing scheme gives the discrete derivative only (above). Smoothed switches are rejected (smooth but biased), adjoint characteristics
+\cite{ancourt2023} deferred (research level; shock handling unclear), and a surrogate
+of forward outputs is fast but needs declared error bounds (M0a). \textbf{N1}, the
+choice, is a JAX replay of a host topology tape with implicit unit processes: an exact
+discrete derivative inside an event-free window, with events explicit.
 
-\textbf{Evidence (Section~\ref{sec:exp-derivatives}).} E07b: a diagnostic exit-limited
-harness matches the BVP to $|\Delta C_F|/C_F=8.7\times10^{-6}$. This is code-to-code
-agreement with a shared start line; the production march fails (E07). E12: inside
-event-free $\theta_B$ windows the forward-mode derivative passes the Taylor test
-(remainder slope 2.00--2.09), but E12 is FAIL. $J_1$ and $J_3$ jump 48 and 54 times
-without a row-count change; only 12 are traced to the $\theta_3=\max(\theta_3,0)$
-clamp, leaving 36 and 42 unexplained. The post-hoc E12b fails $J_1$ at event-free
-midpoints. N2 must explain or record these jumps before recorded flags can define
-derivative validity; 70 branch guards are inventoried.
-
-\subsection{Approaches and choice}
-\begingroup\footnotesize
-\par\addvspace{\LTpre}{\centering\begin{tabular}{@{}P{0.28\linewidth}P{0.53\linewidth}P{0.12\linewidth}@{}}
-\toprule\textbf{Approach} & \textbf{Assessment} & \textbf{Verdict}\\\midrule
-Finite differences of the host net & Exact model, noisy at events & reference\\
-JAX replay of a host topology tape with implicit unit processes & Exact discrete derivative inside an event-free window; events explicit & \textbf{N1}\\
-Smoothed switches & Smooth but biased & reject\\
-Adjoint characteristics \cite{ancourt2023} & Research level; shock handling unclear & defer\\
-Differentiable fixed-grid CFD \cite{bezgin2023} & AD through a capturing scheme; plain AD lacks the shock-position terms of the tangent (scalar 1-D theory \cite{herty2021,giles2010a}) & reference\\
-Surrogate of forward outputs & Fast; needs declared error bounds & M0a\\
-\bottomrule
-\end{tabular}\par}\addvspace{\LTpost}
-\endgroup
 \textbf{Plan.} N0 records a topology tape: parents, row widths, raw and special
-insertions, wall and axis events, exit truncation, and every branch-guard flag. N1
+insertions, wall and axis events, exit truncation, every branch-guard flag, host
+non-convergence (the silent last-state return) and unit-process conditioning. N1
 replays it in JAX with implicit unit processes and a differentiable start line (Sauer,
-then K0b). N2 labels a derivative \emph{valid} only if no recorded flag changes within
-the step and the E12 jumps are accounted for; otherwise it is \emph{one-sided} or
-\emph{unavailable}.
+then K0b); it declares the outputs for which it claims a derivative before testing
+(project policy), and every other output is typed unavailable under N2. N2 labels a derivative \emph{valid} only if every primal solve on the step
+reports success with its residual below the declared tolerance, unit-process
+conditioning (intersection denominators; $\sigma_{\min}$ from the existing sensitivity
+diagnostics) is above a floor fixed numerically before any N2 test, no recorded flag
+changes and host non-convergence is recorded as a tape event; and, offline, if Taylor
+evidence of slope 2 over at least two decades exists for that output and a
+pattern-blind screen (finite differences against forward mode, or the E12
+median\,+\,20\,MAD jump rule) finds no unexplained jump. Otherwise the label is \emph{one-sided}
+or \emph{unavailable}: $J_1$ in E12b cannot show two decades above noise, so its
+derivative is unavailable. The shocked quasi-1-D benchmark of N2 is the Giles--Pierce
+analytic adjoint \cite[Sec.~3, PDF p.~6, printed p.~332]{giles2001}. Source follow-ups (MOC-33; typed host non-convergence) are deferred to D13.
 
-\begingroup\footnotesize
-\par\addvspace{\LTpre}{\centering\begin{tabular}{@{}P{0.09\linewidth}P{0.36\linewidth}P{0.30\linewidth}P{0.17\linewidth}@{}}
+\textbf{Descriptive evidence for N0 (no status change).} R2-D5 is PASS
+(Table~\ref{tab:experiments}), but N0's ``exit-plane functionals converge with an
+AVAILABLE GCI'' remains open for the exit mass flow and exit $\bar M$; the wall and exit
+Mach samples are UNAVAILABLE (oscillatory, non-convergent or order outside the window).
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}
+\begin{longtable}{@{}P{0.40in}P{3.56in}P{2.16in}P{0.60in}@{}}
 \toprule\textbf{ID} & \textbf{Numerical verification} & \textbf{Benchmark agreement} & \textbf{Physical validation}\\\midrule
-N0 & Exit-limited march bit-identical on the oracle (harness done, E07b; production opt-in pending); near-axis closure (MOC-27); weak-coalescence policy (MOC-31) & NASA M3.5Perf parity (existing) & none\\
-N1 & Parity with N0 on the same tape to $10^{-10}$; Taylor order 2 over $\ge2$ decades; finite differences on the oracle & n/a & none\\
-N2 & All E12 jumps explained or recorded; a label at every recorded change & n/a & none\\
+\endfirsthead
+\toprule\textbf{ID} & \textbf{Numerical verification} & \textbf{Benchmark agreement} & \textbf{Physical validation}\\\midrule
+\endhead
+N0 & Exit-limited march bit-identical on the oracle (harness done, E07b; production opt-in pending); per-row mass conservation reported for every row, harness row tolerance 0.02 unchanged; E07b replay of the accepted Nozzle-B wall within the pre-declared E07 thresholds (wall Mach $5\times10^{-3}$, $\theta$ $0.05^\circ$, $C_F$ $10^{-3}$ relative); exit-plane functionals converge (E05b) with an AVAILABLE GCI under the revision-2 policy, exit stations downstream of the start-line axis foot; near-axis closure (MOC-27); weak-coalescence policy (MOC-31) with named strength measure and budget before use & NASA M3.5Perf parity (existing); Farley--Campbell wall pressure \cite{farley1960} (B0/E14; E14 recorded INFEASIBLE) with viscous caveats & none\\
+N1 & Parity with N0 on the same tape to $10^{-10}$; Taylor slope 2 over $\ge2$ decades per output for which a derivative is claimed; finite differences on the oracle; analytic continuum-derivative oracle: $\dd/\dd\gamma$ and $\dd/\dd$(cone angle) of exact source-flow exit mass flow and thrust, converging under refinement with an admissible observed order & n/a & none\\
+N2 & The per-call and offline admission rule of the Plan paragraph (otherwise one-sided or unavailable; decade requirement not reduced; through shocks unavailable until the shocked quasi-1-D benchmark and mesh-plus-smoothing study pass); all E12 jumps explained or recorded. Residual tolerance and conditioning floor fixed numerically in a versioned pre-registration before any N2 test, never changed after data exist & n/a & none\\
 \bottomrule
-\end{tabular}\par}\addvspace{\LTpost}
+\end{longtable}
 \endgroup

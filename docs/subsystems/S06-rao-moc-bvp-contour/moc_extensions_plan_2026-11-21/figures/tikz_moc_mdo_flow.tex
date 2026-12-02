@@ -1,5 +1,6 @@
-% MOC -> MDO data flow (current default vs proposed M0a/M0b). Drawn by writer_t.
-% Sources: plan_record avenues.ARCH, planner_findings, milestone M0; raosim/mdo/engine.py (solve_engine, engine_residual).
+% MOC -> MDO data flow (current default vs M0a/M0b), revision 2. Drawn by writer_t.
+% Sources: rev2/opus_a/revision_spec.json (milestones M0, C0; decision D8; section_edits 09);
+% current closure in src/lrekit/optimization/engine.py (engine_residual: R1, R2).
 \begin{figure}[htbp]
 \centering
 \begin{tikzpicture}[x=1in,y=1in,
@@ -9,79 +10,92 @@
   boxB/.style={box,draw=accent,dash pattern=on 2pt off 1.2pt},
   boxR/.style={box,draw=muted,text=muted,dash pattern=on 1pt off 1pt},
   cur/.style={draw=ink,line width=0.5pt,rounded corners=1.6pt,-{Stealth[length=1.6mm,width=1.1mm]}},
+  pair/.style={draw=teal,line width=0.95pt,rounded corners=1.6pt,-{Stealth[length=1.9mm,width=1.4mm]}},
   ma/.style={draw=teal,line width=0.6pt,rounded corners=1.6pt,-{Stealth[length=1.6mm,width=1.1mm]}},
   mb/.style={draw=accent,line width=0.6pt,rounded corners=1.6pt,-{Stealth[length=1.6mm,width=1.1mm]}},
   rep/.style={draw=muted,line width=0.5pt,dash pattern=on 2pt off 1.2pt,-{Stealth[length=1.6mm,width=1.1mm]}},
   lab/.style={font=\sffamily\scriptsize,inner sep=1pt,align=center}]
-% ---- band: the per-design-point sizing loop (raosim/mdo/engine.py solve_engine) ----
-\fill[pale,rounded corners=3pt] (0,0.55) rectangle (6.8,-1.34);
-\node[font=\sffamily\scriptsize\bfseries,text=teal,anchor=west,inner sep=0pt] at (0.05,0.465) {Sizing loop};
-\node[font=\sffamily\scriptsize\bfseries,text=muted,anchor=west,align=left,inner sep=0pt] at (0.05,0.86)
+% ---- band: the per-design-point sizing loop ----
+\fill[pale,rounded corners=3pt] (0,0.58) rectangle (6.8,-1.54);
+\node[font=\sffamily\scriptsize\bfseries,text=teal,anchor=west,inner sep=0pt] at (0.05,0.505) {Sizing loop};
+\node[font=\sffamily\scriptsize\bfseries,text=muted,anchor=west,align=left,inner sep=0pt] at (0.05,1.00)
   {Outside the\\sizing loop};
 % ---- outside the loop ----
-\node[boxA,text width=1.25in-6pt,minimum height=0.46in] (tab) at (2.00,0.86)
-  {\textbf{M0a tables}\\ $\lambda=C_{F,\mathrm{MOC}}/C_{F,1D}$\\ $p_{w,e}$; $(\varepsilon,L\%,\gamma,R_d)$};
-\node[boxA,text width=1.0in-6pt,minimum height=0.46in] (swp) at (3.64,0.86)
+\node[box,text width=0.80in-6pt,minimum height=0.62in] (in) at (1.10,1.00)
+  {\textbf{Design point}\\ $p_c$, $\varepsilon$, O/F\\ $F$, $p_a$\\ $\gamma$, $c^*$, $T_c$};
+\node[boxA,text width=1.80in-6pt,minimum height=0.62in] (tab) at (2.62,1.00)
+  {\textbf{M0a tables}\\ $C_{F,\mathrm{vac}}$ and $C_D$; $\eta_m=\lambda/C_D$\\
+   identity: $\varepsilon$, $L\%$, $\gamma$, $R_u$, $R_d$, wall,\\ start line, gas mode, flow branch\\
+   extrapolation refused};
+\node[boxA,text width=0.98in-6pt,minimum height=0.46in] (swp) at (4.19,1.00)
   {\textbf{Offline sweeps}\\ N0 forward net\\ approval: D10};
-\node[boxR,text width=1.1in-6pt,minimum height=0.46in] (post) at (4.95,0.86)
+\node[boxR,text width=1.0in-6pt,minimum height=0.46in] (post) at (6.29,1.00)
   {\textbf{MOC post-solve}\\ Rao BVP or\\ forward net};
-\node[font=\sffamily\scriptsize,text=muted,anchor=west,align=left] at (5.55,0.92) {comparison and\\report only; nothing\\returns to sizing};
+\node[font=\sffamily\scriptsize,text=muted,anchor=west,align=left] at (4.74,1.00)
+  {report only;\\nothing returns\\to sizing};
 % ---- inside the loop: main row ----
-\node[box,text width=0.85in-6pt,minimum height=0.74in] (in) at (0.425,0)
-  {\textbf{Design point}\\ $P_c$, $\varepsilon$, O/F\\ $F$, $p_a$\\ $\gamma$, $c^*$, $T_c$};
-\node[box,text width=1.3in-6pt,minimum height=0.74in] (cf) at (2.00,0)
-  {\textbf{Thrust coefficient}\\
-   now: $C_F=\eta_{CF}\,C_{F,1D}$\\
-   $\eta_{CF}$ fixed, 0.98--0.99\\
-   {\color{teal}M0a: $C_F=\lambda\,C_{F,1D}$}\\
-   {\color{accent}M0b: $C_F=C_{F,\mathrm{MOC}}$}};
-\node[box,text width=1.15in-6pt,minimum height=0.74in] (res) at (3.525,0)
-  {\textbf{Sizing residuals}\\ $R_1=F-C_F P_c A_t$\\ $R_2=\dot m-P_c A_t/c^*$\\ Newton, IFT\\ $\to R_t,\ \dot m$};
-\node[box,text width=1.1in-6pt,minimum height=0.74in] (geo) at (4.95,0)
+\node[box,text width=1.80in-6pt,minimum height=0.84in] (prov) at (0.95,0)
+  {\textbf{Aerodynamic provider}\\
+   now: $C_F=\eta_{C_F}C_{F,\mathrm{1D}}(p_a)$\\
+   $\eta_{C_F}$ fixed, 0.98--0.99; $C_D=1$\\
+   {\color{teal}M0a: interpolated tables}\\
+   {\color{accent}M0b: forward net, one state}};
+\node[box,text width=1.20in-6pt,minimum height=0.44in] (amb) at (2.78,0.19)
+  {\textbf{Ambient term}\\ $C_F=C_{F,\mathrm{vac}}-\varepsilon p_a/p_c$\\ after interpolation};
+\node[box,text width=1.42in-6pt,minimum height=0.84in] (res) at (4.37,0)
+  {\textbf{Sizing residuals}\\ $R_1=F-C_F\,p_cA_t$\\ $R_2=\dot m-C_D\,p_cA_t/c^*_{\mathrm{del}}$\\
+   $c^*_{\mathrm{del}}=\eta_{c^*}c^*$\\ Newton, IFT $\to R_t,\ \dot m$};
+\node[box,text width=1.13in-6pt,minimum height=0.84in] (geo) at (5.925,0)
   {\textbf{Contour provider}\\ TOP/B\'ezier default\\ $r(x)$, station grid\\ convention: G0};
-\node[box,text width=0.9in-6pt,minimum height=0.46in] (th) at (6.35,0)
-  {\textbf{Thermal}\\ Bartz heat flux,\\ regen cooling};
 % ---- inside the loop: lower row ----
-\node[box,text width=1.05in-6pt,minimum height=0.6in] (sep) at (1.875,-1.00)
+\node[box,text width=1.10in-6pt,minimum height=0.60in] (sep) at (0.82,-1.04)
   {\textbf{Separation}\\ now: Schmucker,\\ Q1D exit state\\ opt-in: wall, V1};
-\node[boxB,text width=1.2in-6pt,minimum height=0.6in] (fn) at (3.66,-1.00)
-  {\textbf{M0b forward net}\\ N0 primal, N1 totals\\ gas mode, geometry\\ typed fallback};
-\node[box,text width=0.9in-6pt,minimum height=0.46in] (st) at (6.35,-1.00)
+\node[boxB,text width=1.30in-6pt,minimum height=0.60in] (fn) at (2.95,-1.04)
+  {\textbf{M0b forward net}\\ N0 primal, N1 totals\\ gas mode, geometry\\ typed fallback (C0)};
+\node[box,text width=1.05in-6pt,minimum height=0.46in] (th) at (5.925,-0.84)
+  {\textbf{Thermal}\\ Bartz heat flux,\\ regen cooling};
+\node[box,text width=1.05in-6pt,minimum height=0.34in] (st) at (5.925,-1.33)
   {\textbf{Structure}\\ wall loads, mass};
 % ---- current default (ink) ----
-\draw[cur] (in.east) -- node[lab,above,text=ink,pos=0.34]{$\varepsilon,\gamma$\\$P_c,p_a$} (cf.west);
-\draw[cur] (cf.east) -- node[lab,above,text=ink]{$C_F$} (res.west);
+\draw[cur] (in.south) -- (1.10,0 |- prov.north);
+\draw[cur] ([yshift=-0.30in]prov.east) -- node[lab,below,text=ink]{now: $C_F$} ([yshift=-0.30in]res.west);
 \draw[cur] (res.east) -- node[lab,above,text=ink]{$R_t$} (geo.west);
-\draw[cur] ([yshift=0.08in]geo.east) -- node[lab,above,text=ink,pos=0.40]{$r(x)$} ([yshift=0.08in]th.west);
-\draw[cur] ([yshift=0.08in]geo.east) -- (5.78,0.08) -- (5.78,-0.92) -- ([yshift=0.08in]st.west);
-\draw[cur] (1.62,0 |- cf.south) -- node[lab,right,text=ink,align=left]{Q1D exit\\$M_e,\ p_e$} (1.62,0 |- sep.north);
-\draw[rep] (geo.north) -- node[lab,right,text=muted]{contour} (post.south);
+\draw[cur] (5.925,0 |- geo.south) -- node[lab,right,text=ink,pos=0.42]{$r(x)$} (th.north);
+\draw[cur] (geo.east) -- (6.64,0) -- (6.64,-1.33) -- (st.east);
+\draw[cur] (0.62,0 |- prov.south) -- node[lab,right,text=ink,align=left]{Q1D exit\\$M_e,\ p_e$} (0.62,0 |- sep.north);
+\draw[rep] (6.20,0 |- geo.north) -- node[lab,right,text=muted]{contour} (6.20,0 |- post.south);
+% ---- M0 pair: one provider state into both residuals ----
+\draw[pair] ([yshift=0.19in]prov.east) -- node[lab,above,text=teal]{$C_{F,\mathrm{vac}}$} (amb.west);
+\draw[pair] (amb.east) -- node[lab,above,text=teal]{$C_F$} ([yshift=0.19in]res.west);
+\draw[pair] ([yshift=-0.12in]prov.east) -- node[lab,above,text=teal,pos=0.08]{$C_D$} ([yshift=-0.12in]res.west);
 % ---- M0a (teal) ----
-\draw[ma] (swp.west) -- node[lab,above,text=teal]{$C_{F,\mathrm{MOC}}$} (tab.east);
-\draw[ma] (2.25,0 |- tab.south) -- node[lab,right,text=teal]{$\lambda$ replaces $\eta_{CF}$} (2.25,0 |- cf.north);
-\draw[ma] (tab.west) -- (1.27,0.86) -- (1.27,-1.00) -- (sep.west);
-\node[lab,text=teal,anchor=east] at (1.25,-0.78) {$p_{w,e}$};
+\draw[ma] (swp.west) -- (tab.east);
+\draw[ma] (1.78,0 |- tab.south) -- node[lab,right,text=teal]{interpolate} (1.78,0 |- prov.north);
 % ---- M0b (accent) ----
-\draw[mb] (4.72,0 |- geo.south) -- (4.72,-0.50) -- (3.98,-0.50) -- (3.98,0 |- fn.north);
-\node[lab,text=accent,anchor=north west] at (4.30,-0.53) {wall $r(x)$, $R_d$, $R_u$};
-\draw[mb] (3.30,0 |- fn.north) -- (3.30,-0.58) -- (2.52,-0.58) -- (2.52,0 |- cf.south);
-\node[lab,text=accent,anchor=north,align=center] at (2.76,-0.60) {$C_{F,\mathrm{MOC}}$,\\N1 totals};
+\draw[mb] (5.50,0 |- geo.south) -- (5.50,-0.54) -- (3.30,-0.54) -- (3.30,0 |- fn.north);
+\node[lab,text=accent,anchor=south] at (4.40,-0.54) {wall $r(x)$, $R_u$, $R_d$};
+\draw[mb] (2.55,0 |- fn.north) -- (2.55,-0.58) -- (1.62,-0.58) -- (1.62,0 |- prov.south);
+\node[lab,text=accent,anchor=north,align=center] at (1.98,-0.60) {$C_{F,\mathrm{vac}}$, $C_D$,\\N1 totals};
 \draw[mb] (fn.west) -- node[lab,below,text=accent,align=center]{wall\\$p$, $M$} (sep.east);
-\coordinate (fnE) at ([yshift=-0.08in]fn.east);
-\draw[mb] (fnE) -- node[lab,below,text=accent,pos=0.47]{wall $p$, $T$, $M$; $\delta^*$ (V0)} (5.66,0 |- fnE) -- ([yshift=-0.08in]st.west);
-\draw[mb] (5.66,0 |- fnE) -- (5.66,-0.08) -- ([yshift=-0.08in]th.west);
+\coordinate (fnE) at ([yshift=-0.06in]fn.east);
+\draw[mb] (fnE) -- node[lab,below,text=accent,pos=0.5]{wall $p$, $T$, $M$; $\delta^*$ (V0a)} (5.16,0 |- fnE) |- ([yshift=-0.06in]th.west);
+\draw[mb] (5.16,0 |- fnE) |- (st.west);
 % ---- legend ----
 \begin{scope}[font=\sffamily\scriptsize]
-  \draw[cur] (0.30,-1.52) -- (0.62,-1.52); \node[anchor=west,text=ink] at (0.65,-1.52) {current default (Q1D closure)};
-  \draw[ma]  (2.30,-1.52) -- (2.62,-1.52); \node[anchor=west,text=ink] at (2.65,-1.52) {M0a, opt-in};
-  \draw[mb]  (3.55,-1.52) -- (3.87,-1.52); \node[anchor=west,text=ink] at (3.90,-1.52) {M0b, opt-in after N1};
-  \draw[rep] (5.30,-1.52) -- (5.62,-1.52); \node[anchor=west,text=ink] at (5.65,-1.52) {report only};
+  \draw[cur]  (0.08,-1.72) -- (0.40,-1.72); \node[anchor=west,text=ink] at (0.43,-1.72) {current default};
+  \draw[pair] (1.38,-1.72) -- (1.70,-1.72); \node[anchor=west,text=ink] at (1.73,-1.72) {M0 pair (M0a or M0b)};
+  \draw[ma]   (3.00,-1.72) -- (3.32,-1.72); \node[anchor=west,text=ink] at (3.35,-1.72) {M0a, opt-in};
+  \draw[mb]   (4.10,-1.72) -- (4.42,-1.72); \node[anchor=west,text=ink] at (4.45,-1.72) {M0b, after N1 and N2};
+  \draw[rep]  (5.70,-1.72) -- (6.02,-1.72); \node[anchor=west,text=ink] at (6.05,-1.72) {report only};
 \end{scope}
 \end{tikzpicture}
-\caption{Data flow from the MOC to the MDO. In the current default the loop closes thrust and throat radius with
-$C_F=\eta_{CF}C_{F,1D}$ and evaluates the Schmucker margin at the Q1D exit state before requesting the TOP/B\'ezier contour,
-so the closure is blind to bell length and wall shape; the MOC is a post-solve check only. M0a (teal) replaces $\eta_{CF}$ by
-$\lambda=C_{F,\mathrm{MOC}}/C_{F,1D}$ tabulated offline from forward-net sweeps (E04: 0.9672 for Nozzle-B); M0b (orange)
-moves the forward net into the loop after N1, feeding $C_F$ and wall states to the residual and the consumers.}
+\caption{Data flow from the MOC to the MDO. The current default closes thrust with
+$C_F=\eta_{C_F}C_{F,\mathrm{1D}}(p_a)$ and mass flow with an implicit $C_D=1$, and evaluates the Schmucker margin at
+the Q1D exit state, so the closure is blind to bell length and wall shape; the MOC is a post-solve check only. In M0
+one provider state returns $C_{F,\mathrm{vac}}$ and $C_D$ together: $C_{F,\mathrm{vac}}$ enters the thrust residual
+through the ambient term, applied exactly after interpolation, and $C_D$ enters the mass-flow residual, while
+$c^*_{\mathrm{del}}$ carries combustion losses only. A single factor $\lambda=C_{F,\mathrm{MOC}}/C_{F,\mathrm{1D}}$ in
+place of $\eta_{C_F}$ would mix thrust and mass flow and scale the ambient term. M0a (teal) interpolates tables built
+offline from forward-net sweeps; M0b (orange) evaluates the forward net in the loop and also supplies wall states.}
 \label{fig:moc_mdo_flow}
 \end{figure}

@@ -1,7 +1,7 @@
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern,microtype}
-\usepackage[margin=0.85in,headheight=15pt,headsep=18pt,footskip=25pt]{geometry}
+\usepackage[margin=0.75in,headheight=15pt,headsep=18pt,footskip=25pt]{geometry}
 \usepackage{amsmath,amssymb,mathtools}
 \usepackage{booktabs,longtable,array,tabularx}
 \usepackage{xcolor,graphicx,float}
@@ -23,7 +23,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\footnotesize\sffamily\color{muted}RaoRocketSim / MOC solver extensions plan}
-\fancyhead[R]{\footnotesize\sffamily\color{muted}21 November 2026}
+\fancyhead[R]{\footnotesize\sffamily\color{muted}22 November 2026, revision 2}
 \fancyfoot[R]{\footnotesize\sffamily\color{muted}\thepage\ / \pageref*{LastPage}}
 \renewcommand{\headrulewidth}{0.3pt}
 \titleformat{\section}{\Large\sffamily\bfseries\color{ink}}{\thesection}{0.7em}{}
@@ -35,7 +35,9 @@
 \renewcommand{\arraystretch}{1.15}
 \setlist{itemsep=3pt,topsep=4pt,leftmargin=1.6em}
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
-\newcommand{\code}[1]{{\small\path{#1}}}
+\makeatletter
+\newcommand{\code}[1]{{\ifdim\f@size pt>10pt\relax\small\fi\path{#1}}}
+\makeatother
 \newcommand{\dd}{\mathrm{d}}
 \newcommand{\Rt}{R_t}
 \newcommand{\decision}[1]{\par\medskip\noindent\begingroup\setlength{\fboxsep}{9pt}\colorbox{pale}{\parbox{\dimexpr\linewidth-18pt\relax}{#1}}\endgroup\par\medskip}
@@ -43,3 +45,6 @@
 \newcommand{\buildfig}[4]{\begin{figure}[htbp]\centering\includegraphics[width=#3\linewidth,keepaspectratio]{#1}\caption{#2}\label{#4}\end{figure}}
 \lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,backgroundcolor=\color{pale},frame=none,xleftmargin=6pt,xrightmargin=6pt}
 \numberwithin{equation}{section}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.12}
+\renewcommand{\floatpagefraction}{0.8}

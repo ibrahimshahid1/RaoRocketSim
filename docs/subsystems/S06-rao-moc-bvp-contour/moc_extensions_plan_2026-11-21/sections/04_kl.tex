@@ -1,69 +1,100 @@
+\keep{6}
 \section[Transonic start line (MOC-08/09)]{Transonic start line: KL coefficients and normalisation (MOC-08/09)}
 \label{sec:kl}
 \subsection{Sources and the confirmed finding}
 The start line uses Kliegel and Levine's recasting of Hall's series in
 $1/(1+R_c/R_t)$, three terms at constant $\gamma$
 \cite[PDF p.~2, printed p.~1365]{cuffel1969}. The original paper \cite{kliegel1969}
-(DOI 10.2514/3.5355) and Hall's paper \cite{hall1962} are paywalled. Three open sources reproduce the
-coefficients: Levine and Coats's Table~1, to fifth order at $\gamma=1.4$, of which the
-third-order columns were compared \cite[PDF pp.~38--42, printed pp.~30--34]{levine1970};
-second-order terms with explicit $\gamma$ \cite[PDF p.~30, printed p.~4-1,
-Eqs.~4-1--4-4]{kliegel1966}; and third-order terms with explicit $\gamma$
-\cite[PDF pp.~48--51, printed pp.~45--48, App.~A]{sivells1978}.
+(its PDF p.~1 is the end of a preceding article) and Hall's \cite{hall1962} are now
+held; Kliegel and Levine report errors in Hall's third-order axisymmetric velocity and
+discharge terms \cite[PDF p.~4, printed p.~1378]{kliegel1969}, so Hall is not an
+independent check of those terms. Three open sources reproduce the coefficients:
+Levine and Coats's Table~1 (fifth order at $\gamma=1.4$; third-order columns compared)
+\cite[PDF pp.~38--42, printed pp.~30--34]{levine1970}, second-order terms with explicit
+$\gamma$ \cite[PDF p.~30, printed p.~4-1, Eqs.~4-1--4-4]{kliegel1966}, and third-order
+terms with explicit $\gamma$ \cite[PDF pp.~48--51, printed pp.~45--48, App.~A]{sivells1978}.
 
-\textbf{Finding.} Three independent checks agree: a blind symbolic derivation, a
-page-image comparison with the Levine--Coats and Sivells tables, and an adversarial
-review. In the axisymmetric $v_3$, the coefficient of $zy^3$ must be
-$-(388G^2+1161G+1881)/576$ with $G=\gamma$; the repository has the positive sign.
-
-The deciding argument is irrotationality, $\partial u/\partial y=\partial v/\partial z$,
-which must hold at each order. With the positive sign the third-order residual is
-$-y^3(388G^2+1161G+1881)/288\neq0$; with the negative sign it vanishes. The other 37
-of the 38 axisymmetric terms agree, including the disputed 1881, $y^3$ and 384.
-
+\textbf{Finding.} A blind symbolic derivation, a page-image comparison with the
+Levine--Coats and Sivells tables, and an adversarial review agree: in the axisymmetric
+$v_3$ the coefficient of $zy^3$ must be $-(388G^2+1161G+1881)/576$ with $G=\gamma$;
+the repository has the positive sign. Irrotationality,
+$\partial u/\partial y=\partial v/\partial z$ at each order, decides: the third-order
+residual is $-y^3(388G^2+1161G+1881)/288\neq0$ with the positive sign and vanishes with
+the negative sign. The other 37 of the 38 axisymmetric terms agree. The original
+appendix prints the $zr^3$ coefficient of $v_3$ with the negative sign (Eq.~A6) but the
+constant as 1181, whereas its Eq.~A5 (the $r^4$ term of $u_3$), Levine--Coats, Sivells
+and third-order irrotationality give 1881; we read 1181 as a misprint (our derivation)
+\cite[PDF p.~4, printed p.~1378]{kliegel1969}. Production coefficients are unchanged.
 The planar branch has four further defects ($(y+6)$ should be $(G+6)$; the same $v_3$
-sign; a missing $y$ in the $v_3$ $z^2$ term; the $u_3$ constant). No production call
+sign; a missing $y$ in the $v_3$ $z^2$ term; the $u_3$ constant); no production call
 site uses it.
 
 \textbf{Normalisation.} The sources normalise by the critical speed, $U=u/a^*$
-\cite[PDF p.~7, printed p.~vii]{kliegel1966}. So $\sqrt{U^2+V^2}$ is $M^*$, and
+\cite[PDF p.~7, printed p.~vii]{kliegel1966}, so $\sqrt{U^2+V^2}$ is $M^*$, with
 $M^{*2}=(\gamma+1)M^2/[2+(\gamma-1)M^2]$ \cite[PDF p.~98, printed p.~82, Eq.~3.37]{anderson}.
 
-\textbf{Necessary check.} The area--Mach relation gives $\rho V/(\rho^*a^*)=A^*/A\le1$
-\cite[PDF p.~220, printed p.~204, Eq.~5.20]{anderson}. A start-line discharge
-coefficient $C_D>1$ therefore indicates a defect (our derivation).
+\textbf{Discharge coefficient.} For uniform stagnation conditions
+$\rho u_n\le\rho|V|\le\rho^*a^*$ pointwise, so the throat-plane integral
+$C_D=2\int_0^1(\rho u/\rho^*a^*)_{z=0}\,r\,\dd r$
+\cite[PDF p.~4, printed p.~1378, Eq.~A7]{kliegel1969} satisfies $C_D\le1$ at the
+geometric throat (our derivation with \cite[PDF p.~220, printed p.~204,
+Eq.~5.20]{anderson}). A curved start line carries the same flux only through a closed
+steady mass balance with signed flux and controlled quadrature and series error.
+Kliegel and Levine give
+\begin{equation}
+C_D=1-\frac{\gamma+1}{(1+R)^2}\Big[\frac{1}{96}-\frac{8\gamma-27}{2304(1+R)}
++\frac{754\gamma^2-757\gamma+3633}{276480(1+R)^2}\Big]
+\label{eq:kl-cd}
+\end{equation}
+\cite[PDF p.~3, printed p.~1377, Eq.~14]{kliegel1969}: 0.994427 at $\gamma=1.23$,
+$R=1.5$, with a last retained term of $7.9\times10^{-4}$ (the $1/R$ form, Eq.~13,
+gives 0.98847). $C_D\le1$ is necessary but weak: KL-V1 passes it (R2-D3).
 
-The production coefficients were not changed.
-
-\subsection{Diagnostics (E09, E09b, E09c)}
-All runs used local copies of the series, in four variants: KL-V0 (production),
-KL-V1 (sign corrected), KL-V2 ($M^*\to M$ only) and KL-V3 (both).
-
-\textbf{E09, E09b.} Correcting the sign raises the residual order by 1.25--1.30. The
-$M_{\min}$ push is inactive, and the start line is a discretised $C^-$. The start-line
-$C_D$ is 1.0075 (KL-V0), 0.9968 (KL-V1), 1.0068 (KL-V2) and 0.9944 (KL-V3). At
-$n=64$, KL-V1 folds in RRC~4 and KL-V2 fails in RRC~1; at $n=24$ and 48 KL-V1 does not
-fail. KL-V3 is the only variant with $C_D<1$ and no early failure at $n=64$, so it is
-the candidate.
-
-\textbf{E09c (DIAGNOSTIC).} This is a forward replay on the 48/64 wall optimised with
-KL-V0, not a corrected design. KL-V3 reaches the exit without folding. Relative to KL-V0 it changes $M_B$ from 1.9481
-to 2.0010, the wall Mach by up to 0.057 (71 times the t19 band), the wall $p/p_0$ by up
-to 0.0166 (221 times), the wall angle by only $0.0017^\circ$, and $C_F$ by $-1.22$\,\%
-(307 times). The exit mass flow falls by 1.25\,\%, so thrust per unit mass barely changes.
+\subsection{Diagnostics (E09, E09b, E09c, R2-D3)}
+All runs used local copies of the series in four variants: KL-V0 (production), KL-V1
+(sign corrected), KL-V2 ($M^*\to M$ only) and KL-V3 (both); Table~\ref{tab:experiments}
+gives their numbers. \textbf{E09, E09b.} The start line is a discretised $C^-$. At $n=64$ KL-V1 folds in RRC~4 and KL-V2 fails in RRC~1; at
+$n=24$ and 48 KL-V1 does not fail. KL-V3 is the only variant with $C_D<1$ and no early
+failure at $n=64$. \textbf{E09c (DIAGNOSTIC)} replays the 48/64 wall optimised with
+KL-V0 (not a corrected design). With KL-V3 the net reaches the exit without folding,
+$M_B$ rises from 1.9481 to 2.0010, the wall angle changes by only $0.0017^\circ$ and the
+exit mass flow falls by 1.25\,\%, so thrust per unit mass barely changes.
 
 \caution{The accepted Nozzle-B $C_F$ and wall pressures are conditional on the
-uncorrected start line, at two orders of magnitude above their numerical uncertainty.
-The BVP has not been re-solved with the corrected series (D10).}
+uncorrected start line, which moves them by 71 to 307 times the t19 two-level
+refinement difference (E09c). That difference is not an uncertainty estimate: existing
+t18/t19 records give $C_F$ apparent orders 0.27--2.89 and a GCI 0.56--13 times the
+difference (revision-2 refuter check of audit hypothesis H3), so the ratios are
+indicative only. The BVP has not been re-solved with the corrected series (D10).}
 
-\subsection{Milestone K0 and acceptance}
-K0 has two parts: \textbf{K0a}, a start-line construction review (largely done by
-E09b), and \textbf{K0b}, an opt-in start-line method implementing KL-V3, with tests. The
-production series stays the default.
-\begingroup\footnotesize
-\par\addvspace{\LTpre}{\centering\begin{tabular}{@{}P{0.09\linewidth}P{0.40\linewidth}P{0.27\linewidth}P{0.16\linewidth}@{}}
+\textbf{R2-D3 (PASS; binding: KL-V3 PASS, KL-V0/V1/V2 FAIL; DIAGNOSTIC, numerical
+verification; Fig.~\ref{fig:r2_kl_cd_binding}).} Bound to the series throat-plane
+integral (Eq.~A7) by the K0 rule with $C_{D,\mathrm{start}}\le1$, only KL-V3 passes;
+E09c start-to-exit mass closure is $-5.4\times10^{-4}$ (KL-V0) and $-5.2\times10^{-6}$
+(KL-V3).
+
+\buildfig{figures/r2_kl_cd_binding.pdf}{R2-D3: Kliegel--Levine discharge coefficient.
+(a)~$C_D$ against $1/(1+R)$ at $\gamma=1.23$: Eq.~13 (dashed), Eq.~14 (solid),
+series throat-plane integral (Eq.~A7; dots at $R=2$, 1.5, 1). (b)~Start-line $C_D$
+against start-line points $n$, KL-V0 to KL-V3 (Nozzle-B, $R_u/R_t=1.5$), with the
+series throat-plane value (solid), its $\pm|T_3|$ band (grey) and $C_D=1$ (dotted).
+Evidence class: numerical verification. Recorded status: PASS (binding: KL-V3
+PASS; KL-V0, V1, V2 FAIL). Script, re-plotted from the recorded data:
+\protect\code{tests/experiments/nozzle/moc_ext_r2_d3_kl_throat_cd.py}.}{0.85}{fig:r2_kl_cd_binding}
+
+\textbf{Milestone K0.} K0 has two parts: \textbf{K0a}, a start-line construction review (largely done by
+E09b), and \textbf{K0b}, an opt-in start-line method implementing KL-V3, with tests;
+the production series stays the default. The Eq.~13--14 spread ($5.95\times10^{-3}$)
+is a starting-model term for T1b and CFD1k, not a K0 allowance.
+\textbf{Descriptive evidence (no status change).} R2-D6 finds reversed triangles
+between the start line and RRC~1 and a first-RRC axis Mach jump (1.21 to 2.34 at
+$(n,\Delta\theta_k)=(64,0.0625^\circ)$; Table~\ref{tab:experiments}), so ``clears the
+kernel without near-axis folds'' remains open (MOC-27).
+\keep{14}
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}
+\begin{longtable}{@{}P{0.40in}P{3.56in}P{2.16in}P{0.60in}@{}}
 \toprule\textbf{ID} & \textbf{Numerical verification} & \textbf{Benchmark agreement} & \textbf{Physical validation}\\\midrule
-K0 & Residual order gain and table reproduction (done); $C_D\le1$; the forward net clears the kernel without near-axis folds; Nozzle-B pair re-solved with K0b passes the unchanged gates and refinement policy (D10) & Cuffel et al.\ transonic data, after digitisation (B0) & none\\
+K0 & Residual order gain and table reproduction (done); $C_D\le1$ at the geometric throat and start-line $C_D\le1$ (revision-1 gate, kept; both necessary); start line spacelike with positive margin; two-sided start-line test $|C_{D,\mathrm{start}}(64)-C_{D,\mathrm{Eq.14}}(\gamma,R_u)|\le|T_3|+3|C_{D,\mathrm{start}}(64)-C_{D,\mathrm{start}}(48)|$ with signed flux, $T_3$ the last retained term of Eq.~14 ($7.93\times10^{-4}$ at $\gamma=1.23$, $R=1.5$); the allowance rule is project policy and $|T_3|$ a truncation heuristic, not an error bound; start-line flux equals the series throat-plane flux (Eq.~A7) within the same allowance; start-to-exit mass closure reported; the forward net clears the kernel without near-axis folds; the re-solved Nozzle-B pair passes the unchanged gates and refinement policy (D10) & Cuffel et al.\ transonic data (B0); CFD1k sonic line and $C_D$ (code-to-code) & none\\
 \bottomrule
-\end{tabular}\par}\addvspace{\LTpost}
+\end{longtable}
 \endgroup

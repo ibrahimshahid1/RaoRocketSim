@@ -1,21 +1,38 @@
 \needspace{12\baselineskip}
 \section{Acquisition list}
 \label{sec:acquisitions}
-None of these blocks the first package; acquiring any item is decision D2.
-\begingroup\scriptsize\setlength{\tabcolsep}{5pt}
-\par\addvspace{\LTpre}{\centering\begin{tabular}{@{}P{0.58\linewidth}P{0.17\linewidth}P{0.16\linewidth}@{}}
-\toprule\textbf{Item} & \textbf{Status} & \textbf{Gates}\\\midrule
-Zucrow--Hoffman Vol.~2 (exists \cite{clarke1978}); Broer 1958 full text \cite{broer1958}; Ferri 1954 \cite{ferri1954} & not held & T2, T3, S1, Young\\
-Kliegel--Levine 1969 \cite{kliegel1969}; Hall 1962 \cite{hall1962} & paywalled; verdict done & K0 (optional)\\
-Bartz 1955, 1965 \cite{bartz1955,bartz1965}; Elliott--Bartz--Silver \cite{elliott1963}, as cited in \cite{sp8120} & paywalled/unindexed & V0 alternative\\
-Summerfield--Foster--Swan 1954 \cite{summerfield1954}, as cited in \cite{schmucker1984}; Kalt--Badal 1965 \cite{kalt1965}; Stark 2013 \cite{stark2013} & not held; paywalled & V1, D5\\
-Crocco--Probstein (1964), Schilling (1962), as cited in \cite{sp8120,schmucker1984} & not held & V1 provenance\\
-Clippinger, BRL Report 794 (1951), as cited in \cite{farley1960} & not held & B0 benchmark\\
-Schomberg et al., AIAA 2014-3999, and Nguyen et al.\ 2003, as cited in \cite{schomberg2019} & not held & G0, D11 ($x_{mn}$)\\
-Shock fitting: Salas 1976 \cite{salas1976}; Onofri--Paciorri 2017 \cite{onofri2017} & paywalled & S1\\
-Benchmarks: \cite{hagemann2002,nasuti2009,verma2009,darwell1963,hoffman1987,dutton1981,hopkins1966}; Östlund--Bigert 1999 \cite{ostlund1999} & paywalled & S1, V2, K0, G3\\
-Giles--Ulbrich Part~2 \cite{giles2010b} (Part~1 pointer from an unarchived copy \cite{giles2010a}); Giles--Pierce 2001 \cite{giles2001} & paywalled & G4 (S1)\\
-Typeset copies \cite{lovely1999,celik2008}; Lovely thesis \cite{lovely2000} & identity only & CFD1\\
+None of these blocks the first package. Held items are in \code{propulsion_texts/}; build-only items are downloads under
+\code{builds/moc_extensions_plan_2026-11-21/} that are not ingested in the corpus (a
+filename search and a read-only knowledge-graph search on 2026-11-21 found no corpus
+copy).
+{\scriptsize\setlength{\tabcolsep}{5pt}
+\begin{longtable}{@{}P{0.55\linewidth}P{0.22\linewidth}P{0.16\linewidth}@{}}
+\toprule\textbf{Item} & \textbf{Status} & \textbf{Gates or use}\\\midrule
+\endfirsthead
+\toprule\textbf{Item} & \textbf{Status} & \textbf{Gates or use}\\\midrule
+\endhead
+Broer 1958 \cite{broer1958} & held (7 pp.) & T3\\
+Kliegel--Levine 1969 \cite{kliegel1969}; Hall 1962 \cite{hall1962} & held (4 pp., 22 pp.) & K0\\
+Salas 1976 \cite{salas1976}; Onofri--Paciorri (eds.) 2017 \cite{onofri2017} (chapters by Moretti and by Paciorri--Bonfiglioli) & held (6 pp., 234 pp.) & S0, S0a, S1\\
+Giles--Ulbrich 2010, Part~2 only \cite{giles2010b}; Giles--Pierce 2001 \cite{giles2001} & held (17 pp., 19 pp.) & N1, N2\\
+Lovely--Haimes 1999 \cite{lovely1999}; Celik et al.\ 2008 \cite{celik2008} & held (9 pp., 4 pp.) & CFDX, CFD1\\
+NASA TP-2725 \cite{tp2725}; Cuffel, Back and Massier 1969 \cite{cuffel1969} & held (24 pp., 3 pp.) & B0, V0c, CFD1k\\
+\midrule
+TDK CR-178628 \cite{nickerson1985} and its 1973 edition \cite{nickerson1973}; Levine--Coats 1970 \cite{levine1970} & build only (\code{scout1_thermo/}) & T1, T3, V0c, K0\\
+Reshotko--Tucker \cite{reshotko1957}; TP-1207 \cite{morrisette1978}; Schmucker TM-77396, TM-77395 \cite{schmucker1984,schmucker1984b}; Ruf--McDaniels 2010 \cite{ruf2010} & build only (scout3, scout4) & V0a, V1, V2, D5\\
+Haimes 1998 progress report with Lovely's working paper \cite{haimes1998} & build only (\code{scout5_cfd_practice/}, 38 pp.) & CFDX\\
+Guentert--Neumann 1959 \cite{guentert1959}; NACA Report 1135 \cite{ames1953} & build only (\code{scout1_thermo/}) & T0, T1\\
+Sivells 1978 \cite{sivells1978} (copy from the CONTUR repository; DTIC accession unverified) & build only (\code{scout4_gap_fill/}) & X0\\
+\midrule
+Zucrow--Hoffman Vol.~2 (exists \cite{clarke1978}); Ferri 1954 \cite{ferri1954} & not held & T2, T3, S1, Young\\
+Giles--Ulbrich 2010 Part~1 \cite{giles2010a} (Eq.~1.4 pointer unverified); Herty et al.\ 2021 \cite{herty2021} (open arXiv 2007.05330, not acquired) & not held & N2\\
+Bartz 1955, 1965 \cite{bartz1955,bartz1965}; Elliott--Bartz--Silver \cite{elliott1963}, as cited in \cite{sp8120} & not held & V0 alternative\\
+Summerfield--Foster--Swan 1954 \cite{summerfield1954}, as cited in \cite{schmucker1984}; Kalt--Badal 1965 \cite{kalt1965}; Stark 2013 \cite{stark2013}; Crocco--Probstein (1964), Schilling (1962), as cited in \cite{sp8120,schmucker1984} & not held & V1, D5\\
+Clippinger, BRL Report 794 (1951), as cited in \cite{farley1960}; Schomberg et al., AIAA 2014-3999, and Nguyen et al.\ 2003, as cited in \cite{schomberg2019} & not held & B0; G0, D11\\
+Benchmarks \cite{hagemann2002,nasuti2009,verma2009,darwell1963,hoffman1987,dutton1981,hopkins1966}; Östlund--Bigert 1999 \cite{ostlund1999}; Lovely thesis \cite{lovely2000} (identity only) & not held & S1, V2, K0, G3\\
 \bottomrule
-\end{tabular}\par}\addvspace{\LTpost}
-\endgroup
+\end{longtable}
+}
+\textbf{Caveats.} The Celik copy is the four-page typeset paper; revision-1 page numbers
+taken from a longer hosted wrapper are withdrawn. Docling equations are unreviewed; page
+images remain the authority.

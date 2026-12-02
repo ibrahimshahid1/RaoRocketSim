@@ -1,17 +1,34 @@
 \section{Roadmap in dependency order}
 \label{sec:roadmap}
 Table~\ref{tab:roadmap} and Figure~\ref{fig:milestones} give the dependency order and
-the user gates; deliverables and acceptance are in the gap sections. All milestones
-except C0 and D0 are opt-in, and D0 needs a user decision.
+the user gates; acceptance is in the gap sections.
+\input{figures/tikz_milestones.tex}
 
-\textbf{Changes from the draft.} Kept: C0, N0, N1, T0--T3, V0, V1, S1, A0 and D0.
-Split: S0 and M0. Separated out: N2, S2 and V2. New: G0, Q0, X0, K0, B0, CFD0 and CFD1.
+\textbf{Changes.} Revision 1 added G0, Q0, X0, K0, B0, CFD0 and CFD1 to the draft
+roadmap. \textbf{In revision 2:} T1 split into T1a/T1b; V0 into V0a/V0b/V0c; CFD1 into
+CFD1a/CFD1b/CFD1c/CFD1k; new CFDX; strengthened acceptance for C0, K0, S0, S0a, S1, N1,
+N2 and M0; capability-specific A0 envelopes (Section~\ref{sec:verification});
+Table~\ref{tab:roadmap} lists A0's smooth constant-gas prerequisites plus B0, and D0
+promotes one named capability after A0, N1, N2 and M0 (N2 added). The revision-1 CFD
+rules ($U_{\mathrm{MOC}}$ taken as the t19 difference, the full-convergent pass band and
+the asymptotic-ratio gate) were withdrawn before any CFD data (Section~\ref{sec:cfd}).
+T1's K0 dependency moves to T1b, the start-data admission gate (T1a's acceptance uses
+exact start data and types KL($\gamma^*$) data PROVISIONAL); revision-1 CFD1 depended on
+X0, which CFD1a and CFD1k keep through N0 and K0, while CFD1b and CFD1c, benchmarks for
+S0a/S1 and T1b, do not.
 
-\begin{table}[htbp]
-\centering\footnotesize
-\caption{Milestones in dependency order, read down the left half and then the right
-half. Gates are user decisions or source acquisitions (acq.).}
-\label{tab:roadmap}
+\textbf{First package.} (1)~B1--B3, delivered in revision 2 (tests
+and experiments only): writer v1 with the CFD0 dry-run set and checker, the CFDX module,
+and the diagnostics R2-D1 to R2-D7, including the R2-D7 restart attempt (UNAVAILABLE);
+runtime items stay PENDING CFD0. (2)~C0 with the thrust, mass, energy, area and loss
+contract. (3)~X0, the exact oracles, with the MOC-27 lip-row repair and the
+midpoint-limit test. (4)~G0, after D7 and D11. (5)~K0b, after D3 and D4, with the
+two-sided gate; then the D10 re-solve if approved. (6)~N0 and T0. (7)~The user runs the
+CFD0 dry run (D1, D12), then CFD1a.
+
+\begin{table}[!htbp]\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\caption{Milestones in dependency order, read down each column group from left to
+right. Gates are user decisions or source acquisitions (acq.).}\label{tab:roadmap}
 \begin{tabular}[t]{@{}lll@{}}
 \toprule\textbf{ID} & \textbf{Depends on} & \textbf{Gate}\\\midrule
 C0 & -- & --\\
@@ -25,38 +42,40 @@ N1 & N0, K0 & --\\
 S0a & N0 & --\\
 N2 & N1, S0a & --\\
 T0 & C0 & --\\
-T1 & N0, T0, K0 & --\\
-T2 & T1 & acq.\ D2\\
 \bottomrule
-\end{tabular}\hspace{2.5em}
+\end{tabular}\hspace{0.8em}
 \begin{tabular}[t]{@{}lll@{}}
 \toprule\textbf{ID} & \textbf{Depends on} & \textbf{Gate}\\\midrule
+T1a & N0, T0 & --\\
+CFD0 & C0, G0 & D1, D12\\
+CFDX & CFD0 & --\\
+CFD1c & CFD0, CFDX & D1, D12\\
+T1b & T1a, K0, CFD1c & D1, D12\\
+T2 & T1a & acq.\ D2\\
 T3 & T2, N0, S0a & acq.\ D2\\
 S0 & T0 & --\\
 S1 & N0, S0, S0a, T0 & acq.\ D2\\
 S2 & S1 & --\\
-V0 & B0, N0, S0a, T0 & D9\\
+V0a & B0, T0 & --\\
+\bottomrule
+\end{tabular}\hspace{0.8em}
+\begin{tabular}[t]{@{}lll@{}}
+\toprule\textbf{ID} & \textbf{Depends on} & \textbf{Gate}\\\midrule
+V0b & V0a, N0, S0a & D9\\
+V0c & V0b, C0 & --\\
 V1 & N0, B0 & D5\\
 V2 & V1, S1 & D6\\
-CFD0 & C0, G0 & D1\\
-CFD1 & CFD0, X0 & D1\\
+CFD1a & CFD0, CFDX, N0 & D1, D12\\
+CFD1b & CFD0, CFDX, G0 & D1, D12\\
+CFD1k & CFD0, CFDX, K0 & D1, D12\\
 M0 & C0, G0, N0, N1$^{\dagger}$ & D8, D10\\
-A0 & X0, N0, B0, CFD1, M0 & --\\
-D0 & A0, N1, M0 & user decision\\
-\multicolumn{3}{@{}l}{\scriptsize $^{\dagger}$N1 applies to M0b only.}\\
+A0 & X0, N0, B0, M0, CFD1a & --\\
+D0 & A0, N1, N2, M0 & user decision\\
 \bottomrule
 \end{tabular}
+\par\smallskip
+\parbox{0.95\linewidth}{$^{\dagger}$N1 applies to M0b only. Benchmark-only consumers (not
+prerequisites of numerical acceptance): S0a and S1 consume CFD1b; T1b consumes CFD1c and
+CFD1k; K0 consumes CFD1k; A0 consumes CFD1a (and, per capability, CFD1b and CFD1c); the
+MOC-15 traceability row is served by CFD1a. T1a consumes no CFD family in this round.}
 \end{table}
-
-\input{figures/tikz_milestones.tex}
-
-\keep{8}
-\textbf{First package, in dependency order.}
-\begin{enumerate}
-\item C0, the result contract, which changes only result typing and refusals.
-\item X0, the exact oracles, with the MOC-27 lip-row repair and the midpoint-limit test.
-\item G0, after D7 and D11.
-\item K0b, after D3 and D4, followed by the approval-gated re-solve (D10).
-\item N0 and T0.
-\item CFD0, once D1 is decided.
-\end{enumerate}

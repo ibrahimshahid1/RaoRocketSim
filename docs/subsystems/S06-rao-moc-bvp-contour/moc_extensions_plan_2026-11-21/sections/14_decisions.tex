@@ -1,24 +1,24 @@
 \section{Open decisions}
 \label{sec:decisions}
-These are the user's decisions; option (a) is recommended in each.
+These are the user's decisions; option (a) is recommended in each except D13, where (b) is.
 
 \textbf{D1, CFD reference} (lettered as in Section~\ref{sec:cfd}).
-(a)~A write-only OpenFOAM v13 shockFluid writer (the E13 prototype); you run three
-meshes on a Mac or Slurm cluster.
+(a)~A write-only OpenFOAM v13 shockFluid writer, now writer v1 (B1) with families
+CFD1a, CFD1b, CFD1c and CFD1k; you run the CFD0 dry run first, then the meshes on a Mac
+or Slurm cluster.
 (b)~SU2.
 (c)~An in-repo Euler solver.
 (d)~No CFD for now.
 
-\textbf{D2, Acquisitions.}
-(a)~The gating items: Zucrow--Hoffman Vol.~2, Broer 1958 and Ferri 1954, plus
-Clippinger 1951 if Farley--Campbell is wanted as a wall-pressure benchmark.
-(b)~Also the boundary-layer, separation, shock-fitting and transonic items in
-Section~\ref{sec:acquisitions}.
+\textbf{D2, Acquisitions and ingestion.}
+(a)~The gating items still not held: Zucrow--Hoffman Vol.~2 and Ferri 1954, plus
+Clippinger 1951 if Farley--Campbell is wanted, and Giles--Ulbrich Part~1.
+(b)~Also ingest into the corpus every build-only item of Section~\ref{sec:acquisitions}
+(knowledge-graph owner action) and acquire the remaining not-held items listed there.
 (c)~None, with the affected acceptance explicitly limited.
 
-\textbf{D3, KL start line.} The sign error is confirmed. In a diagnostic forward replay
-on the accepted wall, which was optimised with the uncorrected series, KL-V3 moves $C_F$
-by $-1.22$\,\%. This is not a corrected design (Section~\ref{sec:kl}).
+\textbf{D3, KL start line} (Section~\ref{sec:kl}; K0b acceptance now includes the
+two-sided Eq.~14 test).
 (a)~Add KL-V3 (corrected sign with $M^*\to M$) as an opt-in start-line method with
 tests, keeping the production series as the default.
 (b)~Report only.
@@ -52,26 +52,25 @@ choose the project default.
 at 80\,\% length.
 
 \textbf{D8, MOC in the MDO.}
-(a)~Keep the default; add M0a tables, then M0b after N1.
+(a)~Keep the default; add M0a tables of $C_{F,\mathrm{vac}}$ and $C_D$ (not $\lambda$
+alone), applying the ambient term exactly; M0b after N1 and N2.
 (b)~Aim for a default switch after A0.
 (c)~Use MOC only after the solve.
 
 \textbf{D9, Viscous coupling.}
-(a)~Defer the method choice until the weak-coalescence policy exists, keeping the TDK
-displaced wall (which completed at $s=1$) as the baseline.
+(a)~Defer the coupling-method choice until the weak-coalescence policy exists, keeping
+the TDK BLM/BLW displaced-wall architecture as the baseline; E11b showed only that a
+prescribed heuristic displacement completes at $s=1$ and folds at $s=2$.
 (b)~Transpiration now, with a similar fold risk.
 (c)~Wait for Bartz or Elliott--Bartz--Silver.
 
-\keep{9}
-\textbf{D10, Runs over about 30 minutes.} Only a re-solve shows how much of the E09c
-change survives in a corrected design.
+\textbf{D10, Runs over about 30 minutes.}
 (a)~Approve one corrected-start-line Nozzle-B refinement pair after K0b is implemented
 and tested. The estimate is about 25 minutes, by analogy with the accepted pair
 (1{,}497.5\,s for both levels including a recomputed baseline); allow up to about
 50 minutes if the corrected start line needs more optimiser iterations.
 (b)~No long runs.
 (c)~Additionally, a forward-net domain sweep for M0a (hours).
-The re-solve has \emph{not} been run or approved.
 
 \textbf{D11, LEA benchmark reference.}
 (a)~Restate it from the source as $R_d=0.5R_t$ and $x_E-x_N=15.0r_t$, with the
@@ -79,4 +78,22 @@ definition flagged as inferred and the strict tolerance unchanged.
 (b)~Keep the current reference, declared as sharp-corner, throat-to-exit and
 $R_d=0.382$.
 (c)~Make the LEA length check report-only.
-The contour fit favours (a) only weakly (E02b).
+
+\textbf{D12, CFD run scope and order (new).}
+(a)~The CFD0 dry run of every family's L1 case first (minutes each); then CFD1a with
+geometry-consistent levels L1--L3 and, if affordable, L4 (with three levels an AGREE
+needs $|p-2|\le0.5$; with four, $|\Delta p|\le0.5$ across triplets), the fixed-polyline
+sensitivity and the L3 wedge case; then CFD1k, CFD1b and CFD1c as compute allows (CFD1c
+needs a declared NASA-7 set). CFD1a stays UNDETERMINED until a restart ladder is
+admitted (Section~\ref{sec:cfd}).
+(b)~CFD0 and CFD1a only.
+(c)~No runs now; writer v1 and CFDX stay unexercised and their runtime gates open.
+
+\textbf{D13, Deferred source-level follow-ups (new).} \code{src/} was frozen this round.
+Candidates: \code{make_differentiable_solution} returns its status and UNAVAILABLE on
+non-success (SA-04, MOC-33); typed non-convergence instead of the silent last-state
+return in \code{nasa.py}; an optional signed-flux mode for
+\code{calc_massflow_along_rrc} (TS-05).
+(a)~One opt-in \code{src/} round now that B1--B3 have reported, defaults unchanged.
+(b)~Fold them into the N0 and N2 implementations when those start.
+(c)~Report only.

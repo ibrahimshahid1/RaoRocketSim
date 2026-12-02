@@ -12,7 +12,7 @@ import math
 
 import numpy as np
 
-from scripts import moc_ext_e00_common as C
+from tests.experiments.nozzle import moc_ext_e00_common as C
 
 RU = 1.5
 GAMMA = 1.23

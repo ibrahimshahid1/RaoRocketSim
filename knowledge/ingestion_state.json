@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generated_at": "2026-11-21T23:24:26.789951+00:00"
+  "generated_at": "2026-11-23T03:52:54.606464+00:00"
  },
  "records": [
   {
@@ -8,6 +8,16 @@
    "state": "INGESTED",
    "n_chunks": 10,
    "unchanged": true
+  },
+  {
+   "doc_id": "DOC_2007_05330V1",
+   "state": "LOW_EXTRACTION_CONFIDENCE",
+   "n_chunks": 55
+  },
+  {
+   "doc_id": "DOC_2015_140624_GAS_DYNAMICS_VOL1",
+   "state": "LOW_EXTRACTION_CONFIDENCE",
+   "n_chunks": 1849
   },
   {
    "doc_id": "DOC_3_540_13917_6_196",
@@ -135,6 +145,11 @@
    "state": "INGESTED",
    "n_chunks": 31,
    "unchanged": true
+  },
+  {
+   "doc_id": "DOC_DOI_10_1007_S00193_008_0173_7",
+   "state": "LOW_EXTRACTION_CONFIDENCE",
+   "n_chunks": 36
   },
   {
    "doc_id": "DOC_DOI_10_1007_S00193_018_0834_0",
@@ -418,6 +433,11 @@
    "unchanged": true
   },
   {
+   "doc_id": "DOC_DOI_10_1023_B_APPL_0000014927_61427_AD",
+   "state": "LOW_EXTRACTION_CONFIDENCE",
+   "n_chunks": 34
+  },
+  {
    "doc_id": "DOC_DOI_10_1038_S41598_024_64027_2",
    "state": "INGESTED",
    "n_chunks": 35,
@@ -591,6 +611,11 @@
    "unchanged": true
   },
   {
+   "doc_id": "DOC_DOI_10_1137_080727464",
+   "state": "LOW_EXTRACTION_CONFIDENCE",
+   "n_chunks": 42
+  },
+  {
    "doc_id": "DOC_DOI_10_1137_09078078X",
    "state": "LOW_EXTRACTION_CONFIDENCE",
    "n_chunks": 28,
@@ -620,6 +645,11 @@
    "unchanged": true
   },
   {
+   "doc_id": "DOC_DOI_10_1515_9781400877553_009",
+   "state": "LOW_EXTRACTION_CONFIDENCE",
+   "n_chunks": 138
+  },
+  {
    "doc_id": "DOC_DOI_10_15421_452324",
    "state": "INGESTED",
    "n_chunks": 24,
@@ -642,6 +672,11 @@
    "state": "INGESTED",
    "n_chunks": 27,
    "unchanged": true
+  },
+  {
+   "doc_id": "DOC_DOI_10_2514_1_42351",
+   "state": "LOW_EXTRACTION_CONFIDENCE",
+   "n_chunks": 44
   },
   {
    "doc_id": "DOC_DOI_10_2514_1_47701",
@@ -728,6 +763,21 @@
    "unchanged": true
   },
   {
+   "doc_id": "DOC_DOI_10_2514_2_5971",
+   "state": "LOW_EXTRACTION_CONFIDENCE",
+   "n_chunks": 29
+  },
+  {
+   "doc_id": "DOC_DOI_10_2514_3_1965",
+   "state": "LOW_EXTRACTION_CONFIDENCE",
+   "n_chunks": 22
+  },
+  {
+   "doc_id": "DOC_DOI_10_2514_3_22967",
+   "state": "LOW_EXTRACTION_CONFIDENCE",
+   "n_chunks": 38
+  },
+  {
    "doc_id": "DOC_DOI_10_2514_3_23969",
    "state": "INGESTED",
    "n_chunks": 43,
@@ -746,10 +796,20 @@
    "unchanged": true
   },
   {
+   "doc_id": "DOC_DOI_10_2514_3_28200",
+   "state": "LOW_EXTRACTION_CONFIDENCE",
+   "n_chunks": 19
+  },
+  {
    "doc_id": "DOC_DOI_10_2514_3_29545",
    "state": "INGESTED",
    "n_chunks": 33,
    "unchanged": true
+  },
+  {
+   "doc_id": "DOC_DOI_10_2514_3_3674",
+   "state": "LOW_EXTRACTION_CONFIDENCE",
+   "n_chunks": 33
   },
   {
    "doc_id": "DOC_DOI_10_2514_3_5355",
@@ -768,6 +828,11 @@
    "state": "LOW_EXTRACTION_CONFIDENCE",
    "n_chunks": 26,
    "unchanged": true
+  },
+  {
+   "doc_id": "DOC_DOI_10_2514_3_7815",
+   "state": "LOW_EXTRACTION_CONFIDENCE",
+   "n_chunks": 19
   },
   {
    "doc_id": "DOC_DOI_10_2514_3_9031",
@@ -812,16 +877,31 @@
    "unchanged": true
   },
   {
+   "doc_id": "DOC_DOI_10_2514_6_1999_2759",
+   "state": "LOW_EXTRACTION_CONFIDENCE",
+   "n_chunks": 34
+  },
+  {
    "doc_id": "DOC_DOI_10_2514_6_1999_3285",
    "state": "LOW_EXTRACTION_CONFIDENCE",
    "n_chunks": 28,
    "unchanged": true
   },
   {
+   "doc_id": "DOC_DOI_10_2514_6_2013_3840",
+   "state": "LOW_EXTRACTION_CONFIDENCE",
+   "n_chunks": 34
+  },
+  {
    "doc_id": "DOC_DOI_10_2514_6_2014_3681",
    "state": "INGESTED",
    "n_chunks": 60,
    "unchanged": true
+  },
+  {
+   "doc_id": "DOC_DOI_10_2514_6_2014_3999",
+   "state": "LOW_EXTRACTION_CONFIDENCE",
+   "n_chunks": 33
   },
   {
    "doc_id": "DOC_DOI_10_2514_6_2015_3810",
@@ -1112,6 +1192,11 @@
    "unchanged": true
   },
   {
+   "doc_id": "DOC_NOZZLE_DESIGN_PAPER_FINAL",
+   "state": "LOW_EXTRACTION_CONFIDENCE",
+   "n_chunks": 33
+  },
+  {
    "doc_id": "DOC_NOZZLE_GEOMETRIES",
    "state": "INGESTED",
    "n_chunks": 1,
@@ -1122,6 +1207,11 @@
    "state": "INGESTED",
    "n_chunks": 98,
    "unchanged": true
+  },
+  {
+   "doc_id": "DOC_NTRS_19650013685",
+   "state": "LOW_EXTRACTION_CONFIDENCE",
+   "n_chunks": 186
   },
   {
    "doc_id": "DOC_NTRS_19670010557",
@@ -1206,6 +1296,11 @@
    "state": "INGESTED",
    "n_chunks": 120,
    "unchanged": true
+  },
+  {
+   "doc_id": "DOC_NTRS_19720019623",
+   "state": "LOW_EXTRACTION_CONFIDENCE",
+   "n_chunks": 44
   },
   {
    "doc_id": "DOC_NTRS_19720026079",
@@ -1364,6 +1459,11 @@
    "unchanged": true
   },
   {
+   "doc_id": "DOC_NTRS_19930086871",
+   "state": "LOW_EXTRACTION_CONFIDENCE",
+   "n_chunks": 22
+  },
+  {
    "doc_id": "DOC_NTRS_19940018570",
    "state": "INGESTED",
    "n_chunks": 5,
@@ -1410,6 +1510,11 @@
    "state": "INGESTED",
    "n_chunks": 31,
    "unchanged": true
+  },
+  {
+   "doc_id": "DOC_NTRS_19980232191",
+   "state": "LOW_EXTRACTION_CONFIDENCE",
+   "n_chunks": 37
   },
   {
    "doc_id": "DOC_NTRS_19990025912",
@@ -1488,6 +1593,11 @@
    "state": "INGESTED",
    "n_chunks": 1,
    "unchanged": true
+  },
+  {
+   "doc_id": "DOC_NTRS_20140016827",
+   "state": "LOW_EXTRACTION_CONFIDENCE",
+   "n_chunks": 25
   },
   {
    "doc_id": "DOC_NTRS_20150002584",
@@ -1584,6 +1694,11 @@
    "state": "INGESTED",
    "n_chunks": 24,
    "unchanged": true
+  },
+  {
+   "doc_id": "DOC_TECNICAL_NOTES_1954",
+   "state": "LOW_EXTRACTION_CONFIDENCE",
+   "n_chunks": 40
   },
   {
    "doc_id": "DOC_TOKUDOME2010",

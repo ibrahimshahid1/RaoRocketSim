@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generated_at": "2026-11-21T23:24:28.791464+00:00",
+  "generated_at": "2026-11-23T03:53:07.441322+00:00",
   "n": 90
  },
  "records": [
@@ -20,7 +20,7 @@
    "n_lines": 16,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_AGENTS_AGENTS_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_AGENTS_README_MD",
@@ -43,7 +43,7 @@
    "n_lines": 20,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_AGENTS_README_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_AGENTS_TEST_PROMPT_MD",
@@ -61,7 +61,7 @@
    "n_lines": 65,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_AGENTS_TEST_PROMPT_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_ARCHITECTURE_CODE_HEADER_COMMENTS_MD",
@@ -196,7 +196,7 @@
     "propulsion_texts/technical-notes-1957.pdf"
    ],
    "provenance_id": "PROV_REPO_DOC_DOCS_ARCHITECTURE_CODE_HEADER_COMMENTS_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_ARCHITECTURE_CODE_MAP_MD",
@@ -223,7 +223,7 @@
    "n_lines": 536,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_ARCHITECTURE_CODE_MAP_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_ARCHITECTURE_DATAFLOW_MD",
@@ -447,7 +447,7 @@
    "n_lines": 556,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_ARCHITECTURE_DATAFLOW_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_ARCHITECTURE_IMPLICIT_RAO_JAX_MDO_ARCHITECTURE_MD",
@@ -469,7 +469,7 @@
     "propulsion_texts/rao1999.pdf"
    ],
    "provenance_id": "PROV_REPO_DOC_DOCS_ARCHITECTURE_IMPLICIT_RAO_JAX_MDO_ARCHITECTURE_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_ARCHITECTURE_MDO_REMEDIATION_AND_OUTPUT_CONTRACT_MD",
@@ -535,7 +535,7 @@
     "propulsion_texts/fuel_pump_design/1-s2.0-S1270963817320953-main.pdf"
    ],
    "provenance_id": "PROV_REPO_DOC_DOCS_ARCHITECTURE_MDO_REMEDIATION_AND_OUTPUT_CONTRACT_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_ARCHITECTURE_MODEL_REGISTRY_MD",
@@ -553,7 +553,7 @@
    "n_lines": 62,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_ARCHITECTURE_MODEL_REGISTRY_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_ARCHITECTURE_PHYSICAL_RELEASE_GATES_MD",
@@ -576,7 +576,7 @@
    "n_lines": 88,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_ARCHITECTURE_PHYSICAL_RELEASE_GATES_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_ARCHITECTURE_PYPI_RELEASE_MD",
@@ -594,7 +594,7 @@
    "n_lines": 83,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_ARCHITECTURE_PYPI_RELEASE_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_ARCHITECTURE_README_MD",
@@ -640,7 +640,7 @@
    "n_lines": 31,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_ARCHITECTURE_README_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_ARCHITECTURE_REFACTOR_PLAN_2026_11_21_MD",
@@ -652,7 +652,7 @@
    "date_basis": "filename",
    "status_head": "**Status:** Agreed architecture and proposed implementation sequence\n**Reference configuration:** 13 kN LOX/RP-1, electric-pump-fed, regenerative cooling, fixed-pintle architecture\n\n## 1. Executive Summary\n\nLREKit shall transition from a collection of interconnected numerical analysis tools, research implementations, optimization routines, CAD exporters, and CLI scripts into a unified, modular engineering software platform.\n\nThe application shall provide a consistent interface for defining high-level requirements, resolving configurations, evaluating mathematical models, managing component representations, conducting numerical assessments, and producing traceable research outputs.\n\nThe refactor has five primary objectives:\n\n1. **Codebase modernization:** Establish a professional, understandable, maintainable repository organized by component and responsibility.",
    "authority": "implementation_state_not_science",
-   "summary": " Agreed architecture and implementation sequence for turning LREKit (formerly RaoRocketSim) into one modular, installable engineering application. The STATUS blocks below are the record of what has landed (newest on top); the plan text after them is the agreed specification as handed over on 2026-11-21, with prose sections condensed (tables and decisions verbatim) and its \"current checkpoint\" section replaced by the STATUS blocks.  > **STATUS 2026-11-21 (later) — canonical package renamed `raosim` → `lrekit`.** > > *Decision (owner).* The package is named for the whole engine toolkit, not for ",
+   "summary": " Agreed architecture and implementation sequence for turning LREKit (formerly RaoRocketSim) into one modular, installable engineering application. The STATUS blocks below are the record of what has landed (newest on top); the plan text after them is the agreed specification as handed over on 2026-11-21, with prose sections condensed (tables and decisions verbatim) and its \"current checkpoint\" section replaced by the STATUS blocks.  > **STATUS 2026-11-21 (night) — on `main` and pushed; knowledge-graph locator migration > landed and verified.** Supersedes open item (1) of the two blocks below. >",
    "relations": [],
    "staleness_signals": [
     {
@@ -660,34 +660,38 @@
      "quote": "record of what has landed (newest on top); the plan text after them is the agreed"
     },
     {
-     "line": 32,
+     "line": 10,
+     "quote": "> landed and verified.** Supersedes open item (1) of the two blocks below."
+    },
+    {
+     "line": 68,
      "quote": "> tool's registry path, both stale since the first step."
     },
     {
-     "line": 57,
+     "line": 93,
      "quote": "> **STATUS 2026-11-21 — Phase 0 and Phase 1 complete; Phase 2 file move landed and repaired;"
     },
     {
-     "line": 65,
+     "line": 101,
      "quote": "> module name is in [`relocations_2026-11-21.json`](relocations_2026-11-21.json); historical"
     },
     {
-     "line": 104,
+     "line": 140,
      "quote": "> other installed file is missing against its RECORD. The stale `RaoRocketSim 0.1.0`"
     },
     {
-     "line": 179,
+     "line": 215,
      "quote": "| Vehicle altitude/trajectory optimization | Deferred |"
     },
     {
-     "line": 273,
+     "line": 309,
      "quote": "- **`archive/` — inactive historical implementations.** Local retired code only when retaining it is useful; never imported by production code. `.gitignore` does not stop tracking files already commit"
     }
    ],
-   "n_lines": 443,
+   "n_lines": 479,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_ARCHITECTURE_REFACTOR_PLAN_2026_11_21_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_ARCHIVE_DEEP_RESEARCH_REPORT_MD",
@@ -705,7 +709,7 @@
    "n_lines": 0,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_ARCHIVE_DEEP_RESEARCH_REPORT_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_ARCHIVE_NEXT_SESSION_PROMPT_MD",
@@ -728,7 +732,7 @@
    "n_lines": 62,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_ARCHIVE_NEXT_SESSION_PROMPT_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_ARCHIVE_README_MD",
@@ -785,7 +789,7 @@
    "n_lines": 22,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_ARCHIVE_README_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_AUDITS_CAD_GEOMETRY_PROVENANCE_DECISION_2026_11_11_MD",
@@ -832,7 +836,7 @@
    "n_lines": 448,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_AUDITS_CAD_GEOMETRY_PROVENANCE_DECISION_2026_11_11_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_AUDITS_CEA_H1_HOST_EVIDENCE_2026_08_22_MD",
@@ -859,7 +863,7 @@
    "n_lines": 212,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_AUDITS_CEA_H1_HOST_EVIDENCE_2026_08_22_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_AUDITS_CONTRACT_INTEGRITY_REMEDIATION_2026_09_05_MD",
@@ -885,7 +889,7 @@
    "n_lines": 469,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_AUDITS_CONTRACT_INTEGRITY_REMEDIATION_2026_09_05_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_AUDITS_DIFFERENTIABLE_MDO_PLAN_EVALUATION_2026_07_22_MD",
@@ -931,7 +935,7 @@
    "n_lines": 153,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_AUDITS_DIFFERENTIABLE_MDO_PLAN_EVALUATION_2026_07_22_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_AUDITS_FEATURE_DATAFLOW_AUDIT_2026_07_11_MD",
@@ -966,7 +970,7 @@
    "n_lines": 446,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_AUDITS_FEATURE_DATAFLOW_AUDIT_2026_07_11_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_AUDITS_INPUT_EXECUTION_INTEGRITY_2026_09_09_MD",
@@ -984,7 +988,7 @@
    "n_lines": 62,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_AUDITS_INPUT_EXECUTION_INTEGRITY_2026_09_09_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_AUDITS_LEGACY_CODE_AUDIT_MD",
@@ -1015,7 +1019,7 @@
    "n_lines": 163,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_AUDITS_LEGACY_CODE_AUDIT_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_AUDITS_LITERATURE_AUDIT_2026_07_24_MD",
@@ -1038,7 +1042,7 @@
    "n_lines": 392,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_AUDITS_LITERATURE_AUDIT_2026_07_24_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_AUDITS_LREKIT_LITERATURE_AUDIT_2026_09_05_MD",
@@ -1081,7 +1085,7 @@
    "n_lines": 142,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_AUDITS_LREKIT_LITERATURE_AUDIT_2026_09_05_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_AUDITS_LREKIT_PUMP_AUDIT_2026_09_05_MD",
@@ -1130,7 +1134,7 @@
     "propulsion_texts/fuel_pump_design/19740020848.pdf"
    ],
    "provenance_id": "PROV_REPO_DOC_DOCS_AUDITS_LREKIT_PUMP_AUDIT_2026_09_05_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_AUDITS_LREKIT_WORKFLOW_AUDIT_2026_09_04_MD",
@@ -1153,7 +1157,7 @@
    "n_lines": 143,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_AUDITS_LREKIT_WORKFLOW_AUDIT_2026_09_04_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_AUDITS_MDO_ISSUES_AND_WORKFLOW_BLOCKERS_2026_10_16_MD",
@@ -1180,7 +1184,7 @@
    "n_lines": 242,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_AUDITS_MDO_ISSUES_AND_WORKFLOW_BLOCKERS_2026_10_16_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_AUDITS_MOC_CFD_LITERATURE_AUDIT_2026_11_21_ARCHITECTURE_VISCOUS_MD",
@@ -1203,7 +1207,7 @@
    "n_lines": 90,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_AUDITS_MOC_CFD_LITERATURE_AUDIT_2026_11_21_ARCHITECTURE_VISCOUS_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_AUDITS_MOC_CFD_LITERATURE_AUDIT_2026_11_21_CFD_UNCERTAINTY_MD",
@@ -1224,7 +1228,7 @@
     "propulsion_texts/procedure-for-estimation-and-reporting-of-uncertainty-due-to-dis-2008.pdf"
    ],
    "provenance_id": "PROV_REPO_DOC_DOCS_AUDITS_MOC_CFD_LITERATURE_AUDIT_2026_11_21_CFD_UNCERTAINTY_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_AUDITS_MOC_CFD_LITERATURE_AUDIT_2026_11_21_README_MD",
@@ -1251,7 +1255,7 @@
    "n_lines": 91,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_AUDITS_MOC_CFD_LITERATURE_AUDIT_2026_11_21_README_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_AUDITS_MOC_CFD_LITERATURE_AUDIT_2026_11_21_SHOCK_DIFFERENTIABILITY_MD",
@@ -1269,7 +1273,7 @@
    "n_lines": 95,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_AUDITS_MOC_CFD_LITERATURE_AUDIT_2026_11_21_SHOCK_DIFFERENTIABILITY_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_AUDITS_MOC_CFD_LITERATURE_AUDIT_2026_11_21_THERMO_STARTLINE_MD",
@@ -1295,7 +1299,7 @@
     "propulsion_texts/kliegel1969.pdf"
    ],
    "provenance_id": "PROV_REPO_DOC_DOCS_AUDITS_MOC_CFD_LITERATURE_AUDIT_2026_11_21_THERMO_STARTLINE_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_AUDITS_PHYSICAL_INTEGRITY_REMEDIATION_2026_07_11_MD",
@@ -1326,7 +1330,7 @@
    "n_lines": 115,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_AUDITS_PHYSICAL_INTEGRITY_REMEDIATION_2026_07_11_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_AUDITS_PROJECT_AUDIT_2026_08_25_MD",
@@ -1445,7 +1449,7 @@
    "n_lines": 869,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_AUDITS_PROJECT_AUDIT_2026_08_25_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_AUDITS_RAO_B3_B5_HOST_EVIDENCE_2026_08_24_MD",
@@ -1520,7 +1524,7 @@
     "propulsion_texts/rao1999.pdf"
    ],
    "provenance_id": "PROV_REPO_DOC_DOCS_AUDITS_RAO_B3_B5_HOST_EVIDENCE_2026_08_24_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_AUDITS_README_MD",
@@ -1616,7 +1620,7 @@
    "n_lines": 34,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_AUDITS_README_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_AUDITS_REPO_PHYSICS_AUDIT_2026_07_02_MD",
@@ -1639,7 +1643,7 @@
    "n_lines": 307,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_AUDITS_REPO_PHYSICS_AUDIT_2026_07_02_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_DATA_README_MD",
@@ -1662,7 +1666,7 @@
    "n_lines": 18,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_DATA_README_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_LITERATURE_CHAMBER_DESIGN_LITERATURE_MD",
@@ -1690,7 +1694,7 @@
     "propulsion_texts/19770009165.pdf"
    ],
    "provenance_id": "PROV_REPO_DOC_DOCS_LITERATURE_CHAMBER_DESIGN_LITERATURE_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_LITERATURE_LITERATURE_REQUESTS_GENERALIZATION_MD",
@@ -1715,7 +1719,7 @@
     "propulsion_texts/Vandenberg_Corrected_Properties.pdf"
    ],
    "provenance_id": "PROV_REPO_DOC_DOCS_LITERATURE_LITERATURE_REQUESTS_GENERALIZATION_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_LITERATURE_LITERATURE_REQUESTS_HARDWARE_LOOP_MD",
@@ -1769,7 +1773,7 @@
     "propulsion_texts/fuel_pump_design/19740020848.pdf"
    ],
    "provenance_id": "PROV_REPO_DOC_DOCS_LITERATURE_LITERATURE_REQUESTS_HARDWARE_LOOP_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_LITERATURE_LITERATURE_REQUESTS_MD",
@@ -1802,7 +1806,7 @@
     "propulsion_texts/huber2009.pdf"
    ],
    "provenance_id": "PROV_REPO_DOC_DOCS_LITERATURE_LITERATURE_REQUESTS_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_LITERATURE_PINTLE_INJECTOR_LITERATURE_INVENTORY_MD",
@@ -1825,7 +1829,7 @@
    "n_lines": 197,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_LITERATURE_PINTLE_INJECTOR_LITERATURE_INVENTORY_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_LITERATURE_README_MD",
@@ -1848,7 +1852,7 @@
    "n_lines": 25,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_LITERATURE_README_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_LITERATURE_REMEDIATION_LITERATURE_TRACEABILITY_MD",
@@ -1872,7 +1876,7 @@
     "propulsion_texts/rao1958.pdf"
    ],
    "provenance_id": "PROV_REPO_DOC_DOCS_LITERATURE_REMEDIATION_LITERATURE_TRACEABILITY_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_LITERATURE_THERMOFLUID_LITERATURE_PROVENANCE_MD",
@@ -1895,7 +1899,7 @@
    "n_lines": 204,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_LITERATURE_THERMOFLUID_LITERATURE_PROVENANCE_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_PROGRAM_COMPLETION_PLAN_MD",
@@ -2039,7 +2043,7 @@
     "propulsion_texts/rao1999.pdf"
    ],
    "provenance_id": "PROV_REPO_DOC_DOCS_PROGRAM_COMPLETION_PLAN_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_PROGRAM_COMPONENT_DATA_AND_MULTIFIDELITY_PLAN_2026_11_03_MD",
@@ -2062,7 +2066,7 @@
    "n_lines": 345,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_PROGRAM_COMPONENT_DATA_AND_MULTIFIDELITY_PLAN_2026_11_03_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_PROGRAM_GENERALIZATION_PLAN_THRUST_PROPELLANT_FEED_MD",
@@ -2080,7 +2084,7 @@
    "n_lines": 503,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_PROGRAM_GENERALIZATION_PLAN_THRUST_PROPELLANT_FEED_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_PROGRAM_INTEGRATION_PROGRAM_2026_08_22_MD",
@@ -2149,7 +2153,7 @@
     "propulsion_texts/19770009165.pdf"
    ],
    "provenance_id": "PROV_REPO_DOC_DOCS_PROGRAM_INTEGRATION_PROGRAM_2026_08_22_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_PROGRAM_JAX_DIFFERENTIABLE_PLAN_MD",
@@ -2269,7 +2273,7 @@
     "propulsion_texts/RaoRecentDevinRockNozConfig.pdf"
    ],
    "provenance_id": "PROV_REPO_DOC_DOCS_PROGRAM_JAX_DIFFERENTIABLE_PLAN_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_PROGRAM_LREKIT_DELIVERY_BACKLOG_2026_09_05_MD",
@@ -2323,7 +2327,7 @@
    "n_lines": 263,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_PROGRAM_LREKIT_DELIVERY_BACKLOG_2026_09_05_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_PROGRAM_LREKIT_HARDWARE_PROGRAM_2026_09_05_MD",
@@ -2373,7 +2377,7 @@
    "n_lines": 700,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_PROGRAM_LREKIT_HARDWARE_PROGRAM_2026_09_05_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_PROGRAM_LREKIT_READINESS_AND_DELIVERY_PLAN_2026_09_05_MD",
@@ -2486,7 +2490,7 @@
    "n_lines": 247,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_PROGRAM_LREKIT_READINESS_AND_DELIVERY_PLAN_2026_09_05_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_PROGRAM_PHYSICS_FIDELITY_ROADMAP_MD",
@@ -2549,7 +2553,7 @@
    "n_lines": 409,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_PROGRAM_PHYSICS_FIDELITY_ROADMAP_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_PROGRAM_PLAN_VALVES_LINES_BRACKETS_GIMBAL_MD",
@@ -2588,7 +2592,7 @@
    "n_lines": 255,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_PROGRAM_PLAN_VALVES_LINES_BRACKETS_GIMBAL_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_PROGRAM_PUMP_GEOMETRY_IMPLEMENTATION_PLAN_2026_07_13_MD",
@@ -2631,7 +2635,7 @@
    "n_lines": 306,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_PROGRAM_PUMP_GEOMETRY_IMPLEMENTATION_PLAN_2026_07_13_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_PROGRAM_README_MD",
@@ -2683,7 +2687,7 @@
    "n_lines": 35,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_PROGRAM_README_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_PROGRAM_REMAINING_WORK_AND_GOALS_MD",
@@ -2978,7 +2982,7 @@
    "n_lines": 507,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_PROGRAM_REMAINING_WORK_AND_GOALS_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_PROGRAM_ROADMAP_REQUIREMENTS_TO_PARTS_MD",
@@ -3001,7 +3005,7 @@
    "n_lines": 333,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_PROGRAM_ROADMAP_REQUIREMENTS_TO_PARTS_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_README_MD",
@@ -3422,7 +3426,7 @@
    "n_lines": 118,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_README_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_README_MD",
@@ -3636,7 +3640,7 @@
    "n_lines": 206,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_README_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S04_PERFORMANCE_AND_OFF_DESIGN_FROZEN_VARIABLE_CP_EXPANSION_MD",
@@ -3660,7 +3664,7 @@
     "propulsion_texts/betti2014.pdf"
    ],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S04_PERFORMANCE_AND_OFF_DESIGN_FROZEN_VARIABLE_CP_EXPANSION_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S05_NOZZLE_AND_CHAMBER_GEOMETRY_SHOULDER_RADIUS_DESIGN_BASIS_MD",
@@ -3678,7 +3682,7 @@
    "n_lines": 238,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S05_NOZZLE_AND_CHAMBER_GEOMETRY_SHOULDER_RADIUS_DESIGN_BASIS_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S06_RAO_MOC_BVP_CONTOUR_AUDIT_2026_11_19_EVIDENCE_TERRA_A_KNOWLEDGE_GRAPH_COVERAGE_REPORT_MD",
@@ -3721,7 +3725,7 @@
     "propulsion_texts/rao1958.pdf"
    ],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S06_RAO_MOC_BVP_CONTOUR_AUDIT_2026_11_19_EVIDENCE_TERRA_A_KNOWLEDGE_GRAPH_COVERAGE_REPORT_",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S06_RAO_MOC_BVP_CONTOUR_AUDIT_2026_11_19_EVIDENCE_TERRA_B_PRIMARY_LITERATURE_FINDINGS_MD",
@@ -3739,7 +3743,7 @@
    "n_lines": 130,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S06_RAO_MOC_BVP_CONTOUR_AUDIT_2026_11_19_EVIDENCE_TERRA_B_PRIMARY_LITERATURE_FINDINGS_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S06_RAO_MOC_BVP_CONTOUR_MOC_MARCH_TOPOLOGY_REMEDIATION_2026_09_21_MD",
@@ -3770,7 +3774,7 @@
    "n_lines": 417,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S06_RAO_MOC_BVP_CONTOUR_MOC_MARCH_TOPOLOGY_REMEDIATION_2026_09_21_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S06_RAO_MOC_BVP_CONTOUR_NASA_TT_PRIME_PROVENANCE_MD",
@@ -3809,7 +3813,7 @@
    "n_lines": 150,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S06_RAO_MOC_BVP_CONTOUR_NASA_TT_PRIME_PROVENANCE_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S06_RAO_MOC_BVP_CONTOUR_RAO_STATIONARITY_TRANSVERSALITY_MD",
@@ -3827,7 +3831,7 @@
    "n_lines": 58,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S06_RAO_MOC_BVP_CONTOUR_RAO_STATIONARITY_TRANSVERSALITY_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S06_RAO_MOC_BVP_CONTOUR_REWRITE_PLAN_MD",
@@ -3865,7 +3869,7 @@
     "propulsion_texts/20030067852.pdf"
    ],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S06_RAO_MOC_BVP_CONTOUR_REWRITE_PLAN_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S06_RAO_MOC_BVP_CONTOUR_RICE_JHU_MOC_TOPOLOGY_MAP_MD",
@@ -3888,7 +3892,7 @@
    "n_lines": 112,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S06_RAO_MOC_BVP_CONTOUR_RICE_JHU_MOC_TOPOLOGY_MAP_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S07_REGEN_COOLING_AND_WALL_STRUCTURES_REGEN_WALL_MODEL_MD",
@@ -3908,7 +3912,7 @@
     "propulsion_texts/19710019929.pdf"
    ],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S07_REGEN_COOLING_AND_WALL_STRUCTURES_REGEN_WALL_MODEL_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S08_INJECTOR_AND_SPRAY_COUPLING_INJECTOR_PINTLE_PROVENANCE_MD",
@@ -3926,7 +3930,7 @@
    "n_lines": 132,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S08_INJECTOR_AND_SPRAY_COUPLING_INJECTOR_PINTLE_PROVENANCE_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S08_INJECTOR_AND_SPRAY_COUPLING_LAGRANGIAN_SPRAY_MODEL_MD",
@@ -3944,7 +3948,7 @@
    "n_lines": 188,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S08_INJECTOR_AND_SPRAY_COUPLING_LAGRANGIAN_SPRAY_MODEL_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S08_INJECTOR_AND_SPRAY_COUPLING_MOVABLE_PINTLE_MODEL_MD",
@@ -3969,7 +3973,7 @@
     "propulsion_texts/pintle_injector/son2017.pdf"
    ],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S08_INJECTOR_AND_SPRAY_COUPLING_MOVABLE_PINTLE_MODEL_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S08_INJECTOR_AND_SPRAY_COUPLING_OPENFOAM_SPRAY_EXPORT_MD",
@@ -3987,7 +3991,7 @@
    "n_lines": 132,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S08_INJECTOR_AND_SPRAY_COUPLING_OPENFOAM_SPRAY_EXPORT_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S08_INJECTOR_AND_SPRAY_COUPLING_PINTLE_DESIGN_EVALUATION_MD",
@@ -4014,7 +4018,7 @@
    "n_lines": 319,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S08_INJECTOR_AND_SPRAY_COUPLING_PINTLE_DESIGN_EVALUATION_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S08_INJECTOR_AND_SPRAY_COUPLING_PINTLE_INJECTOR_MODEL_GAP_ANALYSIS_MD",
@@ -4037,7 +4041,7 @@
    "n_lines": 695,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S08_INJECTOR_AND_SPRAY_COUPLING_PINTLE_INJECTOR_MODEL_GAP_ANALYSIS_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S08_INJECTOR_AND_SPRAY_COUPLING_SPRAY_CSTAR_COUPLING_MD",
@@ -4055,7 +4059,7 @@
    "n_lines": 90,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S08_INJECTOR_AND_SPRAY_COUPLING_SPRAY_CSTAR_COUPLING_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S09_FEED_SYSTEM_AND_ELECTRIC_PUMPS_ELECTRIC_PUMP_MODEL_BASIS_MD",
@@ -4078,7 +4082,7 @@
     "propulsion_texts/fuel_pump_design/s42405-020-00325-z.pdf"
    ],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S09_FEED_SYSTEM_AND_ELECTRIC_PUMPS_ELECTRIC_PUMP_MODEL_BASIS_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S09_FEED_SYSTEM_AND_ELECTRIC_PUMPS_PUMP_ADVANCED_GEOMETRY_ROADMAP_2026_07_11_MD",
@@ -4111,7 +4115,7 @@
    "n_lines": 348,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S09_FEED_SYSTEM_AND_ELECTRIC_PUMPS_PUMP_ADVANCED_GEOMETRY_ROADMAP_2026_07_11_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S09_FEED_SYSTEM_AND_ELECTRIC_PUMPS_PUMP_CAD_IMPLEMENTATION_PLAN_MD",
@@ -4162,7 +4166,7 @@
    "n_lines": 267,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S09_FEED_SYSTEM_AND_ELECTRIC_PUMPS_PUMP_CAD_IMPLEMENTATION_PLAN_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S09_FEED_SYSTEM_AND_ELECTRIC_PUMPS_PUMP_PHYSICS_AND_PROCESS_BASIS_2026_09_05_MD",
@@ -4217,7 +4221,7 @@
     "propulsion_texts/gradl2017.pdf"
    ],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S09_FEED_SYSTEM_AND_ELECTRIC_PUMPS_PUMP_PHYSICS_AND_PROCESS_BASIS_2026_09_05_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S10_INTERFACE_AND_MASS_LEDGER_HARDWARE_MASS_LEDGER_MD",
@@ -4238,7 +4242,7 @@
     "propulsion_texts/19730022965.pdf"
    ],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S10_INTERFACE_AND_MASS_LEDGER_HARDWARE_MASS_LEDGER_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S10_INTERFACE_AND_MASS_LEDGER_INJECTOR_INTERFACE_MODEL_MD",
@@ -4256,7 +4260,7 @@
    "n_lines": 108,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S10_INTERFACE_AND_MASS_LEDGER_INJECTOR_INTERFACE_MODEL_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S13_ENGINE_MDO_AND_REQUIREMENTS_DIFFERENTIABLE_ENGINE_MDO_PLAN_MD",
@@ -4383,7 +4387,7 @@
    "n_lines": 1063,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S13_ENGINE_MDO_AND_REQUIREMENTS_DIFFERENTIABLE_ENGINE_MDO_PLAN_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_DOCS_SUBSYSTEMS_S13_ENGINE_MDO_AND_REQUIREMENTS_MDO_GUIDE_MD",
@@ -4426,7 +4430,7 @@
    "n_lines": 657,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_DOCS_SUBSYSTEMS_S13_ENGINE_MDO_AND_REQUIREMENTS_MDO_GUIDE_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_PROPULSION_TEXTS_PINTLE_INJECTOR_PINTLE_LITERATURE_CATALOG_MD",
@@ -4444,7 +4448,7 @@
    "n_lines": 243,
    "cited_pdfs": [],
    "provenance_id": "PROV_REPO_DOC_PROPULSION_TEXTS_PINTLE_INJECTOR_PINTLE_LITERATURE_CATALOG_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   },
   {
    "id": "RDOC_README_MD",
@@ -4518,7 +4522,7 @@
     "propulsion_texts/rao1999.pdf"
    ],
    "provenance_id": "PROV_REPO_DOC_README_MD",
-   "harvested_at": "2026-11-21T23:24:28.791464+00:00"
+   "harvested_at": "2026-11-23T03:53:07.441322+00:00"
   }
  ]
 }

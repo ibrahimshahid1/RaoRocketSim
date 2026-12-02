@@ -14,7 +14,7 @@ import time
 
 import numpy as np
 
-from scripts import moc_ext_e00_common as C
+from tests.experiments.nozzle import moc_ext_e00_common as C
 
 RT = 1.0
 RD_OVER_RT = 0.382

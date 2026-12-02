@@ -329,6 +329,27 @@ misses a diagram or damages notation. Bibliographic inventory JSON can be suppli
 to registration with `--bibliography-json`; conversion warnings can be retained
 with `--conversion-log`.
 
+For a new intake, use `--run-id` and `--input-map`/`--bibliography-json` when
+registering, and give `--report-path` explicitly so earlier evidence reports are
+not overwritten. `docling_register.py` verifies external input aliases against
+the copied corpus bytes and preserves duplicate-input routes to one payload.
+`docling_readback.py` verifies source/page/image identities and actual body-text
+FTS retrieval; document-title matches alone do not establish successful OCR.
+
+Pilot scan-heavy or unusually small physical PDF pages with
+`docling_import.py --pilot --pages FIRST:LAST --profile NAME`. Inspect resulting
+pixel dimensions and prose: nominal DPI can produce undersized images when the
+PDF media box is small. `--images-scale`, `--ocr-scale`, `--ocr-full-page` and
+`--traverse-pictures` are explicit options, recorded in separate profile artifacts.
+Traversal retains OCR children of areas misclassified as pictures. Existing raw
+artifacts and earlier Markdown remain retained; `docling_reading_view.py` can
+export a separate traversed view from completed raw batches without rerunning OCR.
+Detected picture regions are not a verified count of scientific diagrams.
+Profile resumption treats the model's set-valued `supported_engines` as unordered,
+but requires the same source, versions, OCR/rendering and export options and checks
+raw/page hashes before reuse. Conversion coverage means all pages in the supplied
+PDF, not proof that a scanned printed edition has no missing pages.
+
 `tools/docling_enrich.py` runs local formula/table processing on one bounded source
 window. Raw JSON, model versions/revisions, source hashes, original page numbers
 and bounding boxes are retained separately from reviewed Markdown. `enrichments.json`

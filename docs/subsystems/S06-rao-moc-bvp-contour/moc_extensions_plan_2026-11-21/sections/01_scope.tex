@@ -1,86 +1,71 @@
 \section{Scope and terms}
 \label{sec:scope}
-The plan covers four primary gaps: G1, variable-gas thermodynamics; G2, shock fitting;
-G3, viscous interaction and separation; and G4, a general differentiable forward-wall
-net. It also covers the items the MOC audit logbook left open: the transonic start
-line (MOC-08/09), the exact-axis limit (MOC-14), an independent reference and accuracy
-envelope (MOC-15), the Young source-term discrepancy, the LEA/TOP length failures and
-the optimiser architecture (ARCH). Each gap section gives equations with page sources,
-compares approaches, chooses one and lists milestones with three acceptance columns;
+The plan covers four gaps (G1, variable-gas thermodynamics; G2, shock fitting; G3,
+viscous interaction and separation; G4, a general differentiable forward-wall net) and
+the items the MOC audit logbook left open: the transonic start line (MOC-08/09), the
+exact-axis limit (MOC-14), an independent reference and accuracy envelope (MOC-15), the
+Young source term, the LEA/TOP length failures, the optimiser architecture (ARCH) and
+the CFD reference. Each gap section gives sourced equations, compares approaches,
+chooses one and lists milestones with three acceptance columns;
 Section~\ref{sec:experiments} reports the experiments.
 
 \begingroup\footnotesize
-\setlength{\parskip}{1.5pt}\setlength{\columnsep}{14pt}
+\setlength{\parskip}{2pt}\setlength{\columnsep}{14pt}
 \begin{multicols}{2}\raggedright
 \textbf{Flow and geometry.}
-\begin{itemize}
-\item \textbf{Q1D:} quasi-one-dimensional isentropic relations, which the engine
-optimiser (MDO) uses to close thrust and throat size.
-\item \textbf{TOP/B\'ezier:} the default bell, a $0.382R_t$ throat arc ending at the
-inflection point N at $\theta_N$, then a quadratic B\'ezier to the exit E at
-$\theta_E$, with angles from the SP-125 chart.
-\item \textbf{LEA:} the LEA\_TOP benchmark case of Schomberg et al.\ \cite{schomberg2019}.
-\item \textbf{Nozzle-B:} Rao's example, with $\gamma=1.23$, $\epsilon=4.973$ and length
-$2.94R_t$ \cite[PDF pp.~2--5, printed pp.~378--381]{rao1958}. Rao used a $0.45R_t$
-arc and a Sauer start; the repository variant uses $R_u=1.5R_t$, $R_d=0.382R_t$ and
-a KL start line.
-\end{itemize}
+\textbf{Q1D:} quasi-one-dimensional isentropic relations; the engine optimiser (MDO)
+closes thrust and throat size with them.
+\textbf{TOP/B\'ezier:} the default bell: a $0.382R_t$ throat arc to the inflection point
+N ($\theta_N$), then a quadratic B\'ezier to the exit E ($\theta_E$); SP-125 chart angles.
+\textbf{LEA:} the LEA\_TOP benchmark case of Schomberg et al.\ \cite{schomberg2019}.
+\textbf{Nozzle-B:} Rao's example, $\gamma=1.23$, $\epsilon=4.973$, length $2.94R_t$,
+with a $0.45R_t$ arc and a Sauer start \cite[PDF pp.~2--5, printed pp.~378--381]{rao1958};
+the repository variant uses $R_u=1.5R_t$, $R_d=0.382R_t$ and a KL start line.
+\textbf{$C_D$:} mass flow over the ideal one-dimensional throat flux, at the geometric
+throat (Eq.~A7, Section~\ref{sec:kl}), the start line or the exit plane.
+\textbf{$\lambda$, $\eta_m$:} $\lambda=C_{F,\mathrm{MOC,vac}}/C_{F,\mathrm{1D,vac}}$;
+$\eta_m=\lambda/C_D$, thrust per unit actual mass flow relative to Q1D.
 
 \textbf{Characteristic net.}
-\begin{itemize}
-\item \textbf{RRC, LRC:} right-running ($C^-$) and left-running ($C^+$)
-characteristics. The forward net marches RRC rows from the wall to the axis.
-\item \textbf{Kernel, B, BD:} the expansion region between the start line and BD, the
-last RRC leaving the end B of the throat arc.
-\item \textbf{Raw and special rows:} a raw kernel row places its wall point where a
-$C^+$ meets the arc; a special row inserts one at a limited turning step.
-\item \textbf{Kernel capacity:} the maximum number of kernel rows.
-\item \textbf{BDE, BVP:} Rao's inverse construction, a control surface DE (a $C^+$ from
-D on BD to the exit lip E) with the wall built backward, solved as a boundary-value
-problem.
-\item \textbf{D/E attachment:} the opt-in exact elimination of the D state and of E
-from the BVP unknowns.
-\item \textbf{Seed controls:} the kernel-angle search that seeds the BVP.
-\item \textbf{Fold:} a reversed characteristic cell, i.e.\ same-family characteristics
-crossing; the march stops.
-\end{itemize}
+\textbf{RRC, LRC:} right-running ($C^-$) and left-running ($C^+$) characteristics; the
+forward net marches RRC rows from the wall to the axis.
+\textbf{Kernel, B, BD:} the region between the start line and BD, the last RRC
+leaving the end B of the throat arc; \textbf{kernel capacity}, its maximum row count.
+\textbf{Raw, special rows:} kernel rows with the wall point where a $C^+$ meets the
+arc, or inserted at a limited turning step.
+\textbf{BDE, BVP:} Rao's inverse construction: a control surface DE (a $C^+$ from D on
+BD to the exit lip E), the wall built backward, solved as a boundary-value problem;
+\textbf{D/E attachment}, the opt-in exact elimination of the D state and of E from its
+unknowns; \textbf{seed controls}, the kernel-angle search that seeds it.
+\textbf{Fold:} same-family characteristics crossing (a reversed cell); the march stops.
 
 \textbf{Start line.}
-\begin{itemize}
-\item \textbf{Start line, KL:} transonic initial data from the Kliegel--Levine
-third-order series in $1/(1+R_c/R_t)$.
-\item \textbf{$M_{\min}$ push:} moving a start-line point downstream until it reaches
-$M\ge1.05$.
-\item \textbf{Spacelike margin:} the angle between the start line and the nearest
-local characteristic.
-\item \textbf{KL-V0 to KL-V3:} the start-line variants of Section~\ref{sec:kl}.
-\item \textbf{D-K0-BVP:} the deferred corrected-start-line Nozzle-B re-solve (D10).
-\end{itemize}
+\textbf{KL:} the Kliegel--Levine third-order transonic series in $1/(1+R_c/R_t)$;
+\textbf{KL-V0 to KL-V3}, its variants (Section~\ref{sec:kl}). \textbf{$M_{\min}$
+push:} moving a start-line point downstream until $M\ge1.05$. \textbf{Spacelike
+margin:} the angle between the start line and the nearest local characteristic.
+\textbf{D-K0-BVP:} the deferred corrected-start-line Nozzle-B re-solve (D10).
 
-\textbf{Experiments and benchmarks.}
-\begin{itemize}
-\item \textbf{t19 pair, band:} the accepted 32/48 versus 48/64 Nozzle-B refinement
-pair (logbook Iteration 19) and its differences.
-\item \textbf{Gates:} the logbook's eleven physical and topology checks of a BVP
-solution, such as $C^\pm$ compatibility, no crossings, wall tangency, the axis and
-seams, and mass closure.
-\item \textbf{Field coverage:} the fraction of one mesh's nodes inside the other's
-hull.
-\item \textbf{t01:} the logbook Iteration-01 fold runs on the $\epsilon=10$, 80\,\% TOP
-bell.
-\item \textbf{$J_1$--$J_3$:} the E12 outputs, namely the BD mass flow, the Mach number
-at B and the axial station of the BD axis point.
-\end{itemize}
+\textbf{Experiments, results and benchmarks.}
+\textbf{t19 pair, band:} the accepted 32/48 and 48/64 Nozzle-B pair (logbook
+Iteration 19) and its differences, a two-level refinement sensitivity, not an
+uncertainty estimate (Section~\ref{sec:kl}).
+\textbf{Gates:} the logbook's eleven physical and topology checks of a BVP solution.
+\textbf{Field coverage:} the fraction of one mesh's nodes inside the other's hull.
+\textbf{t01:} the logbook Iteration-01 fold runs on the $\epsilon=10$, 80\,\% TOP bell.
+\textbf{$J_1$--$J_3$:} the E12 outputs: BD mass flow, Mach number at B and axial station
+of the BD axis point. \textbf{UNAVAILABLE:} the typed result of an inadmissible
+estimate, with its reason; \textbf{PROVISIONAL}: admitted only for a stated use.
+\textbf{CFD families:} CFD1a, matched constant-gas Nozzle-B from a supersonic inflow
+plane; CFD1k, KL model assessment; CFD1b, TOP internal shock; CFD1c, frozen JANAF
+variable $c_p$; CFD0, writer and runtime dry run; CFDX, extraction and uncertainty.
 
 \textbf{Tools and acronyms.}
-\begin{itemize}
-\item \textbf{TDK:} NASA's Two-Dimensional Kinetics nozzle program \cite{nickerson1985}.
-\item \textbf{BLM:} TDK's boundary-layer module.
-\item \textbf{$\eta_{\mathrm{DER}}$:} TDK's empirical efficiency factor in delivered
-$I_{sp}$.
-\item \textbf{FSS, RSS:} free and restricted shock separation.
-\item \textbf{NPR:} the nozzle pressure ratio $p_0/p_a$.
-\item \textbf{GCI:} the grid convergence index \cite{celik2008}.
-\end{itemize}
+\textbf{TDK:} NASA's Two-Dimensional Kinetics nozzle program \cite{nickerson1985};
+\textbf{BLM}, its boundary-layer module. \textbf{$\eta_{\mathrm{DER}}$:} the
+distributed-energy-release efficiency; it multiplies only the inviscid term of
+Eq.~\eqref{eq:tdk-isp}. \textbf{FSS, RSS:}
+free and restricted shock separation. \textbf{NPR:} $p_0/p_a$. \textbf{GCI:} the grid
+convergence index \cite[PDF pp.~1--2, printed pp.~078001-1--2]{celik2008}.
 \end{multicols}
 \endgroup

@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from scripts import moc_ext_e00_common as C
+from tests.experiments.nozzle import moc_ext_e00_common as C
 
 SCALES = (0.0, 1.0, 2.0)
 RT_M, PC, TC, R_GAS = 0.020, 2.0e6, 3500.0, 350.0

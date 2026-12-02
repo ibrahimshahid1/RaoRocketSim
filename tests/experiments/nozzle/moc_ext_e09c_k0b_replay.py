@@ -12,7 +12,7 @@ import math
 
 import numpy as np
 
-from scripts import moc_ext_e00_common as C
+from tests.experiments.nozzle import moc_ext_e00_common as C
 
 VARS = ("V0", "V3")
 N_KERNEL = 64

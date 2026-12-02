@@ -159,7 +159,8 @@ def build_manifest(verbose: bool = True) -> list[dict]:
                 "source_table_captions": canon.get("source_table_captions"),
             },
             "bibliographic_confidence": meta_conf,
-            "bibliographic_basis": "paper_index.json (prior automated pass) + PDF metadata" if pi else "PDF metadata only",
+            "bibliographic_basis": (canon.get("bibliographic_basis") or (pi or {}).get("Metadata basis")
+                or ("paper_index.json (prior automated pass) + PDF metadata" if pi else "PDF metadata only")),
             "source_authority": "primary_literature" if not ("ASME" in Path(rel_pdf).name) else "standard",
             "known_limitations": canon.get("issues", []),
             "extraction_version": EXTRACTION_VERSION,

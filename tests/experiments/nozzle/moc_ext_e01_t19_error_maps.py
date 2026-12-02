@@ -10,7 +10,7 @@ import math
 
 import numpy as np
 
-from scripts import moc_ext_e00_common as C
+from tests.experiments.nozzle import moc_ext_e00_common as C
 
 # Pre-declared before the run.
 ETA_BAND = 0.10            # near-wall band: wall distance / local wall radius

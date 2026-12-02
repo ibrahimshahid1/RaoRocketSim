@@ -13,7 +13,7 @@ import math
 
 import numpy as np
 
-from scripts import moc_ext_e00_common as C
+from tests.experiments.nozzle import moc_ext_e00_common as C
 
 VARIANTS = {
     "V0": {"sign": +1.0, "mach": "mstar", "desc": "repo series, M = hypot(U,V) (production)"},

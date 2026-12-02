@@ -1,0 +1,2290 @@
+{
+ "run_id": "2026-11-22",
+ "inputs": 26,
+ "documents": 23,
+ "pages": 1231,
+ "figures": 1000,
+ "image_regions": 1000,
+ "image_region_scope": "Legacy figures/figure_crops keys count Docling-detected image regions, which may include misclassified scanned page bodies; they are not verified individual diagrams.",
+ "input_reports": [
+  {
+   "source_pdf": "propulsion_texts/ostlund1999.pdf",
+   "sha256": "cb6a4748c62e94c529194213fbf7c624723bf9682c1e3749d9d660814ecce92c",
+   "bytes": 3247780,
+   "page_count": 10,
+   "pdfinfo": "Title:           A Subscale Investigation on Side Loads in Sea Level Rocket Nozzles\nSubject:         35th AIAA/ASME/SAE/ASEE Joint Propulsion Conference and Exhibit\nKeywords:        AIAA Paper 99-2759\nAuthor:          J. Ostlund, et al\nCreator:         Acrobat Capture Server 2.01\nProducer:        Acrobat PDFWriter 3.03 for Windows NT\nCreationDate:    Fri Jul 16 16:23:45 1999 EDT\nModDate:         Tue Aug  3 06:37:13 1999 EDT\nCustom Metadata: no\nMetadata Stream: no\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            AcroForm\nJavaScript:      no\nPages:           10\nEncrypted:       no\nPage size:       599 x 850 pts\nPage rot:        0\nFile size:       3247780 bytes\nOptimized:       yes\nPDF version:     1.3\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/ostlund1999.txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/ostlund1999.pdf"
+   ],
+   "duplicate_input_paths": [],
+   "title": "A Sub Scale Investigation on Side Loads in Sea Level Rocket Nozzles",
+   "authors": [
+    "Jan \u00d6stlund",
+    "Mikael Bigert"
+   ],
+   "year": 1999,
+   "doi": "10.2514/6.1999-2759",
+   "source_identifier": "DOI:10.2514/6.1999-2759",
+   "identity_note": "AIAA99-2759. Original cover/titlepage matches official Crossref record.",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [],
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/ostlund1999.pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/ostlund1999.pdf",
+   "document_id": "DOC_DOI_10_2514_6_1999_2759",
+   "canonical_source_pdf": "propulsion_texts/ostlund1999.pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/ostlund1999.md"
+  },
+  {
+   "source_pdf": "propulsion_texts/hopkins1966.pdf",
+   "sha256": "a58569e6b75b1305c611f551475bbf1814c1ece05d6115b196f74025c5c184ae",
+   "bytes": 886874,
+   "page_count": 7,
+   "pdfinfo": "Title:           Effect of small radius of curvature on transonic flow in axisymmetric nozzles.\nSubject:         AIAA Journal 1966.4:1337-1343\nAuthor:          D. E. HILL and D. F. HOPKINS\nCreator:         FineReader\nProducer:        ; modified using iText 4.2.0 by 1T3XT\nCreationDate:    Thu Aug  7 04:10:11 2003 EDT\nModDate:         Wed Jan  7 05:29:37 2015 EST\nCustom Metadata: no\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           7\nEncrypted:       no\nPage size:       577 x 810 pts\nPage rot:        0\nFile size:       886874 bytes\nOptimized:       no\nPDF version:     1.4\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/hopkins1966.txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/hopkins1966.pdf"
+   ],
+   "duplicate_input_paths": [],
+   "title": "Effect of Small Radius of Curvature on Transonic Flow in Axisymmetric Nozzles",
+   "authors": [
+    "D. F. Hopkins",
+    "D. E. Hill"
+   ],
+   "year": 1966,
+   "doi": "10.2514/3.3674",
+   "source_identifier": "DOI:10.2514/3.3674",
+   "identity_note": "",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [],
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/hopkins1966.pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/hopkins1966.pdf",
+   "document_id": "DOC_DOI_10_2514_3_3674",
+   "canonical_source_pdf": "propulsion_texts/hopkins1966.pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/hopkins1966.md"
+  },
+  {
+   "source_pdf": "propulsion_texts/dutton1981.pdf",
+   "sha256": "cfb809c17b7068383d94f2ed23c1279e9e338186352ea6da23424440a9b3d6b6",
+   "bytes": 458891,
+   "page_count": 4,
+   "pdfinfo": "Title:           Transonic flow in the throat region of axisymmetric nozzles\nSubject:         AIAA Journal 1981.19:801-804\nAuthor:          J. C. DUTTON and A. L. ADDY\nCreator:         FineReader\nProducer:        \nCreationDate:    Wed Aug 20 06:36:51 2003 EDT\nModDate:         Fri May 31 04:24:49 2013 EDT\nCustom Metadata: no\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           4\nEncrypted:       no\nPage size:       583 x 821 pts\nPage rot:        0\nFile size:       458891 bytes\nOptimized:       no\nPDF version:     1.4\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/dutton1981.txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/dutton1981.pdf"
+   ],
+   "duplicate_input_paths": [],
+   "title": "Transonic Flow in the Throat Region of Axisymmetric Nozzles",
+   "authors": [
+    "J. C. Dutton",
+    "A. L. Addy"
+   ],
+   "year": 1981,
+   "doi": "10.2514/3.7815",
+   "source_identifier": "DOI:10.2514/3.7815",
+   "identity_note": "AIAA81-4136; journal pp801\u2013804; technical-note pages may contain adjacent articles.",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [],
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/dutton1981.pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/dutton1981.pdf",
+   "document_id": "DOC_DOI_10_2514_3_7815",
+   "canonical_source_pdf": "propulsion_texts/dutton1981.pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/dutton1981.md"
+  },
+  {
+   "source_pdf": "propulsion_texts/hoffman1987.pdf",
+   "sha256": "3b3cd0100baa801284158cac404cddd6b4ced376268e39c98995e66829d9e18e",
+   "bytes": 809031,
+   "page_count": 7,
+   "pdfinfo": "Title:           Design of compressed truncated perfect nozzles\nSubject:         Journal of Propulsion and Power 1987.3:150-156\nAuthor:          JOE D. HOFFMAN\nCreator:         FineReader\nProducer:        ; modified using iText 4.2.0 by 1T3XT\nCreationDate:    Sun Jun 22 13:18:14 2003 EDT\nModDate:         Sat Dec 27 07:20:06 2014 EST\nCustom Metadata: no\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           7\nEncrypted:       no\nPage size:       574 x 826 pts\nPage rot:        0\nFile size:       809031 bytes\nOptimized:       no\nPDF version:     1.4\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/hoffman1987.txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/hoffman1987.pdf"
+   ],
+   "duplicate_input_paths": [],
+   "title": "Design of Compressed Truncated Perfect Nozzles",
+   "authors": [
+    "Joe D. Hoffman"
+   ],
+   "year": 1987,
+   "doi": "10.2514/3.22967",
+   "source_identifier": "DOI:10.2514/3.22967",
+   "identity_note": "",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [],
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/hoffman1987.pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/hoffman1987.pdf",
+   "document_id": "DOC_DOI_10_2514_3_22967",
+   "canonical_source_pdf": "propulsion_texts/hoffman1987.pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/hoffman1987.md"
+  },
+  {
+   "source_pdf": "propulsion_texts/dakwell1963.pdf",
+   "sha256": "e6ca90ba98bbe862c863975dafdf0530f9a28998a53093ed2daf3e5ffb5c9f7f",
+   "bytes": 527611,
+   "page_count": 3,
+   "pdfinfo": "Title:           SHOCK FORMATION IN CONICAL NOZZLES\nSubject:         AIAA Journal 1963.1:1932-1934\nAuthor:          H. BADHAM and H. M. DARWELL\nCreator:         FineReader\nProducer:        ; modified using iText 4.2.0 by 1T3XT\nCreationDate:    Sat Aug  9 17:45:43 2003 EDT\nModDate:         Mon Jan 26 05:56:13 2015 EST\nCustom Metadata: no\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           3\nEncrypted:       no\nPage size:       579 x 816 pts\nPage rot:        0\nFile size:       527611 bytes\nOptimized:       no\nPDF version:     1.4\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/dakwell1963.txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/dakwell1963.pdf"
+   ],
+   "duplicate_input_paths": [],
+   "title": "Shock Formation in Conical Nozzles",
+   "authors": [
+    "H. M. Darwell",
+    "H. Badham"
+   ],
+   "year": 1963,
+   "doi": "10.2514/3.1965",
+   "source_identifier": "DOI:10.2514/3.1965",
+   "identity_note": "Filename and nativeOCR say dakwell/DAKWELL; visually checked original PDFp1 clearly prints H.M.DARWELL. PDFp1 includes prior article references; isolate article attribution.",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [
+    "Shared-page prior/next article text must not be attributed to Darwell\u2013Badham.",
+    "Original page image author spelling DARWELL outranks OCR/Crossref typo DAKWELL."
+   ],
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/dakwell1963.pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/dakwell1963.pdf",
+   "document_id": "DOC_DOI_10_2514_3_1965",
+   "canonical_source_pdf": "propulsion_texts/dakwell1963.pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/dakwell1963.md"
+  },
+  {
+   "source_pdf": "propulsion_texts/verma2009.pdf",
+   "sha256": "53fad07f2c7dcbe00da313ae356b47cc60037dfab52a11872adb883d0fe8908a",
+   "bytes": 11199690,
+   "page_count": 12,
+   "pdfinfo": "Title:           Study of Restricted Shock Separation Phenomena in a Thrust Optimized Parabolic Nozzle\nSubject:         Journal of Propulsion and Power 2009.25:1046-1057\nAuthor:          S. B. Verma and O. Haidn\nCreator:         Arbortext Advanced Print Publisher 9.0.225/W Unicode\nProducer:        Acrobat Distiller 6.0.1 (Windows); modified using iText 4.2.0 by 1T3XT\nCreationDate:    Mon Aug 17 12:56:27 2009 EDT\nModDate:         Fri Jan 23 17:30:21 2015 EST\nCustom Metadata: no\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           12\nEncrypted:       no\nPage size:       584.957 x 782.986 pts\nPage rot:        0\nFile size:       11199690 bytes\nOptimized:       no\nPDF version:     1.4\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/verma2009.txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/verma2009.pdf"
+   ],
+   "duplicate_input_paths": [],
+   "title": "Study of Restricted Shock Separation Phenomena in a Thrust Optimized Parabolic Nozzle",
+   "authors": [
+    "S. B. Verma",
+    "O. Haidn"
+   ],
+   "year": 2009,
+   "doi": "10.2514/1.42351",
+   "source_identifier": "DOI:10.2514/1.42351",
+   "identity_note": "",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [],
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/verma2009.pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/verma2009.pdf",
+   "document_id": "DOC_DOI_10_2514_1_42351",
+   "canonical_source_pdf": "propulsion_texts/verma2009.pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/verma2009.md"
+  },
+  {
+   "source_pdf": "propulsion_texts/nasuti2008.pdf",
+   "sha256": "aca2c51b3e739e7c7711ba3bf3c8f3bf22a935e680ebf9061cd3448db080f586",
+   "bytes": 1393844,
+   "page_count": 9,
+   "pdfinfo": "Creator:         LaTeX with hyperref package\nProducer:        Acrobat Distiller 6.0.1 (Windows)\nCreationDate:    Fri Jun  5 01:29:43 2009 EDT\nModDate:         Fri Jun  5 01:30:38 2009 EDT\nCustom Metadata: no\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           9\nEncrypted:       no\nPage size:       595.276 x 790.866 pts\nPage rot:        0\nFile size:       1393844 bytes\nOptimized:       yes\nPDF version:     1.3\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/nasuti2008.txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/nasuti2008.pdf"
+   ],
+   "duplicate_input_paths": [],
+   "title": "Shock structure in separated nozzle flows",
+   "authors": [
+    "Francesco Nasuti",
+    "Marcello Onofri"
+   ],
+   "year": 2009,
+   "doi": "10.1007/s00193-008-0173-7",
+   "source_identifier": "DOI:10.1007/s00193-008-0173-7",
+   "identity_note": "Journal year2009 (Shock Waves19:229\u2013237); online7Nov2008 and copyright2008 explain filename. Keep bothdates.",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [],
+   "online_year": 2008,
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/nasuti2008.pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/nasuti2008.pdf",
+   "document_id": "DOC_DOI_10_1007_S00193_008_0173_7",
+   "canonical_source_pdf": "propulsion_texts/nasuti2008.pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/nasuti2008.md"
+  },
+  {
+   "source_pdf": "propulsion_texts/hagemann2002.pdf",
+   "sha256": "b7a1ebbca2dff01c6131cd4bb27c652f49938850c89d7027ecc340a6fcb0c4d2",
+   "bytes": 750873,
+   "page_count": 8,
+   "pdfinfo": "Title:           Appearance of Restricted Shock Separation in Rocket Nozzles\nSubject:         Journal of Propulsion and Power 2002.18:577-584\nAuthor:          G. Hagemann, M. Frey, and W. Koschel\nCreator:         RealPage PDF Generator 2.0\nProducer:        RealPage data converter; modified using iText 4.2.0 by 1T3XT\nCreationDate:    Thu Jul 24 14:58:43 2003 EDT\nModDate:         Tue Nov  4 04:35:53 2014 EST\nCustom Metadata: no\nMetadata Stream: no\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           8\nEncrypted:       no\nPage size:       558.142 x 782.362 pts\nPage rot:        0\nFile size:       750873 bytes\nOptimized:       no\nPDF version:     1.2\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/hagemann2002.txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/hagemann2002.pdf"
+   ],
+   "duplicate_input_paths": [],
+   "title": "Appearance of Restricted Shock Separation in Rocket Nozzles",
+   "authors": [
+    "G. Hagemann",
+    "M. Frey",
+    "W. Koschel"
+   ],
+   "year": 2002,
+   "doi": "10.2514/2.5971",
+   "source_identifier": "DOI:10.2514/2.5971",
+   "identity_note": "",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [],
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/hagemann2002.pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/hagemann2002.pdf",
+   "document_id": "DOC_DOI_10_2514_2_5971",
+   "canonical_source_pdf": "propulsion_texts/hagemann2002.pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/hagemann2002.md"
+  },
+  {
+   "source_pdf": "propulsion_texts/2007.05330v1.pdf",
+   "sha256": "8ef779775876b2856476b1936f1dd6550e649580e3294aea050e9f1b9f7510d2",
+   "bytes": 547264,
+   "page_count": 24,
+   "pdfinfo": "Title:           \nSubject:         \nKeywords:        \nAuthor:          \nCreator:         LaTeX with hyperref package\nProducer:        dvips + GPL Ghostscript GIT PRERELEASE 9.22\nCreationDate:    Sun Jul 12 20:28:47 2020 EDT\nModDate:         Sun Jul 12 20:28:47 2020 EDT\nCustom Metadata: no\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           24\nEncrypted:       no\nPage size:       612 x 792 pts (letter)\nPage rot:        0\nFile size:       547264 bytes\nOptimized:       no\nPDF version:     1.4\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/2007.05330v1.txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/2007.05330v1.pdf"
+   ],
+   "duplicate_input_paths": [],
+   "title": "Algorithmic differentiation of hyperbolic flow problems",
+   "authors": [
+    "Michael Herty",
+    "Jonathan H\u00fcser",
+    "Uwe Naumann",
+    "Thomas Schilden",
+    "Wolfgang Schr\u00f6der"
+   ],
+   "year": 2020,
+   "doi": "",
+   "source_identifier": "arXiv:2007.05330v1",
+   "identity_note": "Suppliedv1 preprint dated10/13July2020,24PDFpages. Related journal2021 article DOI10.1016/j.jcp.2021.110110 is a different publication version; do not transfer equation/page locators automatically.",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [],
+   "related_publication_doi": "10.1016/j.jcp.2021.110110",
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/2007.05330v1.pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/2007.05330v1.pdf",
+   "document_id": "DOC_2007_05330V1",
+   "canonical_source_pdf": "propulsion_texts/2007.05330v1.pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/2007.05330v1.md"
+  },
+  {
+   "source_pdf": "propulsion_texts/tecnical-notes-1954.pdf",
+   "sha256": "5719736cce61bbd34c8522633ca65ffcf44d9ff6267cc51894637dd02ec73dbd",
+   "bytes": 2116419,
+   "page_count": 8,
+   "pdfinfo": "Title:           Tecnical Notes\nSubject:         Journal of Jet Propulsion 1954.24:316-323\nProducer:        \u4142\u4259\u5920\u4669\u6e65\u5265\u6164\u6572\u2038\u2e30\u2050\u726f\u6665\u7373\u696f\u6e61\u6c20\u4564\u6974\u696f\u6e3b\u206d\u6f64\u6966\u6965\u6420\u7573\u696e\u6720\u6954\u6578\u7420\u342e\u322e\u3020\u6279\u2031\u5433\u5854\nCreationDate:    Fri Dec 21 04:28:36 2007 EST\nModDate:         Sat Mar 14 12:42:16 2015 EDT\nCustom Metadata: no\nMetadata Stream: no\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           8\nEncrypted:       no\nPage size:       576.36 x 792.24 pts\nPage rot:        0\nFile size:       2116419 bytes\nOptimized:       no\nPDF version:     1.2\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/tecnical-notes-1954.txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/tecnical-notes-1954.pdf"
+   ],
+   "duplicate_input_paths": [],
+   "title": "Technical Notes (Jet Propulsion, September\u2013October 1954; multi-article extract including Summerfield et al.)",
+   "authors": [],
+   "year": 1954,
+   "doi": "",
+   "source_identifier": "",
+   "identity_note": "Aggregate DOI10.2514/8.6536 has officialCrossref title Tecnical Notes; it identifies the bundle, not a standalone Summerfieldpaper. Canonicaldoi/source_identifier deliberately blank for safe mixed-article registration.",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [
+    "Multiple independent articles share this8page issue extract; do not assign one author or claim to the whole document.",
+    "Summerfield/Foster/Swan paper onlyPDF4\u20136 printed319\u2013321; PDF4&6 also contain neighboring article material.",
+    "DOI10.2514/8.6536 identifies aggregate TechnicalNotes; retain article authors/title/pagewindow separately."
+   ],
+   "aggregate_doi": "10.2514/8.6536",
+   "contained_articles": [
+    {
+     "title": "Problem of Cooling Nuclear Working Fluid Rockets Operating at Extreme Temperature",
+     "authors": [
+      "H.J.Kaeppeler"
+     ],
+     "pdf_pages": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "printed_pages": "316\u2013319 (shared terminal page)"
+    },
+    {
+     "title": "Flow Separation in Overexpanded Supersonic Exhaust Nozzles",
+     "authors": [
+      "Martin Summerfield",
+      "Charles R. Foster",
+      "Walter C. Swan"
+     ],
+     "pdf_pages": [
+      4,
+      5,
+      6
+     ],
+     "printed_pages": "319\u2013321",
+     "section_extent_note": "Begins lowerleft PDF4; ends upperright PDF6; sharedpage contamination excluded."
+    },
+    {
+     "title": "The Vulnerability of Satellite Vehicles to Countermeasures",
+     "authors": [
+      "L.H.Thomas"
+     ],
+     "pdf_pages": [
+      6,
+      7
+     ],
+     "section_extent_note": "Starts rightcolumn PDF6; terminal range not fully reviewed."
+    }
+   ],
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/tecnical-notes-1954.pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/tecnical-notes-1954.pdf",
+   "document_id": "DOC_TECNICAL_NOTES_1954",
+   "canonical_source_pdf": "propulsion_texts/tecnical-notes-1954.pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/tecnical-notes-1954.md"
+  },
+  {
+   "source_pdf": "propulsion_texts/nguyen2003.pdf",
+   "sha256": "a52c45cc532179344cf3ecdfdd1da02edfadcb6603247625739976314ffba914",
+   "bytes": 479634,
+   "page_count": 21,
+   "pdfinfo": "Title:           Unsteadiness of Flow Separation and End-Effects Regime in a Thrust-Optimized Contour Rocket Nozzle\nCreator:         dvips(k) 5.86 Copyright 1999 Radical Eye Software\nProducer:        Acrobat Distiller 5.0 (Windows)\nCreationDate:    Sat Jan 10 05:32:07 2004 EST\nModDate:         Wed Dec  1 19:10:33 2004 EST\nCustom Metadata: no\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           21\nEncrypted:       no\nPage size:       595 x 842 pts (A4)\nPage rot:        0\nFile size:       479634 bytes\nOptimized:       yes\nPDF version:     1.4\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/nguyen2003.txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/nguyen2003.pdf"
+   ],
+   "duplicate_input_paths": [],
+   "title": "Unsteadiness of Flow Separation and End-Effects Regime in a Thrust-Optimized Contour Rocket Nozzle",
+   "authors": [
+    "Anh Thi Nguyen",
+    "H. Deniau",
+    "S. Girard",
+    "T. Alziary de Roquefort"
+   ],
+   "year": 2003,
+   "doi": "10.1023/B:APPL.0000014927.61427.ad",
+   "source_identifier": "DOI:10.1023/B:APPL.0000014927.61427.ad",
+   "identity_note": "Journal volume71/2003; PDFcopyright2004. OfficialCrossref metadata confirms2003 and DOI.",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [],
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/nguyen2003.pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/nguyen2003.pdf",
+   "document_id": "DOC_DOI_10_1023_B_APPL_0000014927_61427_AD",
+   "canonical_source_pdf": "propulsion_texts/nguyen2003.pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/nguyen2003.md"
+  },
+  {
+   "source_pdf": "propulsion_texts/schomberg2014.pdf",
+   "sha256": "861341bcd91c78b1800cda2ebba915d4d34ebfee8348c78c08be2b5bdb7ca577",
+   "bytes": 1187315,
+   "page_count": 13,
+   "pdfinfo": "Title:           Design of High Area Nozzle Contours Using Circular Arcs\nAuthor:          Kyll A. Schomberg, kyll.schomberg@unsw.edu.au; Graham Doig, g.doig@unsw.edu.au; John Olsen, j.olsen@unsw.edu.au\nCreator:         Microsoft\u00ae Word 2010\nProducer:        \u4d69\u6372\u6f73\u6f66\u74ae\u2057\u6f72\u6420\u3230\u3130\u3b20\u6d6f\u6469\u6669\u6564\u2075\u7369\u6e67\u2069\u5465\u7874\u2034\u2e32\u2e30\u2062\u7920\u3154\u3358\nCreationDate:    Thu Aug  7 00:32:54 2014 EDT\nModDate:         Thu Aug 13 18:54:29 2015 EDT\nCustom Metadata: no\nMetadata Stream: no\nTagged:          yes\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           13\nEncrypted:       no\nPage size:       612 x 792 pts (letter)\nPage rot:        0\nFile size:       1187315 bytes\nOptimized:       no\nPDF version:     1.5\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/schomberg2014.txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/schomberg2014.pdf"
+   ],
+   "duplicate_input_paths": [],
+   "title": "Design of High Area Nozzle Contours Using Circular Arcs",
+   "authors": [
+    "K. Schomberg",
+    "G. Doig",
+    "J. Olsen"
+   ],
+   "year": 2014,
+   "doi": "10.2514/6.2014-3999",
+   "source_identifier": "DOI:10.2514/6.2014-3999",
+   "identity_note": "Original AIAA2014-3999 source; distinct from held2015EUCASS/2018journal papers.",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [],
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/schomberg2014.pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/schomberg2014.pdf",
+   "document_id": "DOC_DOI_10_2514_6_2014_3999",
+   "canonical_source_pdf": "propulsion_texts/schomberg2014.pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/schomberg2014.md"
+  },
+  {
+   "source_pdf": "propulsion_texts/stark2013.pdf",
+   "sha256": "a13d4af93481da01a3603ae8ce46568a234e8fe8a17376f0744fd5329492d7ae",
+   "bytes": 239338,
+   "page_count": 10,
+   "pdfinfo": "Title:           Flow Separation in Rocket Nozzles - An Overview\nSubject:         \nKeywords:        \nAuthor:          Ralf H. Stark, ralf.stark@dlr.de\nCreator:         Acrobat PDFMaker 10.1 f\u00fcr Word\nProducer:        Adobe PDF Library 10.0\nCreationDate:    Sun Jun 30 15:41:43 2013 EDT\nModDate:         Fri May  2 06:03:09 2014 EDT\nCustom Metadata: yes\nMetadata Stream: yes\nTagged:          yes\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           10\nEncrypted:       no\nPage size:       612 x 792 pts (letter)\nPage rot:        0\nFile size:       239338 bytes\nOptimized:       no\nPDF version:     1.5\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/stark2013.txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/stark2013.pdf"
+   ],
+   "duplicate_input_paths": [],
+   "title": "Flow Separation in Rocket Nozzles \u2013 An Overview",
+   "authors": [
+    "Ralf Stark"
+   ],
+   "year": 2013,
+   "doi": "10.2514/6.2013-3840",
+   "source_identifier": "DOI:10.2514/6.2013-3840",
+   "identity_note": "AIAA2013-3840; distinct from other2009/2010 Stark overview variants.",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [],
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/stark2013.pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/stark2013.pdf",
+   "document_id": "DOC_DOI_10_2514_6_2013_3840",
+   "canonical_source_pdf": "propulsion_texts/stark2013.pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/stark2013.md"
+  },
+  {
+   "source_pdf": "propulsion_texts/kalt1965.pdf",
+   "sha256": "0b37a68e8bb133c06598841245155d9af4da1e3ebfc7eaabff7fe1c7d820fd97",
+   "bytes": 452560,
+   "page_count": 3,
+   "pdfinfo": "Title:           Conical rocket nozzle performance under flow- separated conditions\nSubject:         Journal of Spacecraft and Rockets 1965.2:447-449\nAuthor:          D. L. BADAL and S. KALT\nCreator:         FineReader\nProducer:        \nCreationDate:    Sun Sep 21 05:04:14 2003 EDT\nModDate:         Sun May 25 09:26:30 2014 EDT\nCustom Metadata: no\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           3\nEncrypted:       no\nPage size:       588 x 820 pts\nPage rot:        0\nFile size:       452560 bytes\nOptimized:       no\nPDF version:     1.4\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/kalt1965.txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/kalt1965.pdf"
+   ],
+   "duplicate_input_paths": [],
+   "title": "Conical Rocket Nozzle Performance under Flow-Separated Conditions",
+   "authors": [
+    "Sherwin Kalt",
+    "David L. Badal"
+   ],
+   "year": 1965,
+   "doi": "10.2514/3.28200",
+   "source_identifier": "DOI:10.2514/3.28200",
+   "identity_note": "PDFp1 includes preceding engineering-note conclusion; article begins lowerleft under its own title.",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [
+    "Shared-page neighboring engineering-note content must not be attributed to Kalt\u2013Badal."
+   ],
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/kalt1965.pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/kalt1965.pdf",
+   "document_id": "DOC_DOI_10_2514_3_28200",
+   "canonical_source_pdf": "propulsion_texts/kalt1965.pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/kalt1965.md"
+  },
+  {
+   "source_pdf": "propulsion_texts/19650013685.pdf",
+   "sha256": "0ccef2bb94be749ff196aba7298eacc371abe905c6733d783bbfa27b2b963880",
+   "bytes": 4937190,
+   "page_count": 132,
+   "pdfinfo": "Title:           \nSubject:         \nKeywords:        \nAuthor:          \nProducer:        Pdf.Capture version 5.2\nCreationDate:    D:00000101000000Z\nModDate:         Tue Dec 17 14:39:11 2002 EST\nCustom Metadata: no\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           132\nEncrypted:       no\nPage size:       610 x 791 pts\nPage rot:        0\nFile size:       4937190 bytes\nOptimized:       yes\nPDF version:     1.4\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/19650013685.txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/19650013685.pdf"
+   ],
+   "duplicate_input_paths": [],
+   "title": "Turbulent Boundary-Layer Heat Transfer from Rapidly Accelerating Flow of Rocket Combustion Gases and of Heated Air",
+   "authors": [
+    "D. R. Bartz"
+   ],
+   "year": 1963,
+   "doi": "",
+   "source_identifier": "NTRS:19650013685",
+   "identity_note": "Original coverDecember1963; officialNASA record NASA-CR-62615 publication1Dec1963. Related1965 Advances in Heat Transfer2 chapter has same title but is not automatically samepaginatedversion. This is NOT Elliott\u2013Bartz\u2013Silver TR32-387.",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [
+    "132page source is1963 report/chapter draft, not identified as the1965typeset108page chapter; preserve sourcecopy/page distinction."
+   ],
+   "report_number": "NASA CR-62615",
+   "related_publication_doi": "10.1016/S0065-2717(08)70261-2",
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/19650013685.pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/19650013685.pdf",
+   "document_id": "DOC_NTRS_19650013685",
+   "canonical_source_pdf": "propulsion_texts/19650013685.pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/19650013685.md"
+  },
+  {
+   "source_pdf": "propulsion_texts/Nozzle_Design_Paper_final.pdf",
+   "sha256": "cd37fc721d16957a3475ab1374fb30e69a242cf5e945d30a7289dacdd047ba58",
+   "bytes": 1151814,
+   "page_count": 25,
+   "pdfinfo": "Author:          davidg\nCreator:         Microsoft\u00ae Word 2019\nProducer:        Microsoft\u00ae Word 2019\nCreationDate:    Wed May 24 09:23:07 2023 EDT\nModDate:         Wed May 24 09:23:07 2023 EDT\nCustom Metadata: yes\nMetadata Stream: yes\nTagged:          yes\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           25\nEncrypted:       no\nPage size:       594.96 x 840.96 pts (A4)\nPage rot:        0\nFile size:       1151814 bytes\nOptimized:       no\nPDF version:     1.7\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/Nozzle_Design_Paper_final.txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/Nozzle_Design_Paper_final.pdf"
+   ],
+   "duplicate_input_paths": [],
+   "title": "Supersonic Nozzle Design for Arc Plasma Wind Tunnels",
+   "authors": [
+    "Nir Bratman",
+    "Oshri Ifergan",
+    "Moshe Berreby",
+    "David Greenblatt"
+   ],
+   "year": 2023,
+   "doi": "",
+   "source_identifier": "",
+   "identity_note": "ResearchGate wrapper says preprintMay2023 uploaded24May2023. Actual paper title/authors onPDFp2; no primary article DOI established from supplied copy.",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [
+    "PDFp1 is ResearchGate wrapper, not articlefirstpage.",
+    "DOIs in reference list are cited works, not thispreprintidentifier."
+   ],
+   "document_type": "preprint",
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/Nozzle_Design_Paper_final.pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/Nozzle_Design_Paper_final.pdf",
+   "document_id": "DOC_NOZZLE_DESIGN_PAPER_FINAL",
+   "canonical_source_pdf": "propulsion_texts/Nozzle_Design_Paper_final.pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/Nozzle_Design_Paper_final.md"
+  },
+  {
+   "source_pdf": "propulsion_texts/20140016827.pdf",
+   "sha256": "ee6bf0b4086d3767ab3a13f5d7968bf9f8a3f86cd6299ceef3f7b3573d2498ff",
+   "bytes": 1640306,
+   "page_count": 10,
+   "pdfinfo": "Title:           Preparation of Papers for AIAA Technical Conferences\nAuthor:          lawrenceg\nCreator:         Microsoft\u00ae Word 2010\nProducer:        Acrobat Distiller 9.5.5 (Windows)\nCreationDate:    Wed Oct 15 12:36:02 2014 EDT\nModDate:         Wed Oct 15 12:36:02 2014 EDT\nCustom Metadata: no\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           10\nEncrypted:       no\nPage size:       612 x 792 pts (letter)\nPage rot:        0\nFile size:       1640306 bytes\nOptimized:       yes\nPDF version:     1.5\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/20140016827.txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/20140016827.pdf"
+   ],
+   "duplicate_input_paths": [],
+   "title": "An Interactive Method of Characteristics Java Applet to Design and Analyze Supersonic Aircraft Nozzles",
+   "authors": [
+    "Thomas J. Benson"
+   ],
+   "year": 2014,
+   "doi": "10.2514/6.2014-4011",
+   "source_identifier": "NTRS:20140016827",
+   "identity_note": "NASA officialrecord publication28July2014 and reportGRC-E-DAA-TN15541; Crossref confirms titleauthor/DOI.",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [],
+   "report_number": "GRC-E-DAA-TN15541",
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/20140016827.pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/20140016827.pdf",
+   "document_id": "DOC_NTRS_20140016827",
+   "canonical_source_pdf": "propulsion_texts/20140016827.pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/20140016827.md"
+  },
+  {
+   "source_pdf": "propulsion_texts/19720019623 (1).pdf",
+   "sha256": "9e50bdbc37befd942639b741cd12c26cb566cbdfe75754170936e7c3d8800427",
+   "bytes": 2597886,
+   "page_count": 24,
+   "pdfinfo": "Title:           \nSubject:         \nKeywords:        \nAuthor:          \nCreator:         \nProducer:        \nCreationDate:    Fri Feb 15 19:16:29 2008 EST\nModDate:         Thu Feb 21 09:58:17 2008 EST\nCustom Metadata: no\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           24\nEncrypted:       no\nPage size:       610 x 790 pts\nPage rot:        0\nFile size:       2597886 bytes\nOptimized:       yes\nPDF version:     1.6\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/19720019623 (1).txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/19720019623 (1).pdf",
+    "propulsion_texts/19720019623.pdf"
+   ],
+   "duplicate_input_paths": [
+    "/Users/ibrahimshahid/Downloads/19720019623.pdf"
+   ],
+   "title": "Design of a Mach 8.0 Axisymmetric Nozzle for a Hypersonic Test Facility",
+   "authors": [
+    "Joseph L. Sims",
+    "Robert F. Elkin"
+   ],
+   "year": 1972,
+   "doi": "",
+   "source_identifier": "NTRS:19720019623",
+   "identity_note": "Cover24May1972, NASA TM X-64664; exactsameSHA as(1)copy.",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [],
+   "report_number": "NASA TM X-64664",
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/19720019623 (1).pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/19720019623 (1).pdf",
+   "document_id": "DOC_NTRS_19720019623",
+   "canonical_source_pdf": "propulsion_texts/19720019623.pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/19720019623 (1).md"
+  },
+  {
+   "source_pdf": "propulsion_texts/19980232191 (1).pdf",
+   "sha256": "c4bf0d61fde8ba90734964877fe8f3f5379231e823fd915ca0d7e74ebdfb851a",
+   "bytes": 946595,
+   "page_count": 20,
+   "pdfinfo": "Title:           \nSubject:         \nKeywords:        \nAuthor:          \nProducer:        Pdf.Capture version 5.2\nCreationDate:    D:00000101000000Z\nModDate:         Tue Dec 17 16:38:03 2002 EST\nCustom Metadata: no\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           20\nEncrypted:       no\nPage size:       610 x 792 pts\nPage rot:        0\nFile size:       946595 bytes\nOptimized:       yes\nPDF version:     1.4\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/19980232191 (1).txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/19980232191.pdf",
+    "propulsion_texts/19980232191 (1).pdf"
+   ],
+   "duplicate_input_paths": [
+    "/Users/ibrahimshahid/Downloads/19980232191.pdf"
+   ],
+   "title": "Design of Axisymmetric Exhaust Nozzles by Method of Characteristics Incorporating a Variable Isentropic Exponent",
+   "authors": [
+    "Eleanor Costilow Guentert",
+    "Harvey E. Neumann"
+   ],
+   "year": 1959,
+   "doi": "",
+   "source_identifier": "NTRS:19980232191",
+   "identity_note": "NASA TR R-33; originaltitleauthors match officialNASA recordpublication1959; exactsameSHA as(1)copy.",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [],
+   "report_number": "NASA TR R-33",
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/19980232191 (1).pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/19980232191 (1).pdf",
+   "document_id": "DOC_NTRS_19980232191",
+   "canonical_source_pdf": "propulsion_texts/19980232191.pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/19980232191 (1).md"
+  },
+  {
+   "source_pdf": "propulsion_texts/19980232191.pdf",
+   "sha256": "c4bf0d61fde8ba90734964877fe8f3f5379231e823fd915ca0d7e74ebdfb851a",
+   "bytes": 946595,
+   "page_count": 20,
+   "pdfinfo": "Title:           \nSubject:         \nKeywords:        \nAuthor:          \nProducer:        Pdf.Capture version 5.2\nCreationDate:    D:00000101000000Z\nModDate:         Tue Dec 17 16:38:03 2002 EST\nCustom Metadata: no\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           20\nEncrypted:       no\nPage size:       610 x 792 pts\nPage rot:        0\nFile size:       946595 bytes\nOptimized:       yes\nPDF version:     1.4\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/19980232191.txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/19980232191.pdf",
+    "propulsion_texts/19980232191 (1).pdf"
+   ],
+   "duplicate_input_paths": [
+    "/Users/ibrahimshahid/Downloads/19980232191 (1).pdf"
+   ],
+   "title": "Design of Axisymmetric Exhaust Nozzles by Method of Characteristics Incorporating a Variable Isentropic Exponent",
+   "authors": [
+    "Eleanor Costilow Guentert",
+    "Harvey E. Neumann"
+   ],
+   "year": 1959,
+   "doi": "",
+   "source_identifier": "NTRS:19980232191",
+   "identity_note": "NASA TR R-33; originaltitleauthors match officialNASA recordpublication1959; exactsameSHA as(1)copy.",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [],
+   "report_number": "NASA TR R-33",
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/19980232191.pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/19980232191.pdf",
+   "document_id": "DOC_NTRS_19980232191",
+   "canonical_source_pdf": "propulsion_texts/19980232191.pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/19980232191 (1).md"
+  },
+  {
+   "source_pdf": "propulsion_texts/19720019623.pdf",
+   "sha256": "9e50bdbc37befd942639b741cd12c26cb566cbdfe75754170936e7c3d8800427",
+   "bytes": 2597886,
+   "page_count": 24,
+   "pdfinfo": "Title:           \nSubject:         \nKeywords:        \nAuthor:          \nCreator:         \nProducer:        \nCreationDate:    Fri Feb 15 19:16:29 2008 EST\nModDate:         Thu Feb 21 09:58:17 2008 EST\nCustom Metadata: no\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           24\nEncrypted:       no\nPage size:       610 x 790 pts\nPage rot:        0\nFile size:       2597886 bytes\nOptimized:       yes\nPDF version:     1.6\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/19720019623.txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/19720019623 (1).pdf",
+    "propulsion_texts/19720019623.pdf"
+   ],
+   "duplicate_input_paths": [
+    "/Users/ibrahimshahid/Downloads/19720019623 (1).pdf"
+   ],
+   "title": "Design of a Mach 8.0 Axisymmetric Nozzle for a Hypersonic Test Facility",
+   "authors": [
+    "Joseph L. Sims",
+    "Robert F. Elkin"
+   ],
+   "year": 1972,
+   "doi": "",
+   "source_identifier": "NTRS:19720019623",
+   "identity_note": "Cover24May1972, NASA TM X-64664; exactsameSHA as(1)copy.",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [],
+   "report_number": "NASA TM X-64664",
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/19720019623.pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/19720019623.pdf",
+   "document_id": "DOC_NTRS_19720019623",
+   "canonical_source_pdf": "propulsion_texts/19720019623.pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/19720019623 (1).md"
+  },
+  {
+   "source_pdf": "propulsion_texts/19930086871.pdf",
+   "sha256": "336f6633d95a4f548c57a4b51b2bad7a29ca7f1bc53f7928130faa351dd887d5",
+   "bytes": 6663708,
+   "page_count": 14,
+   "pdfinfo": "Producer:        Adobe Acrobat 9.54 Paper Capture Plug-in\nCreationDate:    Fri Feb 21 00:11:19 2014 EST\nModDate:         Fri Feb 21 00:11:19 2014 EST\nCustom Metadata: no\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           14\nEncrypted:       no\nPage size:       564 x 746 pts\nPage rot:        0\nFile size:       6663708 bytes\nOptimized:       no\nPDF version:     1.6\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/19930086871.txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/19930086871.pdf"
+   ],
+   "duplicate_input_paths": [],
+   "title": "Flow Separation Ahead of a Blunt Axially Symmetric Body at Mach Numbers 1.76 to 2.10",
+   "authors": [
+    "W. E. Moeckel"
+   ],
+   "year": 1951,
+   "doi": "",
+   "source_identifier": "NTRS:19930086871",
+   "identity_note": "Originalcover12Dec1951, NACA RM E51I25; studyofexternalbluntbodyflow, not a rocketnozzle benchmark.",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [],
+   "report_number": "NACA RM E51I25",
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/19930086871.pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/19930086871.pdf",
+   "document_id": "DOC_NTRS_19930086871",
+   "canonical_source_pdf": "propulsion_texts/19930086871.pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/19930086871.md"
+  },
+  {
+   "source_pdf": "propulsion_texts/2015.140624.Gas-Dynamics-Vol1.pdf",
+   "sha256": "b451ef8ce8bfa37ab0bc941bf1750cf33a1da7238e8ce767089049b858d3d822",
+   "bytes": 13787210,
+   "page_count": 757,
+   "pdfinfo": "Creator:         ScanFix(TM) Enhanced\nProducer:        libtiff / tiff2pdf - 20100615\nCreationDate:    Tue Jun 30 03:11:32 2015 EDT\nModDate:         Tue Jun 30 03:11:32 2015 EDT\nCustom Metadata: no\nMetadata Stream: no\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           757\nEncrypted:       yes (print:no copy:no change:no addNotes:no algorithm:RC4)\nPage size:       160.32 x 264.48 pts\nPage rot:        0\nFile size:       13787210 bytes\nOptimized:       no\nPDF version:     1.1\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/2015.140624.Gas-Dynamics-Vol1.txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/2015.140624.Gas-Dynamics-Vol1.pdf"
+   ],
+   "duplicate_input_paths": [],
+   "title": "Gas Dynamics, Volume I",
+   "authors": [
+    "Maurice J. Zucrow",
+    "Joe D. Hoffman"
+   ],
+   "year": 1976,
+   "doi": "",
+   "source_identifier": "ISBN:0-471-98440-X",
+   "identity_note": "OriginalPDFp3 titlepage andp4copyright visuallychecked. VolumeI, Wiley1976; not requestedVolumeII. Filename2015 is scandigitizationtimestamp.",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [
+    "Scanonly757pages; nativepdftotext extraction is empty. FullDoclingOCR required.",
+    "This source is VolumeI; it does not close the VolumeII reacting-characteristics acquisition gate.",
+    "The supplied scanned copy has an observed pagination gap: original PDF36 prints28, then PDF37 prints30; printed29 is absent. Spotchecks show changing printed/PDF offsets. Full-PDF conversion does not establish a complete printed edition.",
+    "Some text at the right edge of original PDF300 is clipped in the supplied scan; OCR cannot restore absent source pixels."
+   ],
+   "isbn": "0-471-98440-X",
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": true,
+   "source_quality_evidence": "builds/moc_cfd_literature_audit_2026-11-22/book_source_quality.json",
+   "input_pdf": "/Users/ibrahimshahid/Downloads/2015.140624.Gas-Dynamics-Vol1.pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/2015.140624.Gas-Dynamics-Vol1.pdf",
+   "document_id": "DOC_2015_140624_GAS_DYNAMICS_VOL1",
+   "canonical_source_pdf": "propulsion_texts/2015.140624.Gas-Dynamics-Vol1.pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/2015.140624.Gas-Dynamics-Vol1.md"
+  },
+  {
+   "source_pdf": "propulsion_texts/giles2010 (2).pdf",
+   "sha256": "ff9afe7121b586940e15adf713a248a466b77a0c1183370e014621b8333239f5",
+   "bytes": 276707,
+   "page_count": 23,
+   "pdfinfo": "Title:           Convergence of Linearized and Adjoint Approximations for Discontinuous Solutions of Conservation Laws. Part 1: Linearized Approximations and Linearized Output Functionals\nSubject:         SIAM J. Numer. Anal. 2010.48:882-904\nAuthor:          Giles, M. and Ulbrich, S.\nCreator:         dvips(k) 5.96dev Copyright 2007 Radical Eye Software\nProducer:        Acrobat Distiller 9.3.2 (Windows)\nCreationDate:    Tue Jun 29 08:31:51 2010 EDT\nModDate:         Sun Dec 30 09:15:46 2012 EST\nCustom Metadata: no\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           23\nEncrypted:       no\nPage size:       612 x 792 pts (letter)\nPage rot:        0\nFile size:       276707 bytes\nOptimized:       no\nPDF version:     1.4\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/giles2010 (2).txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/giles2010 (1).pdf",
+    "propulsion_texts/giles2010 (2).pdf"
+   ],
+   "duplicate_input_paths": [
+    "/Users/ibrahimshahid/Downloads/giles2010 (1).pdf"
+   ],
+   "title": "Convergence of Linearized and Adjoint Approximations for Discontinuous Solutions of Conservation Laws. Part 1: Linearized Approximations and Linearized Output Functionals",
+   "authors": [
+    "Mike Giles",
+    "Stefan Ulbrich"
+   ],
+   "year": 2010,
+   "doi": "10.1137/080727464",
+   "source_identifier": "DOI:10.1137/080727464",
+   "identity_note": "Part1,SIAMJNumerAnal48(3):882\u2013904; exactsameSHA as(2)copy. Distinct from yesterdayPart2source.",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [],
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/giles2010 (2).pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/giles2010 (2).pdf",
+   "document_id": "DOC_DOI_10_1137_080727464",
+   "canonical_source_pdf": "propulsion_texts/giles2010 (1).pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/giles2010 (2).md"
+  },
+  {
+   "source_pdf": "propulsion_texts/ferri1954.pdf",
+   "sha256": "b9c4a33a996ea3285903a8d8957495107024236ea07f56f465d8c004cc4de564",
+   "bytes": 5918106,
+   "page_count": 87,
+   "pdfinfo": "Producer:        iTextSharp 5.1.3 (c) 1T3XT BVBA; modified using iText\u00ae 5.5.0 \u00a92000-2013 iText Group NV (AGPL-version)\nCreationDate:    Wed Jul  6 05:03:38 2016 EDT\nModDate:         Mon Mar 16 10:50:27 2020 EDT\nCustom Metadata: no\nMetadata Stream: no\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           87\nEncrypted:       no\nPage size:       450 x 684 pts\nPage rot:        0\nFile size:       5918106 bytes\nOptimized:       no\nPDF version:     1.6\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/ferri1954.txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/ferri1954.pdf"
+   ],
+   "duplicate_input_paths": [],
+   "title": "The Method of Characteristics (Section G of General Theory of High Speed Aerodynamics)",
+   "authors": [
+    "Antonio Ferri"
+   ],
+   "year": 1954,
+   "doi": "10.1515/9781400877553-009",
+   "source_identifier": "DOI:10.1515/9781400877553-009",
+   "identity_note": "87page SectionG bookexcerpt; titleauthor read fromPDFp1. Year1954/booktitle/editorW.R.Sears/publisherPrinceton and chapterDOI matched existingverifiedplanbibliography; excerpt has no completeimprintpage.",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [
+    "This is a chapterexcerpt, not wholeGeneralTheoryofHighSpeedAerodynamics volume.",
+    "Year/bookDOI provenance comes from matched bibliography, not a visible standaloneimprint in excerpt."
+   ],
+   "document_type": "book_chapter",
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/ferri1954.pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/ferri1954.pdf",
+   "document_id": "DOC_DOI_10_1515_9781400877553_009",
+   "canonical_source_pdf": "propulsion_texts/ferri1954.pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/ferri1954.md"
+  },
+  {
+   "source_pdf": "propulsion_texts/giles2010 (1).pdf",
+   "sha256": "ff9afe7121b586940e15adf713a248a466b77a0c1183370e014621b8333239f5",
+   "bytes": 276707,
+   "page_count": 23,
+   "pdfinfo": "Title:           Convergence of Linearized and Adjoint Approximations for Discontinuous Solutions of Conservation Laws. Part 1: Linearized Approximations and Linearized Output Functionals\nSubject:         SIAM J. Numer. Anal. 2010.48:882-904\nAuthor:          Giles, M. and Ulbrich, S.\nCreator:         dvips(k) 5.96dev Copyright 2007 Radical Eye Software\nProducer:        Acrobat Distiller 9.3.2 (Windows)\nCreationDate:    Tue Jun 29 08:31:51 2010 EDT\nModDate:         Sun Dec 30 09:15:46 2012 EST\nCustom Metadata: no\nMetadata Stream: yes\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           23\nEncrypted:       no\nPage size:       612 x 792 pts (letter)\nPage rot:        0\nFile size:       276707 bytes\nOptimized:       no\nPDF version:     1.4\n",
+   "native_text_path": "/Users/ibrahimshahid/Documents/Github/RaoRocketSim/builds/moc_cfd_literature_audit_2026-11-22/giles2010 (1).txt",
+   "native_text_scope": "pdftotext native/OCR-layer text, original PDF page markers; not Docling derivative",
+   "pdftotext_exit": 0,
+   "existing_manifest_matches": [],
+   "existing_corpus_paths": [
+    "propulsion_texts/giles2010 (1).pdf",
+    "propulsion_texts/giles2010 (2).pdf"
+   ],
+   "duplicate_input_paths": [
+    "/Users/ibrahimshahid/Downloads/giles2010 (2).pdf"
+   ],
+   "title": "Convergence of Linearized and Adjoint Approximations for Discontinuous Solutions of Conservation Laws. Part 1: Linearized Approximations and Linearized Output Functionals",
+   "authors": [
+    "Mike Giles",
+    "Stefan Ulbrich"
+   ],
+   "year": 2010,
+   "doi": "10.1137/080727464",
+   "source_identifier": "DOI:10.1137/080727464",
+   "identity_note": "Part1,SIAMJNumerAnal48(3):882\u2013904; exactsameSHA as(2)copy. Distinct from yesterdayPart2source.",
+   "metadata_basis": "Title/authors read from original PDF first article page and native text; printed DOI/year where present. Explicit exceptions and independent official metadata routes recorded below.",
+   "limitations": [],
+   "existing_corpus_paths_scope": "Observed after ingestion agent copied inputs; not evidence these were registered before thisrequest.",
+   "registered_before_request": false,
+   "native_text_empty": false,
+   "input_pdf": "/Users/ibrahimshahid/Downloads/giles2010 (1).pdf",
+   "inventory_source_pdf": "/Users/ibrahimshahid/Downloads/giles2010 (1).pdf",
+   "document_id": "DOC_DOI_10_1137_080727464",
+   "canonical_source_pdf": "propulsion_texts/giles2010 (1).pdf",
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/giles2010 (2).md"
+  }
+ ],
+ "document_reports": [
+  {
+   "document_id": "DOC_DOI_10_2514_3_1965",
+   "source_pdf": "propulsion_texts/dakwell1963.pdf",
+   "source_sha256": "e6ca90ba98bbe862c863975dafdf0530f9a28998a53093ed2daf3e5ffb5c9f7f",
+   "page_count": 3,
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/dakwell1963.md",
+   "markdown_sha256": "d5d8490f58d5d024953abef6166f6def639ae591f081df0bfb88b8ec18cc71d0",
+   "figure_crops": 4,
+   "tables": 0,
+   "page_markers_verified": true,
+   "all_local_markdown_links_verified": true,
+   "conversion_issues": [
+    "Bulk Docling parser output is unreviewed; formula model enrichment disabled. All original pages linked as facsimiles.",
+    "Shared-page prior/next article text must not be attributed to Darwell\u2013Badham.",
+    "Original page image author spelling DARWELL outranks OCR/Crossref typo DAKWELL.",
+    "Filename and nativeOCR say dakwell/DAKWELL; visually checked original PDFp1 clearly prints H.M.DARWELL. PDFp1 includes prior article references; isolate article attribution."
+   ],
+   "parser_artifacts": "propulsion_texts/propulsion_texts_for_agents/docling_import/e6ca90ba98bbe862",
+   "image_regions": 4,
+   "image_region_scope": "Docling-detected image regions/crops, not a verified count of individual diagrams. Scanned page bodies may be classified as picture regions; reading-view picture-child traversal recovers their OCR. Original page facsimiles remain available and segmentation is unreviewed.",
+   "source_identifier": "10.2514/3.1965",
+   "source_identifier_kind": "DOI",
+   "source_identifier_original": "DOI:10.2514/3.1965",
+   "reading_view": "propulsion_texts/propulsion_texts_for_agents/docling_import/e6ca90ba98bbe862/reading_views/traverse-pictures-v1-2.101.1",
+   "indexed_markdown_scope": "Reading-view canonical Markdown; raw checkpoint Markdown and immutable banked derivatives retained separately."
+  },
+  {
+   "document_id": "DOC_DOI_10_2514_3_28200",
+   "source_pdf": "propulsion_texts/kalt1965.pdf",
+   "source_sha256": "0b37a68e8bb133c06598841245155d9af4da1e3ebfc7eaabff7fe1c7d820fd97",
+   "page_count": 3,
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/kalt1965.md",
+   "markdown_sha256": "6a12202ef909aa84ce242d4ceba752649c3ac104aa77bed0d7a2ae6d3441268f",
+   "figure_crops": 4,
+   "tables": 0,
+   "page_markers_verified": true,
+   "all_local_markdown_links_verified": true,
+   "conversion_issues": [
+    "Bulk Docling parser output is unreviewed; formula model enrichment disabled. All original pages linked as facsimiles.",
+    "Shared-page neighboring engineering-note content must not be attributed to Kalt\u2013Badal.",
+    "PDFp1 includes preceding engineering-note conclusion; article begins lowerleft under its own title.",
+    "Tesseract orientation detection warned on sparse OCR crops; Docling returned success on all requested pages. Equations and OCR still require page comparison. See docling_import/conversion-2026-11-22.log."
+   ],
+   "parser_artifacts": "propulsion_texts/propulsion_texts_for_agents/docling_import/0b37a68e8bb133c0",
+   "image_regions": 4,
+   "image_region_scope": "Docling-detected image regions/crops, not a verified count of individual diagrams. Scanned page bodies may be classified as picture regions; reading-view picture-child traversal recovers their OCR. Original page facsimiles remain available and segmentation is unreviewed.",
+   "source_identifier": "10.2514/3.28200",
+   "source_identifier_kind": "DOI",
+   "source_identifier_original": "DOI:10.2514/3.28200",
+   "reading_view": "propulsion_texts/propulsion_texts_for_agents/docling_import/0b37a68e8bb133c0/reading_views/traverse-pictures-v1-2.101.1",
+   "indexed_markdown_scope": "Reading-view canonical Markdown; raw checkpoint Markdown and immutable banked derivatives retained separately."
+  },
+  {
+   "document_id": "DOC_DOI_10_2514_3_7815",
+   "source_pdf": "propulsion_texts/dutton1981.pdf",
+   "source_sha256": "cfb809c17b7068383d94f2ed23c1279e9e338186352ea6da23424440a9b3d6b6",
+   "page_count": 4,
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/dutton1981.md",
+   "markdown_sha256": "7065454f5ac5f013c7d2f02ce5c43625e58712996461721b9693f4b84386fd48",
+   "figure_crops": 3,
+   "tables": 0,
+   "page_markers_verified": true,
+   "all_local_markdown_links_verified": true,
+   "conversion_issues": [
+    "Bulk Docling parser output is unreviewed; formula model enrichment disabled. All original pages linked as facsimiles.",
+    "AIAA81-4136; journal pp801\u2013804; technical-note pages may contain adjacent articles.",
+    "Tesseract orientation detection warned on sparse OCR crops; Docling returned success on all requested pages. Equations and OCR still require page comparison. See docling_import/conversion-2026-11-22.log."
+   ],
+   "parser_artifacts": "propulsion_texts/propulsion_texts_for_agents/docling_import/cfb809c17b706838",
+   "image_regions": 3,
+   "image_region_scope": "Docling-detected image regions/crops, not a verified count of individual diagrams. Scanned page bodies may be classified as picture regions; reading-view picture-child traversal recovers their OCR. Original page facsimiles remain available and segmentation is unreviewed.",
+   "source_identifier": "10.2514/3.7815",
+   "source_identifier_kind": "DOI",
+   "source_identifier_original": "DOI:10.2514/3.7815",
+   "reading_view": "propulsion_texts/propulsion_texts_for_agents/docling_import/cfb809c17b706838/reading_views/traverse-pictures-v1-2.101.1",
+   "indexed_markdown_scope": "Reading-view canonical Markdown; raw checkpoint Markdown and immutable banked derivatives retained separately."
+  },
+  {
+   "document_id": "DOC_DOI_10_2514_3_3674",
+   "source_pdf": "propulsion_texts/hopkins1966.pdf",
+   "source_sha256": "a58569e6b75b1305c611f551475bbf1814c1ece05d6115b196f74025c5c184ae",
+   "page_count": 7,
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/hopkins1966.md",
+   "markdown_sha256": "03bfed467fd56b4a7f969d42a966b647bf681d30254a64a0140dea7608ca29d1",
+   "figure_crops": 11,
+   "tables": 1,
+   "page_markers_verified": true,
+   "all_local_markdown_links_verified": true,
+   "conversion_issues": [
+    "Bulk Docling parser output is unreviewed; formula model enrichment disabled. All original pages linked as facsimiles.",
+    "Tesseract orientation detection warned on sparse OCR crops; Docling returned success on all requested pages. Equations and OCR still require page comparison. See docling_import/conversion-2026-11-22.log."
+   ],
+   "parser_artifacts": "propulsion_texts/propulsion_texts_for_agents/docling_import/a58569e6b75b1305",
+   "image_regions": 11,
+   "image_region_scope": "Docling-detected image regions/crops, not a verified count of individual diagrams. Scanned page bodies may be classified as picture regions; reading-view picture-child traversal recovers their OCR. Original page facsimiles remain available and segmentation is unreviewed.",
+   "source_identifier": "10.2514/3.3674",
+   "source_identifier_kind": "DOI",
+   "source_identifier_original": "DOI:10.2514/3.3674",
+   "reading_view": "propulsion_texts/propulsion_texts_for_agents/docling_import/a58569e6b75b1305/reading_views/traverse-pictures-v1-2.101.1",
+   "indexed_markdown_scope": "Reading-view canonical Markdown; raw checkpoint Markdown and immutable banked derivatives retained separately."
+  },
+  {
+   "document_id": "DOC_DOI_10_2514_3_22967",
+   "source_pdf": "propulsion_texts/hoffman1987.pdf",
+   "source_sha256": "3b3cd0100baa801284158cac404cddd6b4ced376268e39c98995e66829d9e18e",
+   "page_count": 7,
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/hoffman1987.md",
+   "markdown_sha256": "aff359fd63d19e3d9ec23f2a665e742c55517f8ceac6fcdbe7a4c23dd1def674",
+   "figure_crops": 13,
+   "tables": 6,
+   "page_markers_verified": true,
+   "all_local_markdown_links_verified": true,
+   "conversion_issues": [
+    "Bulk Docling parser output is unreviewed; formula model enrichment disabled. All original pages linked as facsimiles.",
+    "Tesseract orientation detection warned on sparse OCR crops; Docling returned success on all requested pages. Equations and OCR still require page comparison. See docling_import/conversion-2026-11-22.log."
+   ],
+   "parser_artifacts": "propulsion_texts/propulsion_texts_for_agents/docling_import/3b3cd0100baa8012",
+   "image_regions": 13,
+   "image_region_scope": "Docling-detected image regions/crops, not a verified count of individual diagrams. Scanned page bodies may be classified as picture regions; reading-view picture-child traversal recovers their OCR. Original page facsimiles remain available and segmentation is unreviewed.",
+   "source_identifier": "10.2514/3.22967",
+   "source_identifier_kind": "DOI",
+   "source_identifier_original": "DOI:10.2514/3.22967",
+   "reading_view": "propulsion_texts/propulsion_texts_for_agents/docling_import/3b3cd0100baa8012/reading_views/traverse-pictures-v1-2.101.1",
+   "indexed_markdown_scope": "Reading-view canonical Markdown; raw checkpoint Markdown and immutable banked derivatives retained separately."
+  },
+  {
+   "document_id": "DOC_DOI_10_2514_2_5971",
+   "source_pdf": "propulsion_texts/hagemann2002.pdf",
+   "source_sha256": "b7a1ebbca2dff01c6131cd4bb27c652f49938850c89d7027ecc340a6fcb0c4d2",
+   "page_count": 8,
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/hagemann2002.md",
+   "markdown_sha256": "aabced0399d0832c7ff75202b363b08cfb1d63eb5043f7af5824de1f8aa41068",
+   "figure_crops": 15,
+   "tables": 1,
+   "page_markers_verified": true,
+   "all_local_markdown_links_verified": true,
+   "conversion_issues": [
+    "Bulk Docling parser output is unreviewed; formula model enrichment disabled. All original pages linked as facsimiles.",
+    "Tesseract orientation detection warned on sparse OCR crops; Docling returned success on all requested pages. Equations and OCR still require page comparison. See docling_import/conversion-2026-11-22.log."
+   ],
+   "parser_artifacts": "propulsion_texts/propulsion_texts_for_agents/docling_import/b7a1ebbca2dff01c",
+   "image_regions": 15,
+   "image_region_scope": "Docling-detected image regions/crops, not a verified count of individual diagrams. Scanned page bodies may be classified as picture regions; reading-view picture-child traversal recovers their OCR. Original page facsimiles remain available and segmentation is unreviewed.",
+   "source_identifier": "10.2514/2.5971",
+   "source_identifier_kind": "DOI",
+   "source_identifier_original": "DOI:10.2514/2.5971",
+   "reading_view": "propulsion_texts/propulsion_texts_for_agents/docling_import/b7a1ebbca2dff01c/reading_views/traverse-pictures-v1-2.101.1",
+   "indexed_markdown_scope": "Reading-view canonical Markdown; raw checkpoint Markdown and immutable banked derivatives retained separately."
+  },
+  {
+   "document_id": "DOC_TECNICAL_NOTES_1954",
+   "source_pdf": "propulsion_texts/tecnical-notes-1954.pdf",
+   "source_sha256": "5719736cce61bbd34c8522633ca65ffcf44d9ff6267cc51894637dd02ec73dbd",
+   "page_count": 8,
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/tecnical-notes-1954.md",
+   "markdown_sha256": "25583be3f40c684c7caad45fa695d059f1a137433edce8f4941d3099ba64c8e3",
+   "figure_crops": 14,
+   "tables": 0,
+   "page_markers_verified": true,
+   "all_local_markdown_links_verified": true,
+   "conversion_issues": [
+    "Bulk Docling parser output is unreviewed; formula model enrichment disabled. All original pages linked as facsimiles.",
+    "Multiple independent articles share this8page issue extract; do not assign one author or claim to the whole document.",
+    "Summerfield/Foster/Swan paper onlyPDF4\u20136 printed319\u2013321; PDF4&6 also contain neighboring article material.",
+    "DOI10.2514/8.6536 identifies aggregate TechnicalNotes; retain article authors/title/pagewindow separately.",
+    "Aggregate DOI10.2514/8.6536 has officialCrossref title Tecnical Notes; it identifies the bundle, not a standalone Summerfieldpaper. Canonicaldoi/source_identifier deliberately blank for safe mixed-article registration.",
+    "Tesseract orientation detection warned on sparse OCR crops; Docling returned success on all requested pages. Equations and OCR still require page comparison. See docling_import/conversion-2026-11-22.log."
+   ],
+   "parser_artifacts": "propulsion_texts/propulsion_texts_for_agents/docling_import/5719736cce61bbd3",
+   "image_regions": 14,
+   "image_region_scope": "Docling-detected image regions/crops, not a verified count of individual diagrams. Scanned page bodies may be classified as picture regions; reading-view picture-child traversal recovers their OCR. Original page facsimiles remain available and segmentation is unreviewed.",
+   "source_identifier": "",
+   "source_identifier_kind": "UNRESOLVED",
+   "source_identifier_original": "",
+   "reading_view": "propulsion_texts/propulsion_texts_for_agents/docling_import/5719736cce61bbd3/reading_views/traverse-pictures-v1-2.101.1",
+   "indexed_markdown_scope": "Reading-view canonical Markdown; raw checkpoint Markdown and immutable banked derivatives retained separately."
+  },
+  {
+   "document_id": "DOC_DOI_10_1007_S00193_008_0173_7",
+   "source_pdf": "propulsion_texts/nasuti2008.pdf",
+   "source_sha256": "aca2c51b3e739e7c7711ba3bf3c8f3bf22a935e680ebf9061cd3448db080f586",
+   "page_count": 9,
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/nasuti2008.md",
+   "markdown_sha256": "befc4ab7b09959f32c95a735e07657ff7ca739bfe6192c1fed0fc6370af91550",
+   "figure_crops": 27,
+   "tables": 0,
+   "page_markers_verified": true,
+   "all_local_markdown_links_verified": true,
+   "conversion_issues": [
+    "Bulk Docling parser output is unreviewed; formula model enrichment disabled. All original pages linked as facsimiles.",
+    "Journal year2009 (Shock Waves19:229\u2013237); online7Nov2008 and copyright2008 explain filename. Keep bothdates.",
+    "Tesseract orientation detection warned on sparse OCR crops; Docling returned success on all requested pages. Equations and OCR still require page comparison. See docling_import/conversion-2026-11-22.log."
+   ],
+   "parser_artifacts": "propulsion_texts/propulsion_texts_for_agents/docling_import/aca2c51b3e739e7c",
+   "image_regions": 27,
+   "image_region_scope": "Docling-detected image regions/crops, not a verified count of individual diagrams. Scanned page bodies may be classified as picture regions; reading-view picture-child traversal recovers their OCR. Original page facsimiles remain available and segmentation is unreviewed.",
+   "source_identifier": "10.1007/s00193-008-0173-7",
+   "source_identifier_kind": "DOI",
+   "source_identifier_original": "DOI:10.1007/s00193-008-0173-7",
+   "reading_view": "propulsion_texts/propulsion_texts_for_agents/docling_import/aca2c51b3e739e7c/reading_views/traverse-pictures-v1-2.101.1",
+   "indexed_markdown_scope": "Reading-view canonical Markdown; raw checkpoint Markdown and immutable banked derivatives retained separately."
+  },
+  {
+   "document_id": "DOC_DOI_10_2514_6_1999_2759",
+   "source_pdf": "propulsion_texts/ostlund1999.pdf",
+   "source_sha256": "cb6a4748c62e94c529194213fbf7c624723bf9682c1e3749d9d660814ecce92c",
+   "page_count": 10,
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/ostlund1999.md",
+   "markdown_sha256": "3ed99692873d35fefb86862017b148c835273333008afb154613b3f7ac2c9eca",
+   "figure_crops": 24,
+   "tables": 3,
+   "page_markers_verified": true,
+   "all_local_markdown_links_verified": true,
+   "conversion_issues": [
+    "Bulk Docling parser output is unreviewed; formula model enrichment disabled. All original pages linked as facsimiles.",
+    "AIAA99-2759. Original cover/titlepage matches official Crossref record.",
+    "Tesseract orientation detection warned on sparse OCR crops; Docling returned success on all requested pages. Equations and OCR still require page comparison. See docling_import/conversion-2026-11-22.log."
+   ],
+   "parser_artifacts": "propulsion_texts/propulsion_texts_for_agents/docling_import/cb6a4748c62e94c5",
+   "image_regions": 24,
+   "image_region_scope": "Docling-detected image regions/crops, not a verified count of individual diagrams. Scanned page bodies may be classified as picture regions; reading-view picture-child traversal recovers their OCR. Original page facsimiles remain available and segmentation is unreviewed.",
+   "source_identifier": "10.2514/6.1999-2759",
+   "source_identifier_kind": "DOI",
+   "source_identifier_original": "DOI:10.2514/6.1999-2759",
+   "reading_view": "propulsion_texts/propulsion_texts_for_agents/docling_import/cb6a4748c62e94c5/reading_views/traverse-pictures-v1-2.101.1",
+   "indexed_markdown_scope": "Reading-view canonical Markdown; raw checkpoint Markdown and immutable banked derivatives retained separately."
+  },
+  {
+   "document_id": "DOC_DOI_10_2514_6_2013_3840",
+   "source_pdf": "propulsion_texts/stark2013.pdf",
+   "source_sha256": "a13d4af93481da01a3603ae8ce46568a234e8fe8a17376f0744fd5329492d7ae",
+   "page_count": 10,
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/stark2013.md",
+   "markdown_sha256": "66c80fbd5d7b251e29def8b609b0e7292246e6dcd108dbbfba8d3aaa5d9fbbfc",
+   "figure_crops": 5,
+   "tables": 4,
+   "page_markers_verified": true,
+   "all_local_markdown_links_verified": true,
+   "conversion_issues": [
+    "Bulk Docling parser output is unreviewed; formula model enrichment disabled. All original pages linked as facsimiles.",
+    "AIAA2013-3840; distinct from other2009/2010 Stark overview variants."
+   ],
+   "parser_artifacts": "propulsion_texts/propulsion_texts_for_agents/docling_import/a13d4af93481da01",
+   "image_regions": 5,
+   "image_region_scope": "Docling-detected image regions/crops, not a verified count of individual diagrams. Scanned page bodies may be classified as picture regions; reading-view picture-child traversal recovers their OCR. Original page facsimiles remain available and segmentation is unreviewed.",
+   "source_identifier": "10.2514/6.2013-3840",
+   "source_identifier_kind": "DOI",
+   "source_identifier_original": "DOI:10.2514/6.2013-3840",
+   "reading_view": "propulsion_texts/propulsion_texts_for_agents/docling_import/a13d4af93481da01/reading_views/traverse-pictures-v1-2.101.1",
+   "indexed_markdown_scope": "Reading-view canonical Markdown; raw checkpoint Markdown and immutable banked derivatives retained separately."
+  },
+  {
+   "document_id": "DOC_NTRS_20140016827",
+   "source_pdf": "propulsion_texts/20140016827.pdf",
+   "source_sha256": "ee6bf0b4086d3767ab3a13f5d7968bf9f8a3f86cd6299ceef3f7b3573d2498ff",
+   "page_count": 10,
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/20140016827.md",
+   "markdown_sha256": "f2af8e66f9ea1e506d13bd36f08ae01101a0b1af404158f881ae3474d9d04a1c",
+   "figure_crops": 6,
+   "tables": 1,
+   "page_markers_verified": true,
+   "all_local_markdown_links_verified": true,
+   "conversion_issues": [
+    "Bulk Docling parser output is unreviewed; formula model enrichment disabled. All original pages linked as facsimiles.",
+    "NASA officialrecord publication28July2014 and reportGRC-E-DAA-TN15541; Crossref confirms titleauthor/DOI."
+   ],
+   "parser_artifacts": "propulsion_texts/propulsion_texts_for_agents/docling_import/ee6bf0b4086d3767",
+   "image_regions": 6,
+   "image_region_scope": "Docling-detected image regions/crops, not a verified count of individual diagrams. Scanned page bodies may be classified as picture regions; reading-view picture-child traversal recovers their OCR. Original page facsimiles remain available and segmentation is unreviewed.",
+   "source_identifier": "10.2514/6.2014-4011",
+   "source_identifier_kind": "DOI",
+   "source_identifier_original": "NTRS:20140016827",
+   "reading_view": "propulsion_texts/propulsion_texts_for_agents/docling_import/ee6bf0b4086d3767/reading_views/traverse-pictures-v1-2.101.1",
+   "indexed_markdown_scope": "Reading-view canonical Markdown; raw checkpoint Markdown and immutable banked derivatives retained separately."
+  },
+  {
+   "document_id": "DOC_DOI_10_2514_1_42351",
+   "source_pdf": "propulsion_texts/verma2009.pdf",
+   "source_sha256": "53fad07f2c7dcbe00da313ae356b47cc60037dfab52a11872adb883d0fe8908a",
+   "page_count": 12,
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/verma2009.md",
+   "markdown_sha256": "e1032582e7fa9132f7e429321391a2ed6910f87cb15b60347391674935f54a47",
+   "figure_crops": 15,
+   "tables": 1,
+   "page_markers_verified": true,
+   "all_local_markdown_links_verified": true,
+   "conversion_issues": [
+    "Bulk Docling parser output is unreviewed; formula model enrichment disabled. All original pages linked as facsimiles."
+   ],
+   "parser_artifacts": "propulsion_texts/propulsion_texts_for_agents/docling_import/53fad07f2c7dcbe0",
+   "image_regions": 15,
+   "image_region_scope": "Docling-detected image regions/crops, not a verified count of individual diagrams. Scanned page bodies may be classified as picture regions; reading-view picture-child traversal recovers their OCR. Original page facsimiles remain available and segmentation is unreviewed.",
+   "source_identifier": "10.2514/1.42351",
+   "source_identifier_kind": "DOI",
+   "source_identifier_original": "DOI:10.2514/1.42351",
+   "reading_view": "propulsion_texts/propulsion_texts_for_agents/docling_import/53fad07f2c7dcbe0/reading_views/traverse-pictures-v1-2.101.1",
+   "indexed_markdown_scope": "Reading-view canonical Markdown; raw checkpoint Markdown and immutable banked derivatives retained separately."
+  },
+  {
+   "document_id": "DOC_DOI_10_2514_6_2014_3999",
+   "source_pdf": "propulsion_texts/schomberg2014.pdf",
+   "source_sha256": "861341bcd91c78b1800cda2ebba915d4d34ebfee8348c78c08be2b5bdb7ca577",
+   "page_count": 13,
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/schomberg2014.md",
+   "markdown_sha256": "15e2acacb78da7992224ff72d421471af79c36784a1fdd2c373ad8bfc63cdb99",
+   "figure_crops": 8,
+   "tables": 7,
+   "page_markers_verified": true,
+   "all_local_markdown_links_verified": true,
+   "conversion_issues": [
+    "Bulk Docling parser output is unreviewed; formula model enrichment disabled. All original pages linked as facsimiles.",
+    "Original AIAA2014-3999 source; distinct from held2015EUCASS/2018journal papers.",
+    "Tesseract orientation detection warned on sparse OCR crops; Docling returned success on all requested pages. Equations and OCR still require page comparison. See docling_import/conversion-2026-11-22.log."
+   ],
+   "parser_artifacts": "propulsion_texts/propulsion_texts_for_agents/docling_import/861341bcd91c78b1",
+   "image_regions": 8,
+   "image_region_scope": "Docling-detected image regions/crops, not a verified count of individual diagrams. Scanned page bodies may be classified as picture regions; reading-view picture-child traversal recovers their OCR. Original page facsimiles remain available and segmentation is unreviewed.",
+   "source_identifier": "10.2514/6.2014-3999",
+   "source_identifier_kind": "DOI",
+   "source_identifier_original": "DOI:10.2514/6.2014-3999",
+   "reading_view": "propulsion_texts/propulsion_texts_for_agents/docling_import/861341bcd91c78b1/reading_views/traverse-pictures-v1-2.101.1",
+   "indexed_markdown_scope": "Reading-view canonical Markdown; raw checkpoint Markdown and immutable banked derivatives retained separately."
+  },
+  {
+   "document_id": "DOC_NTRS_19930086871",
+   "source_pdf": "propulsion_texts/19930086871.pdf",
+   "source_sha256": "336f6633d95a4f548c57a4b51b2bad7a29ca7f1bc53f7928130faa351dd887d5",
+   "page_count": 14,
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/19930086871.md",
+   "markdown_sha256": "a9c72a6d62d28f20296514ded3cebebfed6b0802c3efd78f009f27f3dcd24ce7",
+   "figure_crops": 14,
+   "tables": 0,
+   "page_markers_verified": true,
+   "all_local_markdown_links_verified": true,
+   "conversion_issues": [
+    "Bulk Docling parser output is unreviewed; formula model enrichment disabled. All original pages linked as facsimiles.",
+    "Originalcover12Dec1951, NACA RM E51I25; studyofexternalbluntbodyflow, not a rocketnozzle benchmark.",
+    "Tesseract orientation detection warned on sparse OCR crops; Docling returned success on all requested pages. Equations and OCR still require page comparison. See docling_import/conversion-2026-11-22.log."
+   ],
+   "parser_artifacts": "propulsion_texts/propulsion_texts_for_agents/docling_import/336f6633d95a4f54",
+   "image_regions": 14,
+   "image_region_scope": "Docling-detected image regions/crops, not a verified count of individual diagrams. Scanned page bodies may be classified as picture regions; reading-view picture-child traversal recovers their OCR. Original page facsimiles remain available and segmentation is unreviewed.",
+   "source_identifier": "NTRS:19930086871",
+   "source_identifier_kind": "NTRS",
+   "source_identifier_original": "NTRS:19930086871",
+   "reading_view": "propulsion_texts/propulsion_texts_for_agents/docling_import/336f6633d95a4f54/reading_views/traverse-pictures-v1-2.101.1",
+   "indexed_markdown_scope": "Reading-view canonical Markdown; raw checkpoint Markdown and immutable banked derivatives retained separately."
+  },
+  {
+   "document_id": "DOC_NTRS_19980232191",
+   "source_pdf": "propulsion_texts/19980232191.pdf",
+   "source_sha256": "c4bf0d61fde8ba90734964877fe8f3f5379231e823fd915ca0d7e74ebdfb851a",
+   "page_count": 20,
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/19980232191 (1).md",
+   "markdown_sha256": "c907464b451dd4850415ab89608cb9e905bb1c099f9a559d84df900f45ef782a",
+   "figure_crops": 11,
+   "tables": 1,
+   "page_markers_verified": true,
+   "all_local_markdown_links_verified": true,
+   "conversion_issues": [
+    "Bulk Docling parser output is unreviewed; formula model enrichment disabled. All original pages linked as facsimiles.",
+    "NASA TR R-33; originaltitleauthors match officialNASA recordpublication1959; exactsameSHA as(1)copy.",
+    "Tesseract orientation detection warned on sparse OCR crops; Docling returned success on all requested pages. Equations and OCR still require page comparison. See docling_import/conversion-2026-11-22.log."
+   ],
+   "parser_artifacts": "propulsion_texts/propulsion_texts_for_agents/docling_import/c4bf0d61fde8ba90",
+   "image_regions": 11,
+   "image_region_scope": "Docling-detected image regions/crops, not a verified count of individual diagrams. Scanned page bodies may be classified as picture regions; reading-view picture-child traversal recovers their OCR. Original page facsimiles remain available and segmentation is unreviewed.",
+   "source_identifier": "NTRS:19980232191",
+   "source_identifier_kind": "NTRS",
+   "source_identifier_original": "NTRS:19980232191",
+   "reading_view": "propulsion_texts/propulsion_texts_for_agents/docling_import/c4bf0d61fde8ba90/reading_views/traverse-pictures-v1-2.101.1",
+   "indexed_markdown_scope": "Reading-view canonical Markdown; raw checkpoint Markdown and immutable banked derivatives retained separately."
+  },
+  {
+   "document_id": "DOC_DOI_10_1023_B_APPL_0000014927_61427_AD",
+   "source_pdf": "propulsion_texts/nguyen2003.pdf",
+   "source_sha256": "a52c45cc532179344cf3ecdfdd1da02edfadcb6603247625739976314ffba914",
+   "page_count": 21,
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/nguyen2003.md",
+   "markdown_sha256": "4765fc13f2df368296d435293792b2e583094897870156c607aa66bf9b9c8c53",
+   "figure_crops": 19,
+   "tables": 1,
+   "page_markers_verified": true,
+   "all_local_markdown_links_verified": true,
+   "conversion_issues": [
+    "Bulk Docling parser output is unreviewed; formula model enrichment disabled. All original pages linked as facsimiles.",
+    "Journal volume71/2003; PDFcopyright2004. OfficialCrossref metadata confirms2003 and DOI.",
+    "Tesseract orientation detection warned on sparse OCR crops; Docling returned success on all requested pages. Equations and OCR still require page comparison. See docling_import/conversion-2026-11-22.log."
+   ],
+   "parser_artifacts": "propulsion_texts/propulsion_texts_for_agents/docling_import/a52c45cc53217934",
+   "image_regions": 19,
+   "image_region_scope": "Docling-detected image regions/crops, not a verified count of individual diagrams. Scanned page bodies may be classified as picture regions; reading-view picture-child traversal recovers their OCR. Original page facsimiles remain available and segmentation is unreviewed.",
+   "source_identifier": "10.1023/B:APPL.0000014927.61427.ad",
+   "source_identifier_kind": "DOI",
+   "source_identifier_original": "DOI:10.1023/B:APPL.0000014927.61427.ad",
+   "reading_view": "propulsion_texts/propulsion_texts_for_agents/docling_import/a52c45cc53217934/reading_views/traverse-pictures-v1-2.101.1",
+   "indexed_markdown_scope": "Reading-view canonical Markdown; raw checkpoint Markdown and immutable banked derivatives retained separately."
+  },
+  {
+   "document_id": "DOC_DOI_10_1137_080727464",
+   "source_pdf": "propulsion_texts/giles2010 (1).pdf",
+   "source_sha256": "ff9afe7121b586940e15adf713a248a466b77a0c1183370e014621b8333239f5",
+   "page_count": 23,
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/giles2010 (2).md",
+   "markdown_sha256": "fee7baa8d3bdd57284e0af7eb22f0cf7c6c6e34ace1ca2f48f6273dbf55f0de4",
+   "figure_crops": 0,
+   "tables": 2,
+   "page_markers_verified": true,
+   "all_local_markdown_links_verified": true,
+   "conversion_issues": [
+    "Bulk Docling parser output is unreviewed; formula model enrichment disabled. All original pages linked as facsimiles.",
+    "Part1,SIAMJNumerAnal48(3):882\u2013904; exactsameSHA as(2)copy. Distinct from yesterdayPart2source.",
+    "Tesseract orientation detection warned on sparse OCR crops; Docling returned success on all requested pages. Equations and OCR still require page comparison. See docling_import/conversion-2026-11-22.log."
+   ],
+   "parser_artifacts": "propulsion_texts/propulsion_texts_for_agents/docling_import/ff9afe7121b58694",
+   "image_regions": 0,
+   "image_region_scope": "Docling-detected image regions/crops, not a verified count of individual diagrams. Scanned page bodies may be classified as picture regions; reading-view picture-child traversal recovers their OCR. Original page facsimiles remain available and segmentation is unreviewed.",
+   "source_identifier": "10.1137/080727464",
+   "source_identifier_kind": "DOI",
+   "source_identifier_original": "DOI:10.1137/080727464",
+   "reading_view": "propulsion_texts/propulsion_texts_for_agents/docling_import/ff9afe7121b58694/reading_views/traverse-pictures-v1-2.101.1",
+   "indexed_markdown_scope": "Reading-view canonical Markdown; raw checkpoint Markdown and immutable banked derivatives retained separately."
+  },
+  {
+   "document_id": "DOC_2007_05330V1",
+   "source_pdf": "propulsion_texts/2007.05330v1.pdf",
+   "source_sha256": "8ef779775876b2856476b1936f1dd6550e649580e3294aea050e9f1b9f7510d2",
+   "page_count": 24,
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/2007.05330v1.md",
+   "markdown_sha256": "f483d3d064da8e93dc74e7a9ee5815c3d691d4394aa004e67fde2f87b14e89a9",
+   "figure_crops": 7,
+   "tables": 1,
+   "page_markers_verified": true,
+   "all_local_markdown_links_verified": true,
+   "conversion_issues": [
+    "Bulk Docling parser output is unreviewed; formula model enrichment disabled. All original pages linked as facsimiles.",
+    "Suppliedv1 preprint dated10/13July2020,24PDFpages. Related journal2021 article DOI10.1016/j.jcp.2021.110110 is a different publication version; do not transfer equation/page locators automatically.",
+    "Tesseract orientation detection warned on sparse OCR crops; Docling returned success on all requested pages. Equations and OCR still require page comparison. See docling_import/conversion-2026-11-22.log."
+   ],
+   "parser_artifacts": "propulsion_texts/propulsion_texts_for_agents/docling_import/8ef779775876b285",
+   "image_regions": 7,
+   "image_region_scope": "Docling-detected image regions/crops, not a verified count of individual diagrams. Scanned page bodies may be classified as picture regions; reading-view picture-child traversal recovers their OCR. Original page facsimiles remain available and segmentation is unreviewed.",
+   "source_identifier": "arXiv:2007.05330v1",
+   "source_identifier_kind": "arXiv",
+   "source_identifier_original": "arXiv:2007.05330v1",
+   "reading_view": "propulsion_texts/propulsion_texts_for_agents/docling_import/8ef779775876b285/reading_views/traverse-pictures-v1-2.101.1",
+   "indexed_markdown_scope": "Reading-view canonical Markdown; raw checkpoint Markdown and immutable banked derivatives retained separately."
+  },
+  {
+   "document_id": "DOC_NTRS_19720019623",
+   "source_pdf": "propulsion_texts/19720019623.pdf",
+   "source_sha256": "9e50bdbc37befd942639b741cd12c26cb566cbdfe75754170936e7c3d8800427",
+   "page_count": 24,
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/19720019623 (1).md",
+   "markdown_sha256": "1670a00683efcdf4f5a1dd90646b461684f183e06522e3d38f06e601a4c19b67",
+   "figure_crops": 17,
+   "tables": 0,
+   "page_markers_verified": true,
+   "all_local_markdown_links_verified": true,
+   "conversion_issues": [
+    "Bulk Docling parser output is unreviewed; formula model enrichment disabled. All original pages linked as facsimiles.",
+    "Cover24May1972, NASA TM X-64664; exactsameSHA as(1)copy.",
+    "Tesseract orientation detection warned on sparse OCR crops; Docling returned success on all requested pages. Equations and OCR still require page comparison. See docling_import/conversion-2026-11-22.log."
+   ],
+   "parser_artifacts": "propulsion_texts/propulsion_texts_for_agents/docling_import/9e50bdbc37befd94",
+   "image_regions": 17,
+   "image_region_scope": "Docling-detected image regions/crops, not a verified count of individual diagrams. Scanned page bodies may be classified as picture regions; reading-view picture-child traversal recovers their OCR. Original page facsimiles remain available and segmentation is unreviewed.",
+   "source_identifier": "NTRS:19720019623",
+   "source_identifier_kind": "NTRS",
+   "source_identifier_original": "NTRS:19720019623",
+   "reading_view": "propulsion_texts/propulsion_texts_for_agents/docling_import/9e50bdbc37befd94/reading_views/traverse-pictures-v1-2.101.1",
+   "indexed_markdown_scope": "Reading-view canonical Markdown; raw checkpoint Markdown and immutable banked derivatives retained separately."
+  },
+  {
+   "document_id": "DOC_NOZZLE_DESIGN_PAPER_FINAL",
+   "source_pdf": "propulsion_texts/Nozzle_Design_Paper_final.pdf",
+   "source_sha256": "cd37fc721d16957a3475ab1374fb30e69a242cf5e945d30a7289dacdd047ba58",
+   "page_count": 25,
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/Nozzle_Design_Paper_final.md",
+   "markdown_sha256": "c250800aa05ffa0cb3ccc33292fceed240f380ae1ecf6c804bb98b0ed640410d",
+   "figure_crops": 15,
+   "tables": 1,
+   "page_markers_verified": true,
+   "all_local_markdown_links_verified": true,
+   "conversion_issues": [
+    "Bulk Docling parser output is unreviewed; formula model enrichment disabled. All original pages linked as facsimiles.",
+    "PDFp1 is ResearchGate wrapper, not articlefirstpage.",
+    "DOIs in reference list are cited works, not thispreprintidentifier.",
+    "ResearchGate wrapper says preprintMay2023 uploaded24May2023. Actual paper title/authors onPDFp2; no primary article DOI established from supplied copy.",
+    "Tesseract orientation detection warned on sparse OCR crops; Docling returned success on all requested pages. Equations and OCR still require page comparison. See docling_import/conversion-2026-11-22.log."
+   ],
+   "parser_artifacts": "propulsion_texts/propulsion_texts_for_agents/docling_import/cd37fc721d16957a",
+   "image_regions": 15,
+   "image_region_scope": "Docling-detected image regions/crops, not a verified count of individual diagrams. Scanned page bodies may be classified as picture regions; reading-view picture-child traversal recovers their OCR. Original page facsimiles remain available and segmentation is unreviewed.",
+   "source_identifier": "",
+   "source_identifier_kind": "UNRESOLVED",
+   "source_identifier_original": "",
+   "reading_view": "propulsion_texts/propulsion_texts_for_agents/docling_import/cd37fc721d16957a/reading_views/traverse-pictures-v1-2.101.1",
+   "indexed_markdown_scope": "Reading-view canonical Markdown; raw checkpoint Markdown and immutable banked derivatives retained separately."
+  },
+  {
+   "document_id": "DOC_DOI_10_1515_9781400877553_009",
+   "source_pdf": "propulsion_texts/ferri1954.pdf",
+   "source_sha256": "b9c4a33a996ea3285903a8d8957495107024236ea07f56f465d8c004cc4de564",
+   "page_count": 87,
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/ferri1954.md",
+   "markdown_sha256": "b6c94df0fd0b9bcccdc5b6889c8d2b7582a57a125cbceecfd1a48d195de82c57",
+   "figure_crops": 86,
+   "tables": 1,
+   "page_markers_verified": true,
+   "all_local_markdown_links_verified": true,
+   "conversion_issues": [
+    "Bulk Docling parser output is unreviewed; formula model enrichment disabled. All original pages linked as facsimiles.",
+    "This is a chapterexcerpt, not wholeGeneralTheoryofHighSpeedAerodynamics volume.",
+    "Year/bookDOI provenance comes from matched bibliography, not a visible standaloneimprint in excerpt.",
+    "87page SectionG bookexcerpt; titleauthor read fromPDFp1. Year1954/booktitle/editorW.R.Sears/publisherPrinceton and chapterDOI matched existingverifiedplanbibliography; excerpt has no completeimprintpage.",
+    "Tesseract orientation detection warned on sparse OCR crops; Docling returned success on all requested pages. Equations and OCR still require page comparison. See docling_import/conversion-2026-11-22.log."
+   ],
+   "parser_artifacts": "propulsion_texts/propulsion_texts_for_agents/docling_import/b9c4a33a996ea328/profiles/traverse-default-e4cbef987e11",
+   "image_regions": 86,
+   "image_region_scope": "Docling-detected image regions/crops, not a verified count of individual diagrams. Scanned page bodies may be classified as picture regions; reading-view picture-child traversal recovers their OCR. Original page facsimiles remain available and segmentation is unreviewed.",
+   "source_identifier": "10.1515/9781400877553-009",
+   "source_identifier_kind": "DOI",
+   "source_identifier_original": "DOI:10.1515/9781400877553-009",
+   "reading_view": "propulsion_texts/propulsion_texts_for_agents/docling_import/b9c4a33a996ea328/profiles/traverse-default-e4cbef987e11/reading_views/traverse-pictures-v1-2.101.1",
+   "indexed_markdown_scope": "Reading-view canonical Markdown; raw checkpoint Markdown and immutable banked derivatives retained separately."
+  },
+  {
+   "document_id": "DOC_NTRS_19650013685",
+   "source_pdf": "propulsion_texts/19650013685.pdf",
+   "source_sha256": "0ccef2bb94be749ff196aba7298eacc371abe905c6733d783bbfa27b2b963880",
+   "page_count": 132,
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/19650013685.md",
+   "markdown_sha256": "62c43c492fcefe3f18a79df1648125bc939c88f8ef52da7b016db424b5b2c2fc",
+   "figure_crops": 42,
+   "tables": 3,
+   "page_markers_verified": true,
+   "all_local_markdown_links_verified": true,
+   "conversion_issues": [
+    "Bulk Docling parser output is unreviewed; formula model enrichment disabled. All original pages linked as facsimiles.",
+    "132page source is1963 report/chapter draft, not identified as the1965typeset108page chapter; preserve sourcecopy/page distinction.",
+    "Original coverDecember1963; officialNASA record NASA-CR-62615 publication1Dec1963. Related1965 Advances in Heat Transfer2 chapter has same title but is not automatically samepaginatedversion. This is NOT Elliott\u2013Bartz\u2013Silver TR32-387.",
+    "Tesseract orientation detection warned on sparse OCR crops; Docling returned success on all requested pages. Equations and OCR still require page comparison. See docling_import/conversion-2026-11-22.log."
+   ],
+   "parser_artifacts": "propulsion_texts/propulsion_texts_for_agents/docling_import/0ccef2bb94be749f/profiles/traverse-default-e4cbef987e11",
+   "image_regions": 42,
+   "image_region_scope": "Docling-detected image regions/crops, not a verified count of individual diagrams. Scanned page bodies may be classified as picture regions; reading-view picture-child traversal recovers their OCR. Original page facsimiles remain available and segmentation is unreviewed.",
+   "source_identifier": "NTRS:19650013685",
+   "source_identifier_kind": "NTRS",
+   "source_identifier_original": "NTRS:19650013685",
+   "reading_view": "propulsion_texts/propulsion_texts_for_agents/docling_import/0ccef2bb94be749f/profiles/traverse-default-e4cbef987e11/reading_views/traverse-pictures-v1-2.101.1",
+   "indexed_markdown_scope": "Reading-view canonical Markdown; raw checkpoint Markdown and immutable banked derivatives retained separately."
+  },
+  {
+   "document_id": "DOC_2015_140624_GAS_DYNAMICS_VOL1",
+   "source_pdf": "propulsion_texts/2015.140624.Gas-Dynamics-Vol1.pdf",
+   "source_sha256": "b451ef8ce8bfa37ab0bc941bf1750cf33a1da7238e8ce767089049b858d3d822",
+   "page_count": 757,
+   "generated_markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/2015.140624.Gas-Dynamics-Vol1.md",
+   "markdown_sha256": "a7bfe2f366b8aff04812e32500cb030be339feb0becfa90099f052708b0b959f",
+   "figure_crops": 640,
+   "tables": 17,
+   "page_markers_verified": true,
+   "all_local_markdown_links_verified": true,
+   "conversion_issues": [
+    "Bulk Docling parser output is unreviewed; formula model enrichment disabled. All original pages linked as facsimiles.",
+    "Scanonly757pages; nativepdftotext extraction is empty. FullDoclingOCR required.",
+    "This source is VolumeI; it does not close the VolumeII reacting-characteristics acquisition gate.",
+    "The supplied scanned copy has an observed pagination gap: original PDF36 prints28, then PDF37 prints30; printed29 is absent. Spotchecks show changing printed/PDF offsets. Full-PDF conversion does not establish a complete printed edition.",
+    "Some text at the right edge of original PDF300 is clipped in the supplied scan; OCR cannot restore absent source pixels.",
+    "OriginalPDFp3 titlepage andp4copyright visuallychecked. VolumeI, Wiley1976; not requestedVolumeII. Filename2015 is scandigitizationtimestamp.",
+    "Tesseract orientation detection warned on sparse OCR crops; Docling returned success on all requested pages. Equations and OCR still require page comparison. See docling_import/conversion-2026-11-22.log."
+   ],
+   "parser_artifacts": "propulsion_texts/propulsion_texts_for_agents/docling_import/b451ef8ce8bfa37a/profiles/book-readable-render6-701ca0cad189",
+   "image_regions": 640,
+   "image_region_scope": "Docling-detected image regions/crops, not a verified count of individual diagrams. Scanned page bodies may be classified as picture regions; reading-view picture-child traversal recovers their OCR. Original page facsimiles remain available and segmentation is unreviewed.",
+   "source_identifier": "ISBN:0-471-98440-X",
+   "source_identifier_kind": "ISBN",
+   "source_identifier_original": "ISBN:0-471-98440-X",
+   "reading_view": "propulsion_texts/propulsion_texts_for_agents/docling_import/b451ef8ce8bfa37a/profiles/book-readable-render6-701ca0cad189/reading_views/traverse-pictures-v1-2.101.1",
+   "indexed_markdown_scope": "Reading-view canonical Markdown; raw checkpoint Markdown and immutable banked derivatives retained separately."
+  }
+ ],
+ "batches": [
+  {
+   "run_id": "ENR_ea69fcab880e0442c591c3ab",
+   "candidates": 7,
+   "formulas": 3,
+   "tables": 0,
+   "figures": 4,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_aa42a0175c68ced54c7331d4",
+   "candidates": 14,
+   "formulas": 10,
+   "tables": 0,
+   "figures": 4,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_89724169d24b95e024495fbe",
+   "candidates": 44,
+   "formulas": 41,
+   "tables": 0,
+   "figures": 3,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_8fe144de4676231477305935",
+   "candidates": 56,
+   "formulas": 44,
+   "tables": 1,
+   "figures": 11,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_e581468991b58ff5de2d3521",
+   "candidates": 23,
+   "formulas": 4,
+   "tables": 6,
+   "figures": 13,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_595cd183e343ef437a48160c",
+   "candidates": 16,
+   "formulas": 0,
+   "tables": 1,
+   "figures": 15,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_fbf57bb130758dda95ef0523",
+   "candidates": 38,
+   "formulas": 24,
+   "tables": 0,
+   "figures": 14,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_5c3ca2c438e520171b67e5e0",
+   "candidates": 27,
+   "formulas": 0,
+   "tables": 0,
+   "figures": 27,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_5f69747cbf9d89f1682f14bb",
+   "candidates": 28,
+   "formulas": 1,
+   "tables": 3,
+   "figures": 24,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_0ca04756133db3b078a94572",
+   "candidates": 10,
+   "formulas": 1,
+   "tables": 4,
+   "figures": 5,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_4c54eef95d5cd22018f699fb",
+   "candidates": 14,
+   "formulas": 7,
+   "tables": 1,
+   "figures": 6,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_24064e8f412f15ca2207bfdd",
+   "candidates": 16,
+   "formulas": 0,
+   "tables": 1,
+   "figures": 15,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_3f9cfba87be3b1f8ead5b3d0",
+   "candidates": 28,
+   "formulas": 13,
+   "tables": 7,
+   "figures": 8,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_661bec1b0ff8c6b76ff01ac0",
+   "candidates": 16,
+   "formulas": 2,
+   "tables": 0,
+   "figures": 14,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_1351f0788183f1b693ea67d2",
+   "candidates": 41,
+   "formulas": 30,
+   "tables": 0,
+   "figures": 11,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_9763cb3b0d5cf58e62ef7562",
+   "candidates": 9,
+   "formulas": 9,
+   "tables": 0,
+   "figures": 0,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_7910317d41d01c85ad917e78",
+   "candidates": 17,
+   "formulas": 2,
+   "tables": 1,
+   "figures": 14,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_efd86d738a713808d953e04a",
+   "candidates": 5,
+   "formulas": 0,
+   "tables": 0,
+   "figures": 5,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_22042aacd84995908ac8eef0",
+   "candidates": 93,
+   "formulas": 93,
+   "tables": 0,
+   "figures": 0,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_9f45ffcfe631f792893f6039",
+   "candidates": 28,
+   "formulas": 26,
+   "tables": 2,
+   "figures": 0,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_c4d84a773e4ea0de6764f908",
+   "candidates": 62,
+   "formulas": 56,
+   "tables": 1,
+   "figures": 5,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_cdf5f1217a2d3cdf7568d9ca",
+   "candidates": 23,
+   "formulas": 21,
+   "tables": 0,
+   "figures": 2,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_7528fbb4c7410cb6702fe8ba",
+   "candidates": 10,
+   "formulas": 0,
+   "tables": 0,
+   "figures": 10,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_8154c916e4be3da8741d272e",
+   "candidates": 7,
+   "formulas": 0,
+   "tables": 0,
+   "figures": 7,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_e9ce62b7ee8784a901051cf2",
+   "candidates": 13,
+   "formulas": 1,
+   "tables": 1,
+   "figures": 11,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_94e7f35f9d29e17906ddf67a",
+   "candidates": 4,
+   "formulas": 0,
+   "tables": 0,
+   "figures": 4,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_675e83ffc9701f16f3e4fd1a",
+   "candidates": 75,
+   "formulas": 62,
+   "tables": 0,
+   "figures": 13,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_f1df85cf6eb9cc5ad156fe4c",
+   "candidates": 43,
+   "formulas": 25,
+   "tables": 1,
+   "figures": 17,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_29358cb5312030653785ee2a",
+   "candidates": 80,
+   "formulas": 65,
+   "tables": 0,
+   "figures": 15,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_43ab339754ef0051fd7b2d1b",
+   "candidates": 107,
+   "formulas": 89,
+   "tables": 0,
+   "figures": 18,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_e9c69db14afe69692a73e736",
+   "candidates": 83,
+   "formulas": 65,
+   "tables": 0,
+   "figures": 18,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_46a1b8d6ec916760fa2fc8ed",
+   "candidates": 49,
+   "formulas": 44,
+   "tables": 0,
+   "figures": 5,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_02c87870314e5c60ed09fd53",
+   "candidates": 17,
+   "formulas": 16,
+   "tables": 0,
+   "figures": 1,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_f387b989451c744aef7d1219",
+   "candidates": 34,
+   "formulas": 34,
+   "tables": 0,
+   "figures": 0,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_edc30f2620a2f0dc416b40f4",
+   "candidates": 38,
+   "formulas": 38,
+   "tables": 0,
+   "figures": 0,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_f62450014f28bc68de39bb03",
+   "candidates": 7,
+   "formulas": 7,
+   "tables": 0,
+   "figures": 0,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_94565530b3206434215bb85b",
+   "candidates": 9,
+   "formulas": 8,
+   "tables": 1,
+   "figures": 0,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_aa29c5eb85f86af62ec3cc61",
+   "candidates": 23,
+   "formulas": 19,
+   "tables": 0,
+   "figures": 4,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_4f25d6f005eca90a5d9214d0",
+   "candidates": 17,
+   "formulas": 0,
+   "tables": 0,
+   "figures": 17,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_7337cc4e0f26722ee68e7f0e",
+   "candidates": 17,
+   "formulas": 1,
+   "tables": 0,
+   "figures": 16,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_3c853b7b17f846b6feb6f3f4",
+   "candidates": 5,
+   "formulas": 1,
+   "tables": 0,
+   "figures": 4,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_10c6d1df459aa933c0198c81",
+   "candidates": 17,
+   "formulas": 0,
+   "tables": 1,
+   "figures": 16,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_33b4a362f9f2c9d41dc8bd63",
+   "candidates": 30,
+   "formulas": 12,
+   "tables": 0,
+   "figures": 18,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_8356b7e8f41e75a610a4d37f",
+   "candidates": 30,
+   "formulas": 23,
+   "tables": 0,
+   "figures": 7,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_439a2040e30768d8bcb78d16",
+   "candidates": 48,
+   "formulas": 32,
+   "tables": 1,
+   "figures": 15,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_7a112b87e3995cf57ade2421",
+   "candidates": 21,
+   "formulas": 11,
+   "tables": 1,
+   "figures": 9,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_e8b9902cefeb164c73c72e90",
+   "candidates": 41,
+   "formulas": 28,
+   "tables": 0,
+   "figures": 13,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_9e0ffb4b9d823b6bb9265788",
+   "candidates": 26,
+   "formulas": 12,
+   "tables": 0,
+   "figures": 14,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_52416353b243de77356e1e6d",
+   "candidates": 38,
+   "formulas": 29,
+   "tables": 0,
+   "figures": 9,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_dab0588df657ea1ef3f6ba9b",
+   "candidates": 42,
+   "formulas": 31,
+   "tables": 0,
+   "figures": 11,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_828dafb72616bbf33c800095",
+   "candidates": 33,
+   "formulas": 22,
+   "tables": 0,
+   "figures": 11,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_97e3e1a1ec95457f6ffcf659",
+   "candidates": 23,
+   "formulas": 10,
+   "tables": 0,
+   "figures": 13,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_a1ad1a09d9cdd399f3d1199a",
+   "candidates": 39,
+   "formulas": 25,
+   "tables": 3,
+   "figures": 11,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_11c2f48a1e4f10914623f7b1",
+   "candidates": 32,
+   "formulas": 19,
+   "tables": 0,
+   "figures": 13,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_3a2cdb59b47c2e0edffe641f",
+   "candidates": 26,
+   "formulas": 10,
+   "tables": 0,
+   "figures": 16,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_cd1df0361cf9f543894f4ed0",
+   "candidates": 26,
+   "formulas": 11,
+   "tables": 0,
+   "figures": 15,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_5f78e276a19d070e89c0c575",
+   "candidates": 19,
+   "formulas": 3,
+   "tables": 0,
+   "figures": 16,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_008880588b317cb0daffaeb8",
+   "candidates": 47,
+   "formulas": 35,
+   "tables": 1,
+   "figures": 11,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_1236ffcedfc620490045d20b",
+   "candidates": 38,
+   "formulas": 28,
+   "tables": 0,
+   "figures": 10,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_b388a8cc9900108285f68184",
+   "candidates": 28,
+   "formulas": 16,
+   "tables": 0,
+   "figures": 12,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_c8a305de52a62879ba25d63f",
+   "candidates": 32,
+   "formulas": 22,
+   "tables": 0,
+   "figures": 10,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_2dcfa882076d9ff7923c9570",
+   "candidates": 16,
+   "formulas": 5,
+   "tables": 0,
+   "figures": 11,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_7152628ab904e85ade3299e3",
+   "candidates": 34,
+   "formulas": 19,
+   "tables": 1,
+   "figures": 14,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_b1946c2be97cffc931eb54c7",
+   "candidates": 23,
+   "formulas": 11,
+   "tables": 1,
+   "figures": 11,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_dba7339ac03a762bee33e703",
+   "candidates": 16,
+   "formulas": 2,
+   "tables": 0,
+   "figures": 14,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_0efc02228b82213f43bb85a7",
+   "candidates": 21,
+   "formulas": 6,
+   "tables": 1,
+   "figures": 14,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_6595e2d0d11d564d5079f852",
+   "candidates": 17,
+   "formulas": 2,
+   "tables": 0,
+   "figures": 15,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_2facf9a79d5b3b8b0df58384",
+   "candidates": 29,
+   "formulas": 16,
+   "tables": 0,
+   "figures": 13,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_77dc4e1c01082dd915a38d44",
+   "candidates": 20,
+   "formulas": 4,
+   "tables": 1,
+   "figures": 15,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_8c3f88c22b00196c50b14b6e",
+   "candidates": 18,
+   "formulas": 2,
+   "tables": 0,
+   "figures": 16,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_1ad6ae311e22cc7c92613658",
+   "candidates": 34,
+   "formulas": 18,
+   "tables": 0,
+   "figures": 16,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_f89e06b089ab2695875e4d1a",
+   "candidates": 31,
+   "formulas": 14,
+   "tables": 2,
+   "figures": 15,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_5b0ec9099dc171f1fb6c9c2c",
+   "candidates": 24,
+   "formulas": 8,
+   "tables": 0,
+   "figures": 16,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_311cad2b1d31c0c6e619edfa",
+   "candidates": 37,
+   "formulas": 25,
+   "tables": 0,
+   "figures": 12,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_61b5c3738beeb834dcf3add0",
+   "candidates": 15,
+   "formulas": 3,
+   "tables": 0,
+   "figures": 12,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_7348227eac1e065f4a102c3a",
+   "candidates": 26,
+   "formulas": 13,
+   "tables": 0,
+   "figures": 13,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_ae3d8e922c5a9aeb20b253ad",
+   "candidates": 28,
+   "formulas": 18,
+   "tables": 0,
+   "figures": 10,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_dd1c12ef19f698b8cd0dc9f7",
+   "candidates": 23,
+   "formulas": 9,
+   "tables": 0,
+   "figures": 14,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_25ba9123d3d554997ac74d75",
+   "candidates": 24,
+   "formulas": 12,
+   "tables": 0,
+   "figures": 12,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_2857ec458ebc6aafa421215e",
+   "candidates": 21,
+   "formulas": 8,
+   "tables": 0,
+   "figures": 13,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_94cc785cb96cfc99d0e3ba3b",
+   "candidates": 21,
+   "formulas": 2,
+   "tables": 1,
+   "figures": 18,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_473e78f0b5d9b1f343284273",
+   "candidates": 19,
+   "formulas": 2,
+   "tables": 2,
+   "figures": 15,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_4a99a667188bc5d0afeb0924",
+   "candidates": 26,
+   "formulas": 15,
+   "tables": 0,
+   "figures": 11,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_b33d21899f857b7a1ec61f46",
+   "candidates": 24,
+   "formulas": 5,
+   "tables": 1,
+   "figures": 18,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_1781d806177dc552a26e3749",
+   "candidates": 16,
+   "formulas": 0,
+   "tables": 0,
+   "figures": 16,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_5420e55a3022a8c9c0ec0dc8",
+   "candidates": 20,
+   "formulas": 0,
+   "tables": 0,
+   "figures": 20,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_fc2873bac728bffc6b210187",
+   "candidates": 16,
+   "formulas": 0,
+   "tables": 0,
+   "figures": 16,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_03d46ba7facfb48c682ba4b1",
+   "candidates": 15,
+   "formulas": 0,
+   "tables": 0,
+   "figures": 15,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  },
+  {
+   "run_id": "ENR_74fabb81f361bf2c836ad734",
+   "candidates": 5,
+   "formulas": 0,
+   "tables": 0,
+   "figures": 5,
+   "state": "CANDIDATES_INTEGRATED_REVIEW_REQUIRED"
+  }
+ ],
+ "scope": "Full-page local Docling layout/OCR/table import of the supplied PDF payloads; unreviewed parser formulas and image segmentation; linked detected image crops and every original page facsimile; no scientific support promotion or complete printed-edition claim."
+}

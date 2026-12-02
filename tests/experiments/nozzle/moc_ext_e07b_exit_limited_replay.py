@@ -15,7 +15,7 @@ import time
 
 import numpy as np
 
-from scripts import moc_ext_e00_common as C
+from tests.experiments.nozzle import moc_ext_e00_common as C
 
 X_EXIT = 2.94
 MASS_TOL = 0.02

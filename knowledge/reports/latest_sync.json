@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-11-21T23:24:25.186641+00:00",
- "pdf_count": 305,
- "manifest_rows": 305,
+ "generated_at": "2026-11-23T03:52:53.199315+00:00",
+ "pdf_count": 331,
+ "manifest_rows": 331,
  "synchronized": [
   {
    "pdf": "propulsion_texts/10.1002_fld.1650130505.pdf",
@@ -166,6 +166,12 @@
    "evidence": "manifest_sha256"
   },
   {
+   "pdf": "propulsion_texts/19650013685.pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/19650013685.md",
+   "sha256": "0ccef2bb94be749ff196aba7298eacc371abe905c6733d783bbfa27b2b963880",
+   "evidence": "manifest_sha256"
+  },
+  {
    "pdf": "propulsion_texts/19670010557.pdf",
    "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/19670010557.md",
    "sha256": "8efe831e2e3ac9f775962d078ac171fef664f69d3cc3e348b2ebfe6b54d0dc10",
@@ -223,6 +229,18 @@
    "pdf": "propulsion_texts/19720008558.pdf",
    "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/19720008558.md",
    "sha256": "0e72f96593d4afe18953510a34c764b81e2753ff156f96964212acd8904e27c3",
+   "evidence": "manifest_sha256"
+  },
+  {
+   "pdf": "propulsion_texts/19720019623 (1).pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/19720019623 (1).md",
+   "sha256": "9e50bdbc37befd942639b741cd12c26cb566cbdfe75754170936e7c3d8800427",
+   "evidence": "manifest_sha256"
+  },
+  {
+   "pdf": "propulsion_texts/19720019623.pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/19720019623 (1).md",
+   "sha256": "9e50bdbc37befd942639b741cd12c26cb566cbdfe75754170936e7c3d8800427",
    "evidence": "manifest_sha256"
   },
   {
@@ -328,6 +346,12 @@
    "evidence": "manifest_sha256"
   },
   {
+   "pdf": "propulsion_texts/19930086871.pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/19930086871.md",
+   "sha256": "336f6633d95a4f548c57a4b51b2bad7a29ca7f1bc53f7928130faa351dd887d5",
+   "evidence": "manifest_sha256"
+  },
+  {
    "pdf": "propulsion_texts/19950013764.pdf",
    "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/19950013764.md",
    "sha256": "6241ca2eece86c36edf82bc400039bc83f137223ebf1db7e3eb0186e6b23d097",
@@ -346,6 +370,18 @@
    "evidence": "manifest_sha256"
   },
   {
+   "pdf": "propulsion_texts/19980232191 (1).pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/19980232191 (1).md",
+   "sha256": "c4bf0d61fde8ba90734964877fe8f3f5379231e823fd915ca0d7e74ebdfb851a",
+   "evidence": "manifest_sha256"
+  },
+  {
+   "pdf": "propulsion_texts/19980232191.pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/19980232191 (1).md",
+   "sha256": "c4bf0d61fde8ba90734964877fe8f3f5379231e823fd915ca0d7e74ebdfb851a",
+   "evidence": "manifest_sha256"
+  },
+  {
    "pdf": "propulsion_texts/20020085330.pdf",
    "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/20020085330.md",
    "sha256": "0ab4154b0fdeac29581f8d047a4cb6836c138c0b41da8f28990ef7d3e2756765",
@@ -355,6 +391,12 @@
    "pdf": "propulsion_texts/20030067852.pdf",
    "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/20030067852.md",
    "sha256": "7dd5dcdd9505e2f8ee9598a2c566b279958ef0de245433dce7bedc741fd35bbc",
+   "evidence": "manifest_sha256"
+  },
+  {
+   "pdf": "propulsion_texts/2007.05330v1.pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/2007.05330v1.md",
+   "sha256": "8ef779775876b2856476b1936f1dd6550e649580e3294aea050e9f1b9f7510d2",
    "evidence": "manifest_sha256"
   },
   {
@@ -373,6 +415,18 @@
    "pdf": "propulsion_texts/20130014182.pdf",
    "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/20130014182.md",
    "sha256": "efd037e725d82f9f4f0c3414d2c5b629e5a6bce4b5f229137095276d516ff789",
+   "evidence": "manifest_sha256"
+  },
+  {
+   "pdf": "propulsion_texts/20140016827.pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/20140016827.md",
+   "sha256": "ee6bf0b4086d3767ab3a13f5d7968bf9f8a3f86cd6299ceef3f7b3573d2498ff",
+   "evidence": "manifest_sha256"
+  },
+  {
+   "pdf": "propulsion_texts/2015.140624.Gas-Dynamics-Vol1.pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/2015.140624.Gas-Dynamics-Vol1.md",
+   "sha256": "b451ef8ce8bfa37ab0bc941bf1750cf33a1da7238e8ce767089049b858d3d822",
    "evidence": "manifest_sha256"
   },
   {
@@ -454,6 +508,12 @@
    "evidence": "manifest_sha256"
   },
   {
+   "pdf": "propulsion_texts/Nozzle_Design_Paper_final.pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/Nozzle_Design_Paper_final.md",
+   "sha256": "cd37fc721d16957a3475ab1374fb30e69a242cf5e945d30a7289dacdd047ba58",
+   "evidence": "manifest_sha256"
+  },
+  {
    "pdf": "propulsion_texts/PaperLREenginemassandsizing.pdf",
    "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/PaperLREenginemassandsizing.md",
    "sha256": "eeadfb994b65aba1ebcabc208388e48d599e7ebe32a70bdf1a206439d90ace38",
@@ -532,6 +592,18 @@
    "evidence": "manifest_sha256"
   },
   {
+   "pdf": "propulsion_texts/dakwell1963.pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/dakwell1963.md",
+   "sha256": "e6ca90ba98bbe862c863975dafdf0530f9a28998a53093ed2daf3e5ffb5c9f7f",
+   "evidence": "manifest_sha256"
+  },
+  {
+   "pdf": "propulsion_texts/dutton1981.pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/dutton1981.md",
+   "sha256": "cfb809c17b7068383d94f2ed23c1279e9e338186352ea6da23424440a9b3d6b6",
+   "evidence": "manifest_sha256"
+  },
+  {
    "pdf": "propulsion_texts/eucass1p171.pdf",
    "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/eucass1p171.md",
    "sha256": "2fe936408ed941e265a1fb5b7ad105c2e557a39bcbfe59aa2283a9d530786258",
@@ -595,6 +667,12 @@
    "pdf": "propulsion_texts/experimental_validation/20190030431.pdf",
    "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/experimental_validation/20190030431.md",
    "sha256": "68fbcd719667de12717169d1402c3a6ea2b0502c61337b3ae72c44b701955bb1",
+   "evidence": "manifest_sha256"
+  },
+  {
+   "pdf": "propulsion_texts/ferri1954.pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/ferri1954.md",
+   "sha256": "b9c4a33a996ea3285903a8d8957495107024236ea07f56f465d8c004cc4de564",
    "evidence": "manifest_sha256"
   },
   {
@@ -904,6 +982,18 @@
    "evidence": "manifest_sha256"
   },
   {
+   "pdf": "propulsion_texts/giles2010 (1).pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/giles2010 (2).md",
+   "sha256": "ff9afe7121b586940e15adf713a248a466b77a0c1183370e014621b8333239f5",
+   "evidence": "manifest_sha256"
+  },
+  {
+   "pdf": "propulsion_texts/giles2010 (2).pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/giles2010 (2).md",
+   "sha256": "ff9afe7121b586940e15adf713a248a466b77a0c1183370e014621b8333239f5",
+   "evidence": "manifest_sha256"
+  },
+  {
    "pdf": "propulsion_texts/giles2010.pdf",
    "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/giles2010.md",
    "sha256": "7cda4a2de71cd21cba92be7c01d8588544cba2951d54c188d4b48eb42ec29e1b",
@@ -964,6 +1054,12 @@
    "evidence": "manifest_sha256"
   },
   {
+   "pdf": "propulsion_texts/hagemann2002.pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/hagemann2002.md",
+   "sha256": "b7a1ebbca2dff01c6131cd4bb27c652f49938850c89d7027ecc340a6fcb0c4d2",
+   "evidence": "manifest_sha256"
+  },
+  {
    "pdf": "propulsion_texts/hall1962.pdf",
    "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/hall1962.md",
    "sha256": "848c4398c6d48ee5c788361fbb4531b6a8ff34298e28007779b456b255f830ab",
@@ -976,9 +1072,27 @@
    "evidence": "manifest_sha256"
   },
   {
+   "pdf": "propulsion_texts/hoffman1987.pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/hoffman1987.md",
+   "sha256": "3b3cd0100baa801284158cac404cddd6b4ced376268e39c98995e66829d9e18e",
+   "evidence": "manifest_sha256"
+  },
+  {
+   "pdf": "propulsion_texts/hopkins1966.pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/hopkins1966.md",
+   "sha256": "a58569e6b75b1305c611f551475bbf1814c1ece05d6115b196f74025c5c184ae",
+   "evidence": "manifest_sha256"
+  },
+  {
    "pdf": "propulsion_texts/huber2009.pdf",
    "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/huber2009.md",
    "sha256": "d68f3c1f36470039c5a6f0501e3d9143ac8f94b6a45136e9e1d62144b5ade53c",
+   "evidence": "manifest_sha256"
+  },
+  {
+   "pdf": "propulsion_texts/kalt1965.pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/kalt1965.md",
+   "sha256": "0b37a68e8bb133c06598841245155d9af4da1e3ebfc7eaabff7fe1c7d820fd97",
    "evidence": "manifest_sha256"
   },
   {
@@ -1276,15 +1390,33 @@
    "evidence": "manifest_sha256"
   },
   {
+   "pdf": "propulsion_texts/nasuti2008.pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/nasuti2008.md",
+   "sha256": "aca2c51b3e739e7c7711ba3bf3c8f3bf22a935e680ebf9061cd3448db080f586",
+   "evidence": "manifest_sha256"
+  },
+  {
    "pdf": "propulsion_texts/nasuti2021.pdf",
    "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/nasuti2021.md",
    "sha256": "109eb0aa507c710df85266a1292fde4c8a04feb8444973384ba0a4f770393718",
    "evidence": "manifest_sha256"
   },
   {
+   "pdf": "propulsion_texts/nguyen2003.pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/nguyen2003.md",
+   "sha256": "a52c45cc532179344cf3ecdfdd1da02edfadcb6603247625739976314ffba914",
+   "evidence": "manifest_sha256"
+  },
+  {
    "pdf": "propulsion_texts/nozzle_geometries.pdf",
    "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/nozzle_geometries.md",
    "sha256": "31f842896ec7ad9aa24b4b0f2baa7ef483b1ebb7467c30fca25ce28357d34f06",
+   "evidence": "manifest_sha256"
+  },
+  {
+   "pdf": "propulsion_texts/ostlund1999.pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/ostlund1999.md",
+   "sha256": "cb6a4748c62e94c529194213fbf7c624723bf9682c1e3749d9d660814ecce92c",
    "evidence": "manifest_sha256"
   },
   {
@@ -1756,6 +1888,12 @@
    "evidence": "manifest_sha256"
   },
   {
+   "pdf": "propulsion_texts/schomberg2014.pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/schomberg2014.md",
+   "sha256": "861341bcd91c78b1800cda2ebba915d4d34ebfee8348c78c08be2b5bdb7ca577",
+   "evidence": "manifest_sha256"
+  },
+  {
    "pdf": "propulsion_texts/schomberg2016.pdf",
    "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/schomberg2016.md",
    "sha256": "7803ca2d10a059603c9c2d366115c27be2601148ccc9d68f41b8c42b0d971b3a",
@@ -1780,6 +1918,12 @@
    "evidence": "manifest_sha256"
   },
   {
+   "pdf": "propulsion_texts/stark2013.pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/stark2013.md",
+   "sha256": "a13d4af93481da01a3603ae8ce46568a234e8fe8a17376f0744fd5329492d7ae",
+   "evidence": "manifest_sha256"
+  },
+  {
    "pdf": "propulsion_texts/stechman1969.pdf",
    "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/stechman1969.md",
    "sha256": "484c2f78be8cd93beb8052305fd086be952f932f37f58cc635bdf554ae84a3fc",
@@ -1798,9 +1942,21 @@
    "evidence": "manifest_sha256"
   },
   {
+   "pdf": "propulsion_texts/tecnical-notes-1954.pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/tecnical-notes-1954.md",
+   "sha256": "5719736cce61bbd34c8522633ca65ffcf44d9ff6267cc51894637dd02ec73dbd",
+   "evidence": "manifest_sha256"
+  },
+  {
    "pdf": "propulsion_texts/thiede2017.pdf",
    "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/thiede2017.md",
    "sha256": "b9821f7341cc25a14ded3acaecbe5144a6f76bd33479415e642d65be6288d226",
+   "evidence": "manifest_sha256"
+  },
+  {
+   "pdf": "propulsion_texts/verma2009.pdf",
+   "markdown": "propulsion_texts/propulsion_texts_for_agents/markdown/verma2009.md",
+   "sha256": "53fad07f2c7dcbe00da313ae356b47cc60037dfab52a11872adb883d0fe8908a",
    "evidence": "manifest_sha256"
   },
   {
@@ -1862,6 +2018,10 @@
    "propulsion_texts/19710019929.pdf",
    "propulsion_texts/pintle_injector/19710019929 (1).pdf"
   ],
+  "9e50bdbc37befd942639b741cd12c26cb566cbdfe75754170936e7c3d8800427": [
+   "propulsion_texts/19720019623 (1).pdf",
+   "propulsion_texts/19720019623.pdf"
+  ],
   "87983a2fe2fd9e900494438023e8fabf6dcc3c1ce36874efb48a01dfaed969ac": [
    "propulsion_texts/19720026079.pdf",
    "propulsion_texts/pintle_injector/19720026079.pdf"
@@ -1884,6 +2044,10 @@
   "c6aa504371b090027fc4b597aad7ca7595e6f9489997857bbc573aab437bf79f": [
    "propulsion_texts/19770009165.pdf",
    "propulsion_texts/pintle_injector/19770009165.pdf"
+  ],
+  "c4bf0d61fde8ba90734964877fe8f3f5379231e823fd915ca0d7e74ebdfb851a": [
+   "propulsion_texts/19980232191 (1).pdf",
+   "propulsion_texts/19980232191.pdf"
   ],
   "e1fe29a40ed639f12d120b1f2a2cd8e3496be56e75d4e3fceacf7136118ce292": [
    "propulsion_texts/FP_EUCASS-043 (1).pdf",
@@ -1919,6 +2083,10 @@
   "34d86bb2dd61d7aa985b00d87c7f12a2d25878df0abb1fca765a3176c478a2e1": [
    "propulsion_texts/fuel_pump_design/scharlemann2006 (1).pdf",
    "propulsion_texts/fuel_pump_design/scharlemann2006.pdf"
+  ],
+  "ff9afe7121b586940e15adf713a248a466b77a0c1183370e014621b8333239f5": [
+   "propulsion_texts/giles2010 (1).pdf",
+   "propulsion_texts/giles2010 (2).pdf"
   ],
   "9d9d95a8cd541e99ab2c914fc428668cb53fdb5ee0a0ff5d281773cdbf92d039": [
    "propulsion_texts/gradl2019 (1).pdf",

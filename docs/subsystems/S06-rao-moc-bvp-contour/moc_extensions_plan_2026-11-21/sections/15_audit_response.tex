@@ -1,0 +1,88 @@
+% Appendix: audit response. Source: builds/moc_extensions_plan_2026-11-21/rev2/opus_a/assessment_record.json
+\appendix
+\section{Response to the literature and implementation audit}
+\label{sec:audit-response}
+The audit (\code{docs/audits/moc_cfd_literature_audit_2026-11-21/}) lists 28 findings; the
+scouts raised 20 new issues and the critic 16 items. Opus~A accepted all of them (audit:
+12 as written, 16 modified); rows are grouped where Opus~A merged items. Disposition: A
+ACCEPT, AM ACCEPT\_MODIFIED. Status: T plan text corrected; C code implemented and tested
+(code and tests listed in Section~\ref{sec:exp-r2}); P PENDING the user's CFD0 run; U open user decision; L later milestone.
+
+{\scriptsize\renewcommand{\LTcaptype}{ltplain}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.0}
+\begin{longtable}{@{}P{0.98in}P{1.95in}P{0.30in}P{2.85in}P{0.55in}@{}}
+\toprule\textbf{Item} & \textbf{Finding} & \textbf{Disp.} & \textbf{Addressed in} & \textbf{Status}\\\midrule
+\endfirsthead
+\toprule\textbf{Item} & \textbf{Finding} & \textbf{Disp.} & \textbf{Addressed in} & \textbf{Status}\\\midrule
+\endhead
+\midrule\multicolumn{5}{r@{}}{\textit{continued}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+\multicolumn{5}{@{}l}{\textit{Audit findings}}\\*
+TS-01 & No gate for approximate start data & AM & \S\ref{sec:g1} T1a/T1b, budgets fixed; \S\ref{sec:cfd} CFD1c, CFD1k; R2-D3 & T, C, P, L\\
+TS-02 & TDK nondimensional coordinates & A & \S\ref{sec:g1} $\hat x=x/r^*$; T3 units check & T, L\\
+TS-03, NEW-THERMO-4 & Legacy parity; backend unnamed & A & \S\ref{sec:g1} T0, T1a rows (legacy adapter, NASA-7 backend; $10^{-10}$\,rad and $10^{-12}$ limits kept) & T, L\\
+TS-04 & Equilibrium limit is singular & A & \S\ref{sec:g1} T3 row & T, L\\
+TS-05, NEW-THERMO-2 & $C_D\le1$; bind start-line flux & AM & \S\ref{sec:kl} Eq.~14, two-sided K0 test; R2-D3; D3 & T, C, U, L\\
+SA-01 & Discrete AD vs.\ shock derivative & AM & \S\ref{sec:g4} N1, N2 scope & T, L\\
+SA-02 & Grid fold is not an onset bound & AM & \S\ref{sec:g2} S0a refusal and candidate locus & T, L\\
+SA-03 & S0 branch admissibility and closure & AM & \S\ref{sec:g2} S0, S1 rows (Moretti) & T, L\\
+SA-04 & N2 convergence and conditioning & AM & \S\ref{sec:g4} N1, N2 rows; D13; MOC-33 & T, U, L\\
+SA-05 & Marching through folds unjustified & AM & \S\ref{sec:g2} weak-shock row & T, L\\
+CFD-01 & Monitor needs a transport model & AM & \S\ref{sec:cfd} writer v1, CFD0 dry run; MOC-32 & T, C, P, U\\
+CFD-02 & Shock test drops compression sign & A & \S\ref{sec:cfd} signed $M_n$; extract module & T, C, P\\
+CFD-03 & Two-level MOC delta as uncertainty & AM & \S\ref{sec:kl}, \S\ref{sec:cfd} ledger, \S\ref{sec:experiments}; R2-D5 PASS (ladder not commensurate with CFD1a; order evidence not AGREE-eligible), R2-D7 UNAVAILABLE & T, C, L\\
+CFD-04 & Start-problem error in a GCI band & AM & \S\ref{sec:cfd} CFD1a, CFD1k; R2-D6 & T, C, P\\
+CFD-05 & GCI admits $p\le0$ and $f_1\approx0$ & AM & \S\ref{sec:verification} admissibility; uncertainty module & T, C\\
+CFD-06 & Asymptotic ratio not independent & A & \S\ref{sec:verification} order evidence; uncertainty module & T, C\\
+CFD-07 & No per-output iteration-error bound & A & \S\ref{sec:cfd} run controls; stationarity check & T, C, P\\
+CFD-08 & Faceting, wedge error outside GCI & AM & \S\ref{sec:cfd} consistent levels, fixed-polyline family, L3 wedge & T, C, P\\
+CFD-09 & CFD1 promises TOP shock and $c_p(T)$ & A & \S\ref{sec:cfd} CFD1a/b/c/k, CFDX; janaf\_fullconv UNAVAILABLE & T, C, P\\
+CFD-10 & C-D-E Mach is not exit-plane Mach & AM & \S\ref{sec:cfd} exit functional on $x=x_E$; R2-D2 & T, C\\
+CFD-11 & Wall-force sign and inlet term & A & \S\ref{sec:cfd} control volume; signed balance (extract module) & T, C, P\\
+CFD-12 & No extractor or shock estimator & A & \S\ref{sec:cfd} CFDX; extract module & T, C, P\\
+AV-01 & TDK delivered-$I_{sp}$ factor & AM & \S\ref{sec:g3} CR-178628 equation, TP-2725 convention; R2-D1 & T, C, L\\
+AV-02, NEW-ARCH-4 & E11b does not show BL coupling & A & \S\ref{sec:g3} V0a/V0b/V0c; D9 & T, U, L\\
+AV-03 & Thrust fix lacks mass closure & A & \S\ref{sec:geometry-arch} thrust closure, C0, M0; R2-D4; D8 & T, C, U, L\\
+AV-04 & M0a needs domain and ambient term & A & \S\ref{sec:geometry-arch} M0a row; R2-D4 & T, C, L\\
+AV-05 & Roadmap weakened integration & AM & \S\ref{sec:verification} A0 (capability envelopes and prerequisites); \S\ref{sec:geometry-arch} C0, M0, D0; \S\ref{sec:roadmap} (table lists the smooth constant-gas set) & T, L\\
+AV-06 & Cited sources outside the corpus & AM & \S\ref{sec:acquisitions} build-only class; D2 & T, U\\
+\midrule\multicolumn{5}{@{}l}{\textit{Scout issues}}\\*
+NEW-THERMO-1 & Kliegel--Levine A6 prints 1181 & A & \S\ref{sec:kl} misprint noted; 1881 kept & T\\
+NEW-THERMO-3 & TS-02 code locator & A & audit-locator nit; no plan change & --\\
+NEW-SHOCK-1 & N2 flags blind to unrecorded jumps & A & \S\ref{sec:g4} pattern-blind screen & T, L\\
+NEW-SHOCK-2 & S0a oracle only planar & AM & \S\ref{sec:g2} S0a row & T, L\\
+NEW-SHOCK-3 & Roadmap omits CFD consumers & A & \S\ref{sec:roadmap} benchmark-only consumers & T\\
+NEW-SHOCK-4 & Giles--Ulbrich 1, Herty unverified & A & \S\ref{sec:g4}, \S\ref{sec:acquisitions} not held; D2 & T, U\\
+NEW-SHOCK-5 & Stale pre-relocation paths & A & all sections, via the relocation map & T\\
+NEW-CFD-1 & checkMesh returns 0 on failure & A & \S\ref{sec:cfd} run controls; runners and checker parse the log & T, C, P\\
+NEW-CFD-2 & Flow-through time understated & A & \S\ref{sec:cfd} $T_{ft}=\int\dd x/u$ in every manifest & T, C\\
+NEW-CFD-3 & MOC field misses axis and exit & AM & \S\ref{sec:cfd}; R2-D2, R2-D6 & T, C\\
+NEW-CFD-4 & Celik pages and authors wrong & A & \S\ref{sec:verification}; references; writer citation strings & T, C\\
+NEW-CFD-5 & patchFlowRate sign & A & \S\ref{sec:cfd} imbalance; manifests, extract module & T, C, P\\
+NEW-CFD-6 & Exit sample offset & A & \S\ref{sec:cfd} exit functional on outlet faces; sample-line offset & T, C, P\\
+NEW-CFD-7 & Wall-force extents differ & A & \S\ref{sec:cfd} whole wall, face-range split & T, C, P\\
+NEW-ARCH-1 & Relocated scripts fail to import & A & \S\ref{sec:experiments} R0; MOC-34 & T, C\\
+NEW-ARCH-2 & Ledger names only $\eta_{C_F}$ & A & \S\ref{sec:g3} V0c ledger ($\eta_{\mathrm{DER}}$ estimated by $\eta_{c^*}$) & T, L\\
+NEW-ARCH-3 & $P_{\mathrm{BLM}}$ and $F'$ undefined & A & \S\ref{sec:g3} $F'$ defined; $P_{\mathrm{BLM}}$ versus $P_{\mathrm{amb}}$ open & T, L\\
+\midrule\multicolumn{5}{@{}l}{\textit{Critic items (1--6 major)}}\\*
+c1 & Stationarity thresholds dropped & A & \S\ref{sec:cfd} run controls, CFD1 rows; stationarity check & T, C, P\\
+c2 & Constant-$c_p$ limit tests dropped & A & \S\ref{sec:g1} T0, T1a & T, L\\
+c3 & CFD1a band not commensurate & AM & \S\ref{sec:cfd} matched comparison; R2-D6 Nozzle-B PASS (TOP FAIL), R2-D7 UNAVAILABLE, so option B (UNDETERMINED) & T, C, L\\
+c4 & One triplet could yield AGREE & A & \S\ref{sec:verification}, \S\ref{sec:cfd}, D12; classifier & T, C\\
+c5 & T1b budget not pre-registered & A & \S\ref{sec:g1} T1b & T, L\\
+c6 & B3 could overwrite rev.~1 outputs & A & implementation spec; 241 revision-1 files unchanged & C\\
+c7 & Overstated runtime, $\eta_{\mathrm{DER}}$ wording & A & all sections (PENDING; $\eta_{\mathrm{DER}}$ estimated by $\eta_{c^*}$) & T\\
+c8 & Nonconvergence for non-constant $r$ & A & \S\ref{sec:verification}; B2 tests & T, C\\
+c9 & Missing surface and sonic tests & A & CFDX tests (B2) & C\\
+c10 & R2-D5 guard did not hold 30 minutes & A & R2-D5, R2-D7 child-process guard & C\\
+c11 & Acceptance items lost & A & \S\ref{sec:g1}, \S\ref{sec:kl}, \S\ref{sec:g4}, \S\ref{sec:verification} (K0, N0, X0, T3, T1b) & T\\
+c12 & Assessment-record corrections & AM & assessment record (CFD-05, H4, CFD1a direction) & T\\
+c13 & Scales, floors and N2 floors unset & A & Table~\ref{tab:gci-policy}; frozen policy; N2 row & T, C, L\\
+c14 & Consumers, T1a scope, wedge level & A & \S\ref{sec:roadmap} note; \S\ref{sec:g1} T1a; wedge at L3 & T, C\\
+c15 & Acquisition and bibliography gaps & A & \S\ref{sec:acquisitions}; references & T\\
+c16 & B1 test (iii) bound; parsing & A & B1 test (iii); the checker imports the B2 reader & C\\
+\end{longtable}
+}

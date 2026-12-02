@@ -1,23 +1,21 @@
 \section[G1: Variable-gas MOC]{G1: Thermodynamically consistent variable-gas MOC}
 \label{sec:g1}
 \subsection{Governing equations}
-The turning relation of a Mach wave depends only on geometry:
+The turning relation of a Mach wave depends only on geometry,
 \begin{equation}
 \dd\theta=\sqrt{M^2-1}\,\frac{\dd V}{V},\qquad \frac{\dd V}{V}=\frac{\dd M}{M}+\frac{\dd a}{a}
 \label{eq:turning}
 \end{equation}
-\cite[PDF p.~186, printed p.~170, Eqs.~4.35, 4.38]{anderson}. The closed form
-$\nu(M,\gamma)$ requires a calorically perfect $a(M)$ (Eqs.~4.39--4.40).
-
-The repository's axisymmetric compatibility relations are
+\cite[PDF p.~186, printed p.~170, Eqs.~4.35, 4.38]{anderson}; the closed form
+$\nu(M,\gamma)$ requires a calorically perfect $a(M)$ (Eqs.~4.39--4.40). The
+repository's axisymmetric compatibility relations,
 \begin{equation}
-C^-:\ \dd(\theta+\nu)=S\,\dd s,\qquad C^+:\ \dd(\theta-\nu)=-S\,\dd s,\qquad S=\frac{\sin\theta\sin\mu}{r}.
+C^-:\ \dd(\theta+\nu)=S\,\dd s,\qquad C^+:\ \dd(\theta-\nu)=-S\,\dd s,\qquad S=\frac{\sin\theta\sin\mu}{r},
 \label{eq:compat}
 \end{equation}
-These are Anderson's Eqs.~11.52--11.53, rewritten from their $\dd r/r$ form using
-$\dd r=\dd s\sin(\theta\mp\mu)$ \cite[PDF p.~422, printed p.~406]{anderson}.
-
-For an imperfect gas the Prandtl--Meyer angle is an integral along the isentrope:
+are Anderson's Eqs.~11.52--11.53 with $\dd r=\dd s\sin(\theta\mp\mu)$
+\cite[PDF p.~422, printed p.~406]{anderson}. For an imperfect gas the Prandtl--Meyer
+angle is an integral along the isentrope,
 \begin{equation}
 \nu=-\int\frac{\dd p}{\rho V^2\tan\mu},\qquad
 \text{and for a thermally perfect gas}\quad \nu=-\int\frac{\sin 2\mu}{2\gamma p}\,\dd p
@@ -25,23 +23,25 @@ For an imperfect gas the Prandtl--Meyer angle is an integral along the isentrope
 \end{equation}
 \cite[PDF p.~19, printed p.~630, Eqs.~199--200]{ames1953}, valid to about 5000\,R
 without dissociation (PDF p.~15). Guentert and Neumann keep the characteristic
-relations unchanged and supply $a(T)$ and $V=K(H_c-\phi(\ln p))^{1/2}$ from frozen or
-equilibrium tables \cite[PDF pp.~4--7, printed pp.~2--5, Eqs.~1--4, 13--18]{guentert1959}.
+relations and take $a(T)$ and $V=K(H_c-\phi(\ln p))^{1/2}$ from frozen or equilibrium
+tables \cite[PDF pp.~4--7, printed pp.~2--5, Eqs.~1--4, 13--18]{guentert1959}.
 
-\textbf{Closures.} Enthalpy is $h=\int c_p\,\dd T$
-\cite[PDF p.~40, printed p.~24, Eq.~1.18]{anderson}. The entropy
-$s=\int c_p/T\,\dd T-R\ln(p/p_{\mathrm{ref}})$ is the standard thermally perfect result,
-derived from the first law with $c_p-c_v=R$ (Eq.~1.20). Frozen and equilibrium heat
-capacities are given in \cite[PDF p.~678, Eqs.~17.20--17.25]{anderson}. The sound speeds
-are $a_e^2=\gamma RT[1+(1/p)(\partial e/\partial v)_T]/[1-\rho(\partial h/\partial p)_T]$
-and $a_f^2=\gamma RT$ \cite[PDF p.~682, printed p.~666, Eqs.~17.35--17.36]{anderson}. The
-equilibrium form $a^2=\gamma_sp/\rho$ is in \cite[PDF p.~5, printed p.~4,
-Eqs.~8--10]{moeckel1957}, and Broer's abstract places finite-rate characteristics at the
-frozen speed \cite{broer1958}. An effective constant $\gamma$ is exact only for the
-relation it was fitted to \cite[PDF pp.~684--685]{anderson}.
+\textbf{Closures.} $h=\int c_p\,\dd T$ \cite[PDF p.~40, printed p.~24, Eq.~1.18]{anderson};
+$s=\int c_p/T\,\dd T-R\ln(p/p_{\mathrm{ref}})$ follows from the first law with
+$c_p-c_v=R$ (Eq.~1.20). Frozen and equilibrium heat capacities are in
+\cite[PDF p.~678, Eqs.~17.20--17.25]{anderson};
+$a_e^2=\gamma RT[1+(1/p)(\partial e/\partial v)_T]/[1-\rho(\partial h/\partial p)_T]$
+and $a_f^2=\gamma RT$ \cite[PDF p.~682, printed p.~666, Eqs.~17.35--17.36]{anderson};
+in equilibrium $a^2=\gamma_sp/\rho$ \cite[PDF p.~5, printed p.~4, Eqs.~8--10]{moeckel1957}.
+At any finite reaction rate the characteristic speed is the frozen one; only the
+exact-equilibrium equations have the equilibrium speed, and a finite-rate motion only
+tends to an equilibrium solution
+\cite[PDF pp.~1, 5--6, printed pp.~276, 280--281, Eqs.~13, 15]{broer1958}. An effective
+constant $\gamma$ is exact only for the relation it was fitted to
+\cite[PDF pp.~684--685]{anderson}.
 
-\textbf{Finite rate.} The flow is non-isentropic, and the sonic point lies downstream
-of the throat \cite[PDF p.~704, printed p.~688]{anderson}. Species obey
+\textbf{Finite rate.} The flow is non-isentropic and the sonic point lies downstream of
+the throat \cite[PDF p.~704, printed p.~688]{anderson}; species obey
 $DY_i/Dt=\dot\omega_i/\rho$ \cite[PDF p.~687, Eq.~17.42]{anderson}. TDK adds a
 streamline family,
 \begin{equation}
@@ -50,80 +50,85 @@ streamline family,
 A=\frac{r^*}{PV}\Big(\sum_i\omega_iR_iT-\frac{\gamma-1}{\gamma}\sum_i\omega_ih_i\Big)
 \label{eq:tdkA}
 \end{equation}
-\cite[PDF pp.~54--55, printed pp.~2-32--2-33]{nickerson1985}. The streamline relations
-and $A$ are unnumbered; the Mach-line relations are Eqs.~2.5-1--2.5-4 and $F$, $G$, $H$
-are Eqs.~2.5-5--2.5-7.
+\cite[PDF pp.~54--55, printed pp.~2-32--2-33]{nickerson1985} (unnumbered; Mach-line
+relations Eqs.~2.5-1--2.5-7). TDK normalises $(r,x)$ by the throat radius
+\cite[PDF p.~37, printed p.~2-15]{nickerson1985}, so $x$, $r$ here mean $x/r^*$,
+$r/r^*$; a dimensional implementation removes $r^*$ from $A$ and $\dd c_i$ without
+mixing conventions (T3 checks scale invariance).
 
 \textbf{Transonic start.} No thermally perfect KL series was found. TDK starts from a
-Sauer solution in annular zones with $\gamma_n=\ln(P/P_1)/\ln(\rho/\rho_1)$
-\cite[PDF pp.~41--46]{nickerson1985}. Levine and Coats bound the real-gas change of
-$\gamma$ by an assumed $B\le0.05$ and find it negligible for $R_c/R_t\ge1.5$
-\cite[PDF pp.~49--50, printed pp.~41--42]{levine1970}. Their calculation excludes
-$c_p(T)$ variation, so it does not bound the thermally perfect effect. T1 therefore
-starts from KL at $\gamma^*$ and checks the residual with the zoned Sauer start.
+first-order small-perturbation (Sauer) solution in annular zones,
+$\gamma_n=\ln(P/P_1)/\ln(\rho/\rho_1)$
+\cite[PDF pp.~41--43, printed pp.~2-19--2-21]{nickerson1985}, so zoned Sauer is a
+sanity check only (Eq.~14 at orders 1, 2 and 3 gives $C_D=0.99628$, 0.99522 and 0.99443
+at $\gamma=1.23$, $R=1.5$; our evaluation of \cite[PDF p.~3, printed p.~1377]{kliegel1969}).
+Levine and Coats bound the real-gas change of $\gamma$ ($B\le0.05$, negligible for
+$R_c/R_t\ge1.5$) but exclude $c_p(T)$ \cite[PDF pp.~49--50, printed pp.~41--42]{levine1970};
+TDK displaces the initial line only for a symmetric throat
+\cite[PDF p.~361, printed p.~6-61]{nickerson1985}. T1a starts from KL at $\gamma^*$,
+typed PROVISIONAL until T1b passes (gated by D1 and D12); T2 start data inherit T1b's
+admission status. T1b budgets (project policy, policy version
+rev2.1 of Section~\ref{sec:verification}, fixed 2026-11-21 before any CFD data; may be
+tightened, never enlarged): $C_D$ $10^{-3}$; $C_{F,\mathrm{vac}}$, $C_F/C_D$ $10^{-3}$
+relative; start-line Mach $5\times10^{-3}$, angle $0.05^\circ$, $p/p_0$ $10^{-3}$;
+sonic-line axial position $0.01R_t$ (no source). A quantity $q$ passes iff its CFD1c GCI
+is AVAILABLE with the order evidence of Section~\ref{sec:verification} and
+$|q_{\mathrm{KL}(\gamma^*)}-q_{\mathrm{CFD1c}}|+U_{\mathrm{CFD}}$ is within budget. No
+production CFD1c case exists (\code{janaf_fullconv} is UNAVAILABLE: no offline frozen
+$c_p(T)$ table; the manufactured NASA-7 dry-run case is ineligible), so T1b is
+UNDETERMINED and the variable-gas part of audit hypothesis H4 (CFD1c) remains open.
 
-\subsection{The Young source-term discrepancy}
-Young's Eq.~4.15 uses the absolute enthalpy $h_i+h_i^\circ$
-\cite[PDF p.~88, printed p.~77]{young}. His Eqs.~4.22--4.23 then print, with $R$ the
-\emph{mixture} gas constant (PDF p.~89, printed p.~78),
-\begin{equation}
-\psi=\sum_i\big[\gamma RT-(\gamma-1)(h_i-h_i^\circ)\big]\sigma_i .
-\end{equation}
-Eq.~4.49 adds $\psi\,\dd x/(\rho V^2a_f\cos(\theta\pm\mu))$ to the compatibility
-relation (PDF p.~93, printed p.~82). The discretised Eqs.~4.51--4.52 print
-$\psi/(\rho v^2\cos(\theta\pm\mu))$ without $a_f$, i.e.\ in units of 1/s instead of
-1/m (PDF p.~94, printed p.~83).
-
-Because $\sum_i\sigma_i=0$, a mixture $R$ makes the $\gamma RT$ term vanish
-identically. TDK's printed $A$ (Eq.~\ref{eq:tdkA}) instead has species-indexed $R_i$
-and absolute $h_i$, and gives
+\textbf{The Young source-term discrepancy.} Young's Eq.~4.15 uses the absolute enthalpy $h_i+h_i^\circ$
+\cite[PDF p.~88, printed p.~77]{young}; his Eqs.~4.22--4.23 then print, with $R$ the
+\emph{mixture} gas constant, $\psi=\sum_i[\gamma RT-(\gamma-1)(h_i-h_i^\circ)]\sigma_i$
+(PDF p.~89, printed p.~78), whose $\gamma RT$ term vanishes identically because
+$\sum_i\sigma_i=0$. Eq.~4.49 adds $\psi\,\dd x/(\rho V^2a_f\cos(\theta\pm\mu))$ to the
+compatibility relation (PDF p.~93, printed p.~82), but the discretised Eqs.~4.51--4.52
+omit $a_f$ (units 1/s instead of 1/m; PDF p.~94, printed p.~83). TDK's $A$
+(Eq.~\ref{eq:tdkA}) has species-indexed $R_i$ and absolute $h_i$:
 $\gamma PVA/r^*=\sum_i[\gamma R_iT-(\gamma-1)h_i]\omega_i$ (our algebra)
 \cite[PDF p.~55, printed p.~2-33]{nickerson1985}\cite[PDF p.~47, printed p.~2-30]{nickerson1973}.
-
 \textbf{Status:} resolved for the source term with medium confidence, against two TDK
-editions only. Zucrow--Hoffman Vol.~2 and Ferri, which TDK cites, were not read (D2).
-\begingroup\footnotesize
-\par\addvspace{\LTpre}{\centering\begin{tabular}{@{}P{0.30\linewidth}P{0.50\linewidth}P{0.13\linewidth}@{}}
-\toprule\textbf{Approach} & \textbf{Assessment} & \textbf{Verdict}\\\midrule
-Adopt the TDK form & Two editions agree; dimensionally consistent & \textbf{chosen}\\
-Use Young as printed & Mixture-$R$ term vanishes; Eqs.~4.51--4.52 have wrong units & reject\\
-Await Zucrow--Hoffman, Ferri & Primary chain; paywalled & gate for T3 (D2)\\
-Independent derivation and 0-D reactor check & Confirms the TDK form and its limits & T3 test\\
-\bottomrule
-\end{tabular}\par}\addvspace{\LTpost}
-\endgroup
+editions only: the TDK form is adopted and Young as printed rejected. Zucrow--Hoffman
+Vol.~2 and Ferri, which TDK cites, are not held and gate T3 (D2); T3 adds an
+independent derivation and a 0-D reactor check.
 
-\subsection{Approaches and choice}
-\begingroup\footnotesize
-\par\addvspace{\LTpre}{\centering\begin{tabular}{@{}P{0.28\linewidth}P{0.53\linewidth}P{0.12\linewidth}@{}}
-\toprule\textbf{Approach} & \textbf{Assessment} & \textbf{Verdict}\\\midrule
-Local $\gamma(T)$ in $\nu(M,\gamma)$ & Inconsistent with Eq.~\eqref{eq:turning}; E03: 7.32--8.92\,deg errors & reject\\
-Effective constant $\gamma$ & The current branch; exact only for its fitted relation; E03: chamber, throat or exit $\gamma$ err by 3.95--13.10\,deg & limit case\\
-Isentrope tables in unchanged unit processes & Exact for homentropic irrotational frozen flow; reduces to the current branch; JAX-friendly with a $C^1$ table & \textbf{T1}\\
-Equilibrium isentrope with $a_e$ & Same framework; needs a backend (\code{cea_equilibrium} is not implemented) & T2\\
-Three-family finite-rate net & Stiff and rotational; source term per TDK & T3, gated\\
-Q1D with frozen variable $c_p$ & Exists, one-dimensional & T0 reference\\
-In-repo or external CFD & General, needs its own verification & benchmark\\
-\bottomrule
-\end{tabular}\par}\addvspace{\LTpost}
-\endgroup
-In homentropic flow every streamline shares one isentrope, so $\nu_{tp}(V)$,
-$\mu(V)$, $p(V)$ and $\rho(V)$ are one-dimensional tables and
-Eq.~\eqref{eq:compat} keeps its form. E03 reproduced the closed form to
-$1.7\times10^{-12}$\,deg in the constant-$c_p$ limit.
+\subsection{Approaches, choice and milestones}
+A local $\gamma(T)$ in $\nu(M,\gamma)$ is inconsistent with Eq.~\eqref{eq:turning}
+(E03): rejected. An effective constant $\gamma$, the current branch, is a limit case
+(E03). \textbf{T1a}, the choice, keeps the unit
+processes and replaces the gas model by isentrope tables: in homentropic flow every
+streamline shares one isentrope, so $\nu_{tp}(V)$, $\mu(V)$, $p(V)$ and $\rho(V)$ are
+one-dimensional tables and Eq.~\eqref{eq:compat} keeps its form; this is exact for
+homentropic irrotational frozen flow, reduces to the current branch and suits JAX. An
+equilibrium isentrope with $a_e$ uses the same framework but needs a backend
+(\code{cea_equilibrium} is not implemented): T2. A three-family finite-rate net is stiff
+and rotational, with the source term per TDK: T3, gated. Q1D with frozen variable $c_p$
+exists: the T0 reference. In-repo or external CFD is general but needs
+its own verification: a benchmark.
 
-The current \code{FrozenIdealGasTable} has a $C^0$ $c_p(T)$ and exposes no
-derivatives. T0 therefore needs a shape-preserving $C^1$ table that keeps
-$h_T=c_p$ and $c_p-c_v=R$.
+The current \code{FrozenIdealGasTable} is piecewise linear in $c_p$, so $h$ and $s$ are
+$C^1$ and thermodynamically consistent; T0 keeps it as the legacy adapter. A smoother
+representation, preferably analytic NASA-7 polynomials shared with CFD1c, is a
+different constitutive model (on a three-node table PCHIP moves $h$ from 470000 to
+473333\,J/kg, 0.71\,\%; project counterexample). Revision 1 printed bitwise reduction
+for T1, and $10^{-10}$\,rad and the $10^{-9}$ Q1D parity for T0; its plan record gave
+T1 as $10^{-12}$. Per TS-03, bitwise reduction is kept through an explicit analytic
+constant-$c_p$ dispatch, the general property path keeps $10^{-10}$\,rad (T0) and the
+plan-record $10^{-12}$ relative (T1a), and the $10^{-9}$ parity binds the legacy
+adapter.
 
-\subsection{Milestones and acceptance}
-\begingroup\footnotesize
-\par\addvspace{\LTpre}{\centering\begin{tabular}{@{}P{0.09\linewidth}P{0.36\linewidth}P{0.30\linewidth}P{0.17\linewidth}@{}}
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}
+\begin{longtable}{@{}P{0.40in}P{3.56in}P{2.16in}P{0.60in}@{}}
 \toprule\textbf{ID} & \textbf{Numerical verification} & \textbf{Benchmark agreement} & \textbf{Physical validation}\\\midrule
-T0 & Constant-$c_p$ limit $\le10^{-10}$\,rad; identities; property-grid refinement; frozen Q1D stations to $10^{-9}$ & RocketCEA frozen exit states & none\\
-T1 & Bitwise reduction to constant $\gamma$; variable-$c_p$ source-flow oracle order $\ge1.5$; mass conservation & CFD1 with JANAF $c_p(T)$; RocketCEA frozen Q1D & none\\
+\endfirsthead
+\toprule\textbf{ID} & \textbf{Numerical verification} & \textbf{Benchmark agreement} & \textbf{Physical validation}\\\midrule
+\endhead
+T0 & Analytic constant-$c_p$ dispatch bitwise equal to the constant-$\gamma$ branch; general path with a constant-$c_p$ table reproduces closed-form Prandtl--Meyer to $\le10^{-10}$\,rad; legacy adapter reproduces frozen Q1D stations to $10^{-9}$ (same representation on both sides); a smooth backend reports its $h$, $s$, $a$ differences from the legacy table; quadrature and property-grid convergence reported; $h_T=c_p$, $c_p-c_v=R$ & RocketCEA frozen exit states & none\\
+T1a & Analytic dispatch bitwise; general variable-$c_p$ path with a constant-$c_p$ table reproduces the constant-$\gamma$ forward net to $\le10^{-12}$ relative (quadrature and property-grid convergence reported); variable-$c_p$ source-flow oracle (exact start data) order $\ge1.5$ on all nodes; mass conservation & RocketCEA frozen Q1D; no matched variable-$c_p$ CFD in this round (it needs a T1a inflow plane and a matched JANAF family, neither of which exists) & none\\
+T1b & Start-line $C_D$ against the T0 frozen critical flux and against Eq.~14 at $\gamma^*$ (last-term allowance); refinement in start points $n$, in series order (Eq.~14 orders 1--3) and in the T0 property grid; zoned-Sauer residual as a sanity check only (first order); start-location sensitivity on symmetric-throat variants only & CFD1c full-convergent JANAF case (same NASA-7 set): $C_D$, $C_{F,\mathrm{vac}}$, $C_F/C_D$, start-line Mach, angle and $p/p_0$, sonic-line position, each within its budget above; CFD1k constant-$\gamma$ analog as a diagnostic. An UNAVAILABLE GCI, failed stationarity, missing CFD1c family or failed CFD0 dry run gives UNDETERMINED; PROVISIONAL is lifted only if every budget passes, within the calibrated domain & none\\
 T2 & Element, mass and energy closure; $a_e$ against $(\partial p/\partial\rho)_s$; frozen limit & RocketCEA equilibrium Q1D & none\\
-T3 & $\omega=0$ reproduces T1; equilibrium trend; species and energy conservation; Young/TDK source term dimensionally and symbolically checked & none open & none\\
+T3 & $\omega=0$ reproduces T1a; frozen characteristic speed at every finite rate; relaxation conservation with species, element and energy conservation; stiff-integrator convergence with chemistry error diagnostics (local error estimates, step rejections); macroscopic convergence toward equilibrium with limiting variables, boundary data, order of limits and acoustic modes declared before testing; Young/TDK source term checked dimensionally and symbolically; scale invariance & none open & none\\
 \bottomrule
-\end{tabular}\par}\addvspace{\LTpost}
+\end{longtable}
 \endgroup

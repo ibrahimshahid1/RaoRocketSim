@@ -6,6 +6,42 @@ record of what has landed (newest on top); the plan text after them is the agree
 specification as handed over on 2026-11-21, with prose sections condensed (tables and decisions
 verbatim) and its "current checkpoint" section replaced by the STATUS blocks.
 
+> **STATUS 2026-11-21 (night) — on `main` and pushed; knowledge-graph locator migration
+> landed and verified.** Supersedes open item (1) of the two blocks below.
+>
+> *Commit.* The refactor, the rename and the KG migration are commit `2bea284` ("Huge Refactor
+> and Repo Cleaning"), on top of the two MOC-audit commits `4c19a4f` and `085beb5`. `main` was
+> fast-forwarded to it and pushed (`origin/main` = `2bea284`). Deliberately not committed and
+> gitignored: the research corpus `src/lrekit/data/{raw,derived}` (third-party PDFs, about
+> 90 MB) and `/archive/`.
+>
+> *KG policy (owner-approved).*
+> - Object IDs stay stable, e.g. `SW_RAOSIM_MDO_PUMP_PY_PUMP_EFFICIENCY`.
+> - `file`, `qualname` and `path` are translated once through
+>   [`relocations_2026-11-21.json`](relocations_2026-11-21.json) by
+>   `knowledge/kg/repository_layout.py` (`reconcile_locators`). The prior spelling is kept per
+>   record in `repository_locator_history`. Counts: 1,404 software records and 1,075 test records.
+> - Only the `software_links` and `tests` stores are touched. Review journals had lines appended
+>   only; none were changed or deleted.
+>
+> *Verified.*
+> - Every freshness state is identical before (`d636d85`) and after: 1,792 software records,
+>   438 implementation locators `VERIFIED`, 438 scientific comparisons `NOT_RECHECKED` (as
+>   before), 949 values `NOT_RECHECKED`.
+> - `knowledge/tests`: 470 passed, 1 skipped. The 24 move-induced failures are gone.
+> - A `kg rebuild` changes only timestamps and the store hashes that cover them.
+> - `kg basis` resolves both `raosim/mdo/pump.py:pump_efficiency` and
+>   `src/lrekit/optimization/pump.py:pump_efficiency` to the same record.
+>
+> *Finding (pre-existing, not fixed).* `kg.harvest_artifacts._inside` compares paths
+> case-sensitively. On macOS's case-insensitive disk, a rebuild launched through a differently
+> cased repository path (e.g. `~/documents/github/raorocketsim`) flips 24 CAD-artifact records
+> from old `builds/` reports to `OUTSIDE_REPOSITORY`. Run `kg.sh rebuild` from the
+> `/Users/…/Documents/Github/RaoRocketSim` spelling until this is fixed.
+>
+> *Open.* Items (2)–(3) of the block below, and the items (4)–(7) it carries forward, are
+> unchanged. The test-suite baseline is still the 22 pre-existing failures.
+
 > **STATUS 2026-11-21 (later) — canonical package renamed `raosim` → `lrekit`.**
 >
 > *Decision (owner).* The package is named for the whole engine toolkit, not for Rao bells:

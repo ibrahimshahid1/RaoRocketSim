@@ -1,8 +1,8 @@
 \section{CFD decision}
 \label{sec:cfd}
-No CFD solver or container is installed. The repository's OpenFOAM writer produces
-an incompressible pintle case and never runs a process.
-\begingroup\footnotesize
+No CFD solver or container is installed, and no CFD has been run. The repository's
+OpenFOAM writer produces an incompressible pintle case and never runs a process.
+\begingroup\scriptsize
 \par\addvspace{\LTpre}{\centering\begin{tabular}{@{}P{0.20\linewidth}P{0.60\linewidth}P{0.13\linewidth}@{}}
 \toprule\textbf{Option} & \textbf{Assessment} & \textbf{Verdict}\\\midrule
 (a) OpenFOAM v13 shockFluid writer & Independent central schemes \cite{greenshields2010,openfoam13}; axisymmetric wedge; covers the convergent and transonic region; follows the repository's writer and handoff pattern; the user runs it & \textbf{recommended}\\
@@ -13,38 +13,155 @@ an incompressible pintle case and never runs a process.
 \end{tabular}\par}\addvspace{\LTpost}
 \endgroup
 
-\textbf{Prototype (E13, pending D1).} shockFluid with the Kurganov flux and vanLeer
-reconstruction. The case is inviscid because shockFluid omits viscous terms when the
-transport model gives $\mu=0$ (Sutherland with $A_s=0$) \cite{openfoam13src}. The
-geometry is the accepted Nozzle-B wall plus a $45^\circ$ convergent (a repository
-convention). The mesh is a $5^\circ$ wedge, as in an open nozzle study
-\cite{vandenberghe2024}, plus a coarse $0.2^\circ$ case at the tutorial value; three
-meshes (31{,}456, 125{,}824 and 503{,}296 cells) refine uniformly by a factor of 2.
-Boundary conditions are total pressure and temperature at the inlet, waveTransmissive at
-the outlet and slip at the wall. Twelve manifest entries stay UNVERIFIED until the user returns a checkMesh log and a dry
-run.
+\textbf{Prototype and writer v1 (pending D1, D12).} shockFluid with the Kurganov flux and
+vanLeer reconstruction; the accepted Nozzle-B wall plus a $45^\circ$ convergent (a
+repository convention); a $5^\circ$ wedge, as in an open nozzle study
+\cite{vandenberghe2024}, and a $0.2^\circ$ tutorial-value case, now at L3; fixed-polyline
+meshes (E13, Table~\ref{tab:experiments}). At the pinned OpenFOAM-13 commit 65eda17 the
+forces objects (forces, forcesCompressible) request the viscous stress from a registered
+momentumTransport model (\texttt{forcesBase.C}:838, 250--254) when
+\texttt{directForceDensity} is off, the default (\texttt{forcesBase.C}:644). shockFluid
+builds none when $\max\mu=0$ (\texttt{shockFluid.C}:148--166; Sutherland $A_s=0$ gives
+$\mu=0$, \texttt{sutherlandTransportI.H}:114) \cite{openfoam13src}. Function objects
+execute at start (\texttt{functionObjectList.C}:374--386, objects with executeAtStart), so
+E13 v0 would stop with a fatal error before the first step: a source-level prediction,
+not an observed run. Writer v1
+(\code{tests/experiments/nozzle/moc_ext_e13_write_shockfluid_case.py},
+\code{moc_ext_cfd_case_families.py}) removes every forces-family object from inviscid
+cases, uses constant transport with $\mu=0$, and integrates the axial wall pressure force
+$W_x=\sum_fp_fS_{f,x}$ offline ($S_f$ outward from the fluid as in forcesBase, pRef 0;
+\texttt{forcesBase.C}:687). The geometry is the writer's exact
+wall-face table, checked by $\sum_{\mathrm{wall}}S_{f,x}=(r_{\mathrm{in}}^2-r_{\mathrm{out}}^2)\sin(2h)/2$,
+with $h$ the wedge half-angle (Fig.~\ref{fig:cfd_control_volume} inset)
+($9.6\times10^{-16}$ relative in every family). A positive $\mu$ is excluded: it switches
+shockFluid to its viscous branch and changes the reference problem. The source-level cause
+is removed (static check); runtime compatibility is PENDING the user's CFD0 dry run (D1,
+D12).
 
-\textbf{What CFD serves.} MOC-15, with an independent Nozzle-B field. S1, with the TOP
-internal-shock location via $|M_n|=|\mathbf{M}\cdot\nabla p/|\nabla p||=1$
-\cite[PDF pp.~17--19]{haimes1998}; the detected region is thicker than the shock and
-understates its pressure ratio. T1, with a JANAF variable-$c_p$ field. Later, V1, with a
-RANS separation case. Agreement is pre-registered as
-$|\mathrm{MOC}-\mathrm{CFD}|\le\sqrt{U_{\mathrm{CFD}}^2+U_{\mathrm{MOC}}^2}$, where
-$U_{\mathrm{CFD}}$ is the fine-grid GCI on functionals and smooth samples
-\cite{celik2008,nparcspatial2021} and $U_{\mathrm{MOC}}$ is the t19 delta of the same
-quantity. NPARC's CDV case is a quasi-one-dimensional verification page only
-\cite{nparc2021,slater2001}.
+\textbf{CFD0 dry run.} \code{moc_ext_cfd0_dry_run.py} writes six L1 cases
+(nozzleB\_fullconv, nozzleB\_matched, top\_fullconv, kl\_throat at $R=1.5$ and $R=0.625$,
+and the manufactured NASA-7 case janaf\_\allowbreak fullconv\_\allowbreak manufactured, not CFD1c-eligible), each
+with a probe copy, and a checker that reads the returned logs and outputs through the
+CFDX reader. It also scores identity and environment (stricter additions), not the
+inviscid path (UNVERIFIED); probe copies ($p\,\mathbf e_x$ chain) are scored separately. The inlet-order and wall-table tolerances
+are reader-consistency bounds from B2's \code{vtk_tolerances}, set at implementation on
+2026-11-22 without prior pre-registration (project policy, not part of policy rev2.1);
+this revision freezes them before any CFD0 logs return: centre offset
+$\le2\,\mathrm{res}\,L$ and $|\Delta S_f|/\max|S_f|\le4\,\mathrm{res}\,L\,P_{\max}/\max|S_f|$,
+with res the data resolution (6-digit ASCII VTK, float32, or 15-digit polyMesh), $L$ the
+largest coordinate and $P_{\max}$ the largest face perimeter. Synthetic trees test the
+checker (FOAM FATAL, failed checkMesh, missing output and reordered inlet are failed);
+twelve checklist entries stay UNVERIFIED. \emph{User procedure:}
+(1)~source OpenFOAM Foundation v13 (WM\_PROJECT\_VERSION 13); (2)~in
+\code{builds/moc_extensions_plan_2026-11-21/rev2/opus_b_B1/cfd0_dry_run/} run
+\texttt{sh run\_cfd0\_dry\_run.sh}; (3)~return \texttt{cfd0\_return.tar.gz}. The checker
+\code{.venv-jax/bin/python} \code{tests/experiments/nozzle/moc_ext_cfd0_dry_run.py}
+\code{--check} \texttt{<extracted dir>} writes \texttt{cfd0\_result.json}.
 
-\textbf{What CFD cannot establish:} physical validation (an Euler or RANS result is
-another model, so agreement is code-to-code benchmark agreement); the KL coefficients
-themselves; RSS hysteresis or side loads; MDO derivatives; or a shock position finer than
-the captured thickness.
+\textbf{Case families (21 cases).} \emph{CFD1a}: matched Nozzle-B from a supersonic
+inflow plane (R2-D6 level L$^*$, $x_s=0.55R_t$), geometry-consistent levels L1--L4
+(8{,}320 to 530{,}688 cells), a fixed-polyline sensitivity family and the L3 wedge case;
+the only discretisation comparison (MOC-15). Plane and compared MOC value share one MOC
+data set, so CFD1a cannot detect start-line error; CFD1k and K0 assess it.
+\emph{CFD1k}: full-convergent Nozzle-B and symmetric circular-arc throats ($R=1.5$,
+$\gamma=1.23$; $R=0.625$, $\gamma=1.4$) with a $15^\circ$ divergent cone to $A/A^*=2$
+(project choice, no source); sensitivities of a $30^\circ$ convergent angle and
+contraction 4.0 at L2 ($R=1.5$), since $60^\circ$ is infeasible at $R=1.5$ with
+contraction 2.5. \emph{CFD1b}: TOP internal shock ($\epsilon=10$, 80\,\% TOP,
+$\gamma=1.2$; hashed contour input). top\_matched is UNAVAILABLE: no TOP plane file with
+status PASS (R2-D6 TOP FAIL), so CFD1b is full-convergent only. \emph{CFD1c}: frozen
+variable $c_p$ (hePsiThermo, janaf, perfectGas, sensibleInternalEnergy, constant $\mu=0$;
+one hashed NASA-7 set shared with T0); inlet total-state BCs take one constant $\gamma$,
+so the realised inlet stagnation state is computed from face data.
+\texttt{janaf\_fullconv} is UNAVAILABLE (Section~\ref{sec:g1}; input slot
+\texttt{-{}-nasa7-json}), and the manufactured CFD0 case ($c_p$ residual 0.33\,\%) is
+never a CFD1c or T1b set.
 
-\begingroup\footnotesize
-\par\addvspace{\LTpre}{\centering\begin{tabular}{@{}P{0.09\linewidth}P{0.36\linewidth}P{0.30\linewidth}P{0.17\linewidth}@{}}
-\toprule\textbf{ID} & \textbf{Numerical verification} & \textbf{Benchmark agreement} & \textbf{Physical validation}\\\midrule
-CFD0 & Static checks and determinism (prototype done) & n/a & n/a\\
-CFD1 & GCI asymptotic ratio near 1; mass imbalance and $C_F$ drift below declared thresholds & MOC against CFD under the rule above; TOP shock location against S1 & none\\
+\IfFileExists{figures/tikz_cfd_control_volume.tex}{\input{figures/tikz_cfd_control_volume.tex}}{}
+
+\textbf{Control volume and fluxes.} For steady inviscid flow
+(Fig.~\ref{fig:cfd_control_volume}), $J_{\mathrm{out}}=J_{\mathrm{in}}-W_x$, where
+$J=\int(\rho u_x^2+p)\,\dd A$ over inlet and outlet and
+$W_x=\int_{\mathrm{wall}}p\,n_x\,\dd A$ over the whole wall. A quasi-1-D estimate ($\gamma=1.23$, $A_{\mathrm{in}}/A^*=2.5$,
+$\epsilon=4.973$) gives $J_{\mathrm{in}}=2.587$, $J_{\mathrm{out}}=1.633$ and
+$W_x=+0.954$ in units of $p_0A^*$.
+patchFlowRate sums $\phi$ over outward $S_f$, so inflow is negative and the imbalance is
+$|\dot m_{\mathrm{in,raw}}+\dot m_{\mathrm{out,raw}}|/\dot m_{\mathrm{out}}$. The exit Mach
+functional is $\int M\rho u_x\,\dd A/\int\rho u_x\,\dd A$ on the outlet faces at $x=x_E$
+only; the exitPlaneLine sample set sits at $x_E-\delta$, $\delta$ = 0.1 of the last block
+length, and serves profiles only, never the exit functional. C-D-E averages are separate
+diagnostics (R2-D2).
+
+\textbf{Shock regions.} Shock regions use the signed normal Mach number
+$M_n=(\mathbf U/a)\cdot\nabla p/|\nabla p|\ge1$ \cite[PDF p.~2, printed p.~297]{lovely1999}
+with a pressure-gradient-magnitude threshold (PDF p.~6, printed p.~301; here
+$\tau=|\nabla p|R_t/p_0\in\{0.025,0.05,0.1\}$): expansions give
+$M_n<0$ and are excluded (the paper's Fig.~2 writes $|M_n|$ for the vector magnitude;
+also in a 1998 working paper \cite[PDF pp.~17--19]{haimes1998}). $M_n=1$ bounds a numerical region a few cells thick (PDF p.~3, printed p.~298). In a smooth simple
+compression wave $\nabla p$ is normal to the Mach waves, so $M_n\approx1$ (our
+derivation), and neither the sign test nor the threshold family separates a smooth
+compression from a weak shock (B2 outcomes: Table~\ref{tab:cfd-milestones}, CFDX); CFD1b
+reports region width under refinement and the comparison with the S0a locus. An absolute
+value would also flag the throat sonic region: on a transonic Q1D throat the signed $M_n$
+is $-0.995$ and no region is found. The shock location is the $|\nabla p|$-weighted region
+centroid.
+
+\textbf{Run controls.} The flow-through time $T_{ft}=\int\dd x/u$ along the Q1D state is
+2.086 $L/U_{\mathrm{exit}}$ for full-convergent Nozzle-B and, at L1, 1.098 (matched),
+1.72 (TOP), 2.17 ($R=1.5$ throat) and 2.00 ($R=0.625$); each manifest records its own
+$T_{ft}$. Every CFD1 case must pass the revision-1 stationarity thresholds, now measured
+over the last $T_{ft}$: mass imbalance below $10^{-4}$ on average and
+$C_{F,\mathrm{vac}}$ drift below $10^{-5}$. These are necessary, not sufficient;
+per-observable iteration error (sampled surface histories, a project adaptation) is
+typed as in Section~\ref{sec:verification}. checkMesh returns 0 even when checks fail, so
+the runners parse its log (messages at \texttt{checkMesh.C}:305, 309; unconditional \texttt{return 0} at
+:348). Wall representation converges with the mesh (turn limit and coarse $\dd x$ halved
+per level).
+
+\textbf{Matched comparison (CFD1a).} The inflow plane is sampled from one MOC net, level
+L$^*=(128,0.03125^\circ)$, whose R2-D6 Nozzle-B status is PASS. Error upstream of $x_s$
+cancels in $|\mathrm{MOC}-\mathrm{CFD}|$, so $U_{\mathrm{MOC}}$ must not include it.
+Option A ($U_{\mathrm{MOC}}$ and the compared value from a restart on the plane file,
+R2-D7) needs a restart construction specified and pre-registered in a later spec
+version, since R2-D7 is UNAVAILABLE (Section~\ref{sec:exp-r2}); option B applies
+(Table~\ref{tab:cfd-milestones}). A proposal for the user, not a revision-2 criterion: an option-A AGREE should also require $x_s$
+downstream of the first-RRC axis closure, or a plane level difference within the caps.
+The recorded R2-D6 status (Nozzle-B PASS, both levels; TOP FAIL) is unchanged.
+
+\textbf{Uncertainty ledger.} Agreement is pre-registered (policy rev2.1): AGREE if
+$|\mathrm{MOC}-\mathrm{CFD}|\le\sqrt{U_{\mathrm{CFD}}^2+U_{\mathrm{MOC}}^2}$, with both
+terms admissible GCIs meeting the order-evidence rule (Section~\ref{sec:verification}) and
+the band within the cap of Table~\ref{tab:gci-policy}; DISAGREE if larger with both
+available; otherwise UNDETERMINED. This rule, fixed before any CFD data, replaces the
+revision-1 rule with $U_{\mathrm{MOC}}$ the t19 difference (CFD-03), the revision-1
+pass/fail comparison of the full-convergent case (now CFD1k without a pass band; CFD-04)
+and the asymptotic-ratio gate (now a diagnostic; CFD-06); an admissible-GCI
+$U_{\mathrm{MOC}}$ can exceed the t19 difference, and the cap bounds the band.
+Starting-model, geometry and faceting, wedge-angle, inflow-data (including the plane's
+near-axis level difference, Table~\ref{tab:experiments}) and t19 terms are reported and
+never added to the band. NPARC's CDV case is a quasi-one-dimensional verification page only
+\cite{nparc2021,slater2001}. \textbf{CFD cannot establish} physical validation (an Euler
+result is benchmark agreement), the KL coefficients themselves, RSS hysteresis or side loads, MDO derivatives, or a shock
+position finer than the captured thickness.
+
+{\scriptsize\renewcommand{\LTcaptype}{table}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.0}
+\begin{longtable}{@{}P{0.42in}P{3.58in}P{2.17in}P{0.55in}@{}}
+\caption{CFD milestones. Stationarity: imbalance $<10^{-4}$ and $C_{F,\mathrm{vac}}$
+drift $<10^{-5}$ over the last $T_{ft}$ (revision-1 thresholds, necessary). No CFD has been
+run; every runtime item is PENDING the user's CFD0 dry run.}\label{tab:cfd-milestones}\\
+\toprule\textbf{ID} & \textbf{Numerical verification} & \textbf{Benchmark agreement} & \textbf{Physical}\\\midrule
+\endfirsthead
+\toprule\textbf{ID} & \textbf{Numerical verification} & \textbf{Benchmark agreement} & \textbf{Physical}\\\midrule
+\endhead
 \bottomrule
-\end{tabular}\par}\addvspace{\LTpost}
-\endgroup
+\endlastfoot
+CFD0 & \multicolumn{2}{P{\dimexpr5.75in+6pt\relax}}{Static: dictionaries parse, determinism, patch and BC consistency, wall-face closure to $10^{-12}$, no forces-family object when $\mu=0$ (v1 static PASS). Runtime, user-run with recorded pass/fail, for every family's L1 case: blockMesh, checkMesh and foamRun logs clean (no FOAM FATAL, no failed mesh checks); every declared function object has written output; inlet order and wall-face table match the mesh; inviscid path if detectable, else UNVERIFIED. A failed dry run stays failed. Runtime PENDING. \emph{Benchmark agreement: n/a.}} & n/a\\
+CFDX & \multicolumn{2}{P{\dimexpr5.75in+6pt\relax}}{Readers, quadrature, signed balance, plane $\bar M$, signed shock regions, Celik GCI with admissibility states, order evidence, iteration error and ledger. Exact or synthetic tests: closed surface $\sum S_f=0$; uniform flow; uniform-pressure wedge wall; quasi-1-D C-D control-volume identity (revision-1 sign fails); smooth expansion (no region); smooth compression ($M_n\approx1$, region only above threshold); constant flow refused; captured normal shock (one connected region within one cell); Celik Table~1 ($p=1.53$, GCI 2.2\,\%); every UNAVAILABLE branch reached; exact non-constant-$r$ triple AVAILABLE and divergent one NONCONVERGENT; C-D-E profile refused as exit plane; transonic Q1D throat ($M_n\approx-1$, no region); stationarity-violating histories UNAVAILABLE\_ITERATIVE\_CONTAMINATION; AGREE refused without order evidence; formats confirmed on CFD0 output. Recorded: module delivered (B2, 60 tests); smooth compression: $M_n$ within $1.9\times10^{-4}$ of 1 at the finest sampling, regions (2--3 fragments) at every $\tau$; captured shock: within one cell only by the $|\nabla p|$-weighted centroid ($-0.68$ to $-0.69$ cell; geometric $-1.9$ to $-2.9$); formats confirmed on CFD0 output: PENDING. \emph{Benchmark agreement: n/a.}} & n/a\\
+CFD1a & Stationarity ($<10^{-4}$, $<10^{-5}$); per-observable iteration error $\le0.1|\varepsilon_{21}|$, $|\varepsilon|\ge10\times$ iteration error; admissible GCI with order evidence; inflow mass defect, wall-representation and wedge effects reported separately & Ledger rule; option B (R2-D7 UNAVAILABLE): level-L$^*$ net, D5 GCI reported, UNDETERMINED, never AGREE; exit Mach on $x=x_E$; E07b harness (DIAGNOSTIC) until N0 & none\\
+CFD1b & Stationarity ($<10^{-4}$, $<10^{-5}$); admissible GCI with order evidence for smooth-region functionals; region extent, weighted centroid and threshold sensitivity under refinement & Region location against the S0a locus and S1's fitted shock within the captured thickness; full-convergent only & none\\
+CFD1c & Stationarity ($<10^{-4}$, $<10^{-5}$); admissible GCI with order evidence; inlet stagnation mismatch reported; janaf range covers the flow & Reference for T1b against the pre-registered budget; \texttt{janaf\_fullconv} UNAVAILABLE, so open & none\\
+CFD1k & Stationarity ($<10^{-4}$, $<10^{-5}$); admissible GCI with order evidence for $C_D$, sonic-line position and start-line states & No pass band: KL-V0, KL-V3 $C_D$, start states, $C_F$, $C_F/C_D$; single-radius assumption and Eq.~13--14 spread declared; Cuffel $R=0.625$ via B0 & none\\
+\end{longtable}
+}

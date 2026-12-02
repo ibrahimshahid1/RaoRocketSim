@@ -11,7 +11,7 @@ import math
 
 import numpy as np
 
-from scripts import moc_ext_e00_common as C
+from tests.experiments.nozzle import moc_ext_e00_common as C
 
 P0_OVER_PA = np.geomspace(5.0, 300.0, 60)
 SPOT = ((10.0, 2.0), (50.0, 2.6), (200.0, 3.5))
