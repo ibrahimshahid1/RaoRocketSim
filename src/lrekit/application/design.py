@@ -45,10 +45,12 @@ from lrekit.assembly.interfaces import (
 )
 from lrekit.verification.registry import audit_model_registry, model_provenance_dict
 from lrekit.components.nozzle.geometry import bell_nozzle_contour
+from lrekit.components.cooling.correlations import resolve_bartz_derate
 from lrekit.components.cooling.screens import (
     bartz_heat_flux,
     boundary_layer_displacement,
     regenerative_cooling_screen,
+    resolve_coolant_heat_transfer_model,
     structural_screen,
 )
 from lrekit.thermochemistry.propellants import Propellant
@@ -252,6 +254,17 @@ class CoolingSpec:
     # field records the split; film-slot/orifice hardware remains outside the
     # traditional injector model. Appended to preserve positional callers.
     fuel_film_mass_flow: float = 0.0
+    # Opt-in gas-side Bartz multiplier: None (default, plain Bartz), a number,
+    # a {"convergent", "throat", "divergent"} mapping, or the preset
+    # "bmg1965_air" (fitted to Back-Massier-Gier heated-air nozzle data; it
+    # lowers h_g 27-43 % and is non-conservative for wall temperature).
+    # See lrekit.components.cooling.correlations.resolve_bartz_derate.
+    bartz_derate: Any = None
+    # Coolant-side correlation: "sieder_tate" (default, liquids),
+    # "gas_meyer1995" (GN2-fitted (Tw/Tb)^-0.3 form), "gas_taylor" (with
+    # entrance term) or "dittus_boelter".  The gas forms are for gaseous or
+    # supercritical coolants.
+    coolant_heat_transfer_model: str = "sieder_tate"
 
 
 @dataclass
@@ -719,7 +732,10 @@ def design_nozzle_v2(input: DesignInput) -> ValidatedDesignResult:
     }
 
     boundary_layer = boundary_layer_displacement(contour, input.Pc, prop)
-    thermal = bartz_heat_flux(contour, input.Pc, prop)
+    thermal = bartz_heat_flux(
+        contour, input.Pc, prop,
+        derate=getattr(input.cooling, "bartz_derate", None),
+    )
     mixture_ratio = input.thermo.mixture_ratio
     if mixture_ratio is None:
         mixture_ratio = float(getattr(prop, "OF", 0.0) or 0.0)
@@ -783,7 +799,8 @@ def design_nozzle_v2(input: DesignInput) -> ValidatedDesignResult:
             def coupling_evaluator(eta_cstar: float, total_mdot: float):
                 trial_prop = _propellant_with_eta_cstar(prop, eta_cstar)
                 trial_thermal = bartz_heat_flux(
-                    contour, input.Pc, trial_prop
+                    contour, input.Pc, trial_prop,
+                    derate=getattr(input.cooling, "bartz_derate", None),
                 )
                 trial_cooling_input, _ = _cooling_at_cycle_mass_flow(
                     input,
@@ -1470,6 +1487,9 @@ def _validate_design_input(input: DesignInput) -> None:
             raise ValueError(f"{name} must be positive when supplied")
     if input.cooling.method not in {"none", "regenerative"}:
         raise ValueError("cooling.method must be 'none' or 'regenerative'")
+    resolve_bartz_derate(getattr(input.cooling, "bartz_derate", None))
+    resolve_coolant_heat_transfer_model(
+        getattr(input.cooling, "coolant_heat_transfer_model", None))
     if float(input.cooling.fuel_film_mass_flow or 0.0) < 0.0:
         raise ValueError("fuel_film_mass_flow must be nonnegative")
     if (

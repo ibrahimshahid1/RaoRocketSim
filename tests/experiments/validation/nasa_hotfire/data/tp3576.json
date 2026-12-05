@@ -1,0 +1,2996 @@
+{
+ "schema": "lrekit.validation.nasa_hotfire.transcription/v1",
+ "source": {
+  "id": "ntrs_19960042495",
+  "report": "NASA TP-3576",
+  "title": "Experimental Performance of a High-Area-Ratio Rocket Nozzle at High Combustion Chamber Pressure",
+  "authors": [
+   "Robert S. Jankovsky",
+   "John M. Kazaroff",
+   "Albert J. Pavli"
+  ],
+  "date": "June 1996",
+  "pdf": "src/lrekit/data/raw/ntrs_19960042495/source.pdf",
+  "pdf_pages": 24,
+  "sha256": "993cc9f55e8c53c890d4101ff364796571c038b8a84e786111f2d30c8ac196fc",
+  "page_convention": "PDF page numbers are 1-based in the PDF file; printed page = PDF page - 2."
+ },
+ "review": {
+  "reviewer": "claude-agent-n3 2026-12-05",
+  "review_state": "TRANSCRIBED_AGENT_REVIEWED_NOT_OWNER_REVIEWED",
+  "method": "Pages rendered with pdftoppm at 150 dpi and 300 dpi crops, read as images; pdftotext -layout used as a cross-check only. SI/US pairs cross-checked numerically.",
+  "pages_read": [
+   3,
+   4,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   18,
+   19,
+   20,
+   21
+  ]
+ },
+ "related_campaign": {
+  "statement": "Same nozzle contour family as TP-2725/TP-2726/TP-2720 (the 1030:1 = 1025:1 nozzle; Figure 6 coordinates match TP-2725 Figure 3 except two rows) and the same RETF altitude capsule; different chamber (water-cooled copper), LOX instead of GOX, P_c 12.3-16.4 MPa vs 2.4 MPa, turbulent rather than laminar boundary layer (throat Re 1.43-2.05e6 vs 3.1-4.1e5, PDF p3). Treat as a related-hardware campaign; the 1025:1 and 440:1 readings within this file share hardware and must be grouped together.",
+  "independent_groups_in_this_file": 1
+ },
+ "facility_and_hardware": {
+  "injector": {
+   "value": "porous face plate for GH2, 36 LOX tubes; GH2/GO2 torch igniter",
+   "unit": "text",
+   "origin": "measured_design_geometry",
+   "locator": "TP-3576 PDF p6 text; Figure 3 PDF p7"
+  },
+  "chamber": {
+   "value": "water-cooled copper, same contour as TP-2720 chamber; 15.24 cm (6 in.) long, diameter 5.22 cm, throat diameter 2.54 cm (1 in.), 25 deg convergence",
+   "unit": "text",
+   "origin": "measured_design_geometry",
+   "locator": "TP-3576 PDF p6 text; Figure 4 PDF p7"
+  },
+  "altitude_capsule_pressure": {
+   "value": "about 4.1 kPa before firing, pumped to about 1.4 kPa during firing; ~3 s firings with ~0.5 s steady state",
+   "unit": "text",
+   "origin": "measured",
+   "locator": "TP-3576 PDF p7 text"
+  },
+  "flow_attachment": {
+   "value": "All reported altitude data are with attached flow (no sudden wall-pressure rise)",
+   "unit": "text",
+   "origin": "derived_by_author",
+   "locator": "TP-3576 PDF p11 text"
+  }
+ },
+ "geometry": {
+  "contour_type": {
+   "value": "modified Rao contour (Summary, PDF p3); design process in TP-2720",
+   "unit": "text",
+   "origin": "measured_design_geometry",
+   "locator": "TP-3576 PDF p3 and p6"
+  },
+  "throat_area_1025": {
+   "value": 5.067,
+   "unit": "cm2",
+   "printed_alt": 0.7854,
+   "printed_alt_unit": "in.2",
+   "si": 0.0005067,
+   "si_unit": "m2",
+   "origin": "measured",
+   "locator": "TP-3576 PDF p18 (printed p16) Table II"
+  },
+  "throat_area_440": {
+   "value": 5.007,
+   "unit": "cm2",
+   "printed_alt": 0.776,
+   "printed_alt_unit": "in.2",
+   "si": 0.0005007,
+   "si_unit": "m2",
+   "origin": "measured",
+   "locator": "TP-3576 PDF p18 (printed p16) Table II"
+  },
+  "throat_diameter_nominal": {
+   "value": 2.54,
+   "unit": "cm",
+   "printed_alt": 1.0,
+   "printed_alt_unit": "in.",
+   "si": 0.0254,
+   "si_unit": "m",
+   "origin": "measured_design_geometry",
+   "locator": "TP-3576 PDF p3 and Figure 4 PDF p7"
+  },
+  "contraction_ratio": {
+   "value": null,
+   "note": "Not stated numerically in TP-3576; (5.22/2.54)^2 = 4.22 (derived_by_us), matching TP-2725 ECRAT 4.223."
+  },
+  "exit_angle": {
+   "value": null,
+   "note": "Not stated in TP-3576 (TP-2725 Table I gives 7.94 deg full, 15.5 deg truncated at 427.5)."
+  },
+  "truncation_area_ratio": {
+   "value": 440,
+   "unit": "-",
+   "origin": "measured_design_geometry",
+   "locator": "TP-3576 PDF p18 (printed p16) Table II",
+   "note": "TP-2725 truncation is 427.5; relation between the two truncations not stated."
+  },
+  "contour": {
+   "locator": "TP-3576 PDF p8 (printed p6) Figure 6",
+   "origin": "measured_design_geometry",
+   "note": "Axial distance from throat and wall radius as printed (cm and in.). 'measured_design_geometry' = as-designed hardware coordinates (Rao inviscid contour + BLIMP-J displacement), not an as-built survey.",
+   "points": [
+    {
+     "i": 0,
+     "x_cm": 0.0,
+     "x_in": 0.0,
+     "r_cm": 1.27,
+     "r_in": 0.5,
+     "x_m": 0.0,
+     "r_m": 0.0127,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 1,
+     "x_cm": 0.3929,
+     "x_in": 0.1547,
+     "r_cm": 1.4371,
+     "r_in": 0.5658,
+     "x_m": 0.003929,
+     "r_m": 0.014371,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 2,
+     "x_cm": 0.4641,
+     "x_in": 0.1827,
+     "r_cm": 1.4961,
+     "r_in": 0.589,
+     "x_m": 0.004641,
+     "r_m": 0.014961,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 3,
+     "x_cm": 0.6068,
+     "x_in": 0.2389,
+     "r_cm": 1.619,
+     "r_in": 0.6374,
+     "x_m": 0.006068,
+     "r_m": 0.01619,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 4,
+     "x_cm": 0.7503,
+     "x_in": 0.2954,
+     "r_cm": 1.7404,
+     "r_in": 0.6852,
+     "x_m": 0.007503,
+     "r_m": 0.017404,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 5,
+     "x_cm": 0.823,
+     "x_in": 0.324,
+     "r_cm": 1.8031,
+     "r_in": 0.7099,
+     "x_m": 0.00823,
+     "r_m": 0.018031,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 6,
+     "x_cm": 1.3246,
+     "x_in": 0.5215,
+     "r_cm": 2.2426,
+     "r_in": 0.8829,
+     "x_m": 0.013246,
+     "r_m": 0.022426,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 7,
+     "x_cm": 1.7844,
+     "x_in": 0.7025,
+     "r_cm": 2.6515,
+     "r_in": 1.0438,
+     "x_m": 0.017844,
+     "r_m": 0.026515,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": 0.0002
+     }
+    },
+    {
+     "i": 8,
+     "x_cm": 2.3777,
+     "x_in": 0.9361,
+     "r_cm": 3.1643,
+     "r_in": 1.2458,
+     "x_m": 0.023777,
+     "r_m": 0.031643,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 9,
+     "x_cm": 3.2062,
+     "x_in": 1.2623,
+     "r_cm": 3.8572,
+     "r_in": 1.5186,
+     "x_m": 0.032062,
+     "r_m": 0.038572,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 10,
+     "x_cm": 7.0256,
+     "x_in": 2.766,
+     "r_cm": 6.6703,
+     "r_in": 2.6261,
+     "x_m": 0.070256,
+     "r_m": 0.066703,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 11,
+     "x_cm": 7.8931,
+     "x_in": 3.1075,
+     "r_cm": 7.2426,
+     "r_in": 2.8514,
+     "x_m": 0.078931,
+     "r_m": 0.072426,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 12,
+     "x_cm": 9.6269,
+     "x_in": 3.7901,
+     "r_cm": 8.332,
+     "r_in": 3.2803,
+     "x_m": 0.096269,
+     "r_m": 0.08332,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 13,
+     "x_cm": 10.6505,
+     "x_in": 4.1931,
+     "r_cm": 8.9433,
+     "r_in": 3.521,
+     "x_m": 0.106505,
+     "r_m": 0.089433,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 14,
+     "x_cm": 11.6738,
+     "x_in": 4.596,
+     "r_cm": 9.5341,
+     "r_in": 3.7536,
+     "x_m": 0.116738,
+     "r_m": 0.095341,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 15,
+     "x_cm": 12.9022,
+     "x_in": 5.0796,
+     "r_cm": 10.2189,
+     "r_in": 4.0232,
+     "x_m": 0.129022,
+     "r_m": 0.102189,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 16,
+     "x_cm": 15.3429,
+     "x_in": 6.0405,
+     "r_cm": 11.5108,
+     "r_in": 4.5318,
+     "x_m": 0.153429,
+     "r_m": 0.115108,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 17,
+     "x_cm": 16.5392,
+     "x_in": 6.5115,
+     "r_cm": 12.115,
+     "r_in": 4.7697,
+     "x_m": 0.165392,
+     "r_m": 0.12115,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 18,
+     "x_cm": 19.5651,
+     "x_in": 7.7028,
+     "r_cm": 13.5702,
+     "r_in": 5.3426,
+     "x_m": 0.195651,
+     "r_m": 0.135702,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 19,
+     "x_cm": 23.3688,
+     "x_in": 9.2003,
+     "r_cm": 15.271,
+     "r_in": 6.0122,
+     "x_m": 0.233688,
+     "r_m": 0.15271,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 20,
+     "x_cm": 25.4869,
+     "x_in": 10.0342,
+     "r_cm": 16.1651,
+     "r_in": 6.3642,
+     "x_m": 0.254869,
+     "r_m": 0.161651,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 21,
+     "x_cm": 29.541,
+     "x_in": 11.6303,
+     "r_cm": 17.7871,
+     "r_in": 7.0028,
+     "x_m": 0.29541,
+     "r_m": 0.177871,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 22,
+     "x_cm": 33.7297,
+     "x_in": 13.2794,
+     "r_cm": 19.3558,
+     "r_in": 7.6204,
+     "x_m": 0.337297,
+     "r_m": 0.193558,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 23,
+     "x_cm": 36.2996,
+     "x_in": 14.2912,
+     "r_cm": 20.2705,
+     "r_in": 7.9805,
+     "x_m": 0.362996,
+     "r_m": 0.202705,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 24,
+     "x_cm": 38.8696,
+     "x_in": 15.303,
+     "r_cm": 21.1524,
+     "r_in": 8.3277,
+     "x_m": 0.388696,
+     "r_m": 0.211524,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 25,
+     "x_cm": 41.4193,
+     "x_in": 16.3068,
+     "r_cm": 21.9977,
+     "r_in": 8.6605,
+     "x_m": 0.414193,
+     "r_m": 0.219977,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 26,
+     "x_cm": 47.2194,
+     "x_in": 18.5903,
+     "r_cm": 23.8201,
+     "r_in": 9.378,
+     "x_m": 0.472194,
+     "r_m": 0.238201,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 27,
+     "x_cm": 51.1703,
+     "x_in": 20.1458,
+     "r_cm": 24.9895,
+     "r_in": 9.8384,
+     "x_m": 0.511703,
+     "r_m": 0.249895,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 28,
+     "x_cm": 55.1213,
+     "x_in": 21.7013,
+     "r_cm": 26.1064,
+     "r_in": 10.2781,
+     "x_m": 0.551213,
+     "r_m": 0.261064,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 29,
+     "x_cm": 60.4944,
+     "x_in": 23.8167,
+     "r_cm": 27.5486,
+     "r_in": 10.8459,
+     "x_m": 0.604944,
+     "r_m": 0.275486,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 30,
+     "x_cm": 71.1091,
+     "x_in": 27.9957,
+     "r_cm": 30.1694,
+     "r_in": 11.8777,
+     "x_m": 0.711091,
+     "r_m": 0.301694,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 31,
+     "x_cm": 76.2211,
+     "x_in": 30.0083,
+     "r_cm": 31.3365,
+     "r_in": 12.3372,
+     "x_m": 0.762211,
+     "r_m": 0.313365,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 32,
+     "x_cm": 90.6396,
+     "x_in": 35.6849,
+     "r_cm": 34.3444,
+     "r_in": 13.5214,
+     "x_m": 0.906396,
+     "r_m": 0.343444,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 33,
+     "x_cm": 105.3071,
+     "x_in": 41.3532,
+     "r_cm": 36.9933,
+     "r_in": 14.5643,
+     "x_m": 1.053071,
+     "r_m": 0.369933,
+     "cm_vs_in_residual_cm": {
+      "x": 0.27,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 34,
+     "x_cm": 113.0838,
+     "x_in": 44.5212,
+     "r_cm": 38.3365,
+     "r_in": 15.0931,
+     "x_m": 1.130838,
+     "r_m": 0.383365,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 35,
+     "x_cm": 128.5725,
+     "x_in": 50.6191,
+     "r_cm": 40.6598,
+     "r_in": 16.0078,
+     "x_m": 1.285725,
+     "r_m": 0.406598,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": -0.0
+     }
+    }
+   ]
+  }
+ },
+ "uncertainty": {
+  "thrust_stand": {
+   "value": "17.8 kN (4000 lbf) full scale; designed 2-sigma variation < +/-0.1 % of full scale (+/-17.8 N, about 0.12-0.16 % of the 11-16 kN readings); calibrated in situ at altitude pressure against a NIST-traceable reference load cell with 2-sigma < +/-0.05 % FS",
+   "unit": "text",
+   "origin": "measured",
+   "locator": "TP-3576 PDF p4 text"
+  },
+  "venturi_discharge_coefficient": {
+   "value": "+/-0.5 % of full scale (CEES calibration, NIST traceable)",
+   "unit": "text",
+   "origin": "measured",
+   "locator": "TP-3576 PDF p8 text"
+  },
+  "chamber_pressure": {
+   "value": null,
+   "note": "No numerical uncertainty stated for P_c,a or P_c,e. P_c,e relies on a TDK-calibrated correlation (Fig. 7, scatter roughly +/-1 % by eye, not quantified)."
+  },
+  "isp_cf_cstar": {
+   "value": null,
+   "note": "No combined uncertainty stated."
+  }
+ },
+ "cases": [
+  {
+   "reading": 569,
+   "configuration": "full_1025",
+   "propellants": "GH2 / LOX (TP-3576 PDF p4 text: gaseous hydrogen fuel circuit, liquid oxygen oxidizer circuit)",
+   "throat_area": {
+    "value": 5.067,
+    "unit": "cm2",
+    "printed_alt": 0.7854,
+    "printed_alt_unit": "in.2",
+    "si": 0.0005067,
+    "si_unit": "m2",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Average of daily throat-diameter measurements; one value per hardware piece (PDF p9 text)."
+   },
+   "area_ratio": {
+    "value": 1025.0,
+    "unit": "-",
+    "origin": "measured_design_geometry",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_injector_end": {
+    "value": 12.485,
+    "unit": "MPa",
+    "printed_alt": 1810.8,
+    "printed_alt_unit": "psia",
+    "si": 12485000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_momentum_corrected": {
+    "value": 12.448,
+    "unit": "MPa",
+    "printed_alt": 1805.3,
+    "printed_alt_unit": "psia",
+    "si": 12448000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_effective": {
+    "value": 12.326,
+    "unit": "MPa",
+    "printed_alt": 1787.7,
+    "printed_alt_unit": "psia",
+    "si": 12326000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "P_c,e = P_c,T * (0.994 - 0.00099 O/F); correlation calibrated in eps 10.7/4 sea-level firings with P_c,e = F_V/(C_F,V,TDK * A_t) (Eqs. 3-5, Fig. 7, PDF p9-p10). P_c,e therefore embeds a TDK thrust-coefficient calibration."
+   },
+   "mixture_ratio": {
+    "value": 3.89,
+    "unit": "O/F mass",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "vacuum_thrust": {
+    "value": 11863.0,
+    "unit": "N",
+    "printed_alt": 2667.1,
+    "printed_alt_unit": "lbf",
+    "si": 11863.0,
+    "si_unit": "N",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Measured thrust with aneroid correction plus Pa*A_exit vacuum correction (Eq. 2, PDF p8-p9)."
+   },
+   "ambient_pressure": {
+    "value": 1.491,
+    "unit": "kPa",
+    "printed_alt": 0.2162,
+    "printed_alt_unit": "psia",
+    "si": 1491.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "cstar": {
+    "value": 2476.0,
+    "unit": "m/s",
+    "printed_alt": 8124.0,
+    "printed_alt_unit": "ft/s",
+    "si": 2476.0,
+    "si_unit": "m/s",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "c* = P_c,e A_t / mdot (Eq. 6)."
+   },
+   "cstar_efficiency": {
+    "value": 98.9,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Relative to CEC ODE c* with measured inlet enthalpy (Eq. 9)."
+   },
+   "fuel_injection_pressure": {
+    "value": 16.563,
+    "unit": "MPa",
+    "printed_alt": 2402.2,
+    "printed_alt_unit": "psia",
+    "si": 16562999.999999998,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "fuel_injection_temperature": {
+    "value": 297.1,
+    "unit": "K",
+    "printed_alt": 534.8,
+    "printed_alt_unit": "R",
+    "si": 297.1,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "oxidizer_injection_pressure": {
+    "value": 13.509,
+    "unit": "MPa",
+    "printed_alt": 1959.3,
+    "printed_alt_unit": "psia",
+    "si": 13509000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "oxidizer_injection_temperature": {
+    "value": 112.6,
+    "unit": "K",
+    "printed_alt": 202.6,
+    "printed_alt_unit": "R",
+    "si": 112.6,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "propellant_mass_flow": {
+    "value": 2.522,
+    "unit": "kg/s",
+    "printed_alt": 5.561,
+    "printed_alt_unit": "lbm/s",
+    "si": 2.522,
+    "si_unit": "kg/s",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "vacuum_thrust_coefficient": {
+    "value": 1.9,
+    "unit": "-",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "C_F,V = F_V/(P_c,e A_t) (Eq. 7)."
+   },
+   "vacuum_thrust_coefficient_efficiency": {
+    "value": 96.8,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "Relative to CEC ODE C_F,V (Eq. 10)."
+   },
+   "vacuum_isp": {
+    "value": 479.6,
+    "unit": "s",
+    "si": 4703.4372,
+    "si_unit": "N*s/kg (x g=9.807 as printed in Symbols)",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "I_sp,V = F_V/(mdot g) (Eq. 8)."
+   },
+   "vacuum_isp_efficiency": {
+    "value": 95.8,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "Relative to CEC ODE Isp (Eq. 11)."
+   },
+   "tdk_prediction": {
+    "value": null,
+    "note": "TP-3576 gives no TDK prediction for the altitude readings (TDK C_F appears only in Table I for the eps 10.7/4 calibration firings)."
+   },
+   "wall_static_pressure": {
+    "locator": "TP-3576 PDF p20 (printed p18) Table III; TP-3576 PDF p21 (printed p19) Table III concluded",
+    "origin": "measured",
+    "points": [
+     {
+      "area_ratio": 100,
+      "p_kPa": 13.34,
+      "p_psia": 1.935,
+      "p_Pa": 13340.0,
+      "p_over_pce": 0.0010822651306182055
+     },
+     {
+      "area_ratio": 200,
+      "p_kPa": 5.766,
+      "p_psia": 0.8362,
+      "p_Pa": 5766.0,
+      "p_over_pce": 0.00046779165990589
+     },
+     {
+      "area_ratio": 300,
+      "p_kPa": 3.476,
+      "p_psia": 0.5041,
+      "p_Pa": 3476.0,
+      "p_over_pce": 0.0002820055167937693
+     },
+     {
+      "area_ratio": 388,
+      "p_kPa": 2.522,
+      "p_psia": 0.3658,
+      "p_Pa": 2522.0,
+      "p_over_pce": 0.0002046081453837417
+     },
+     {
+      "area_ratio": 500,
+      "p_kPa": 1.789,
+      "p_psia": 0.2594,
+      "p_Pa": 1789.0,
+      "p_over_pce": 0.0001451403537238358
+     },
+     {
+      "area_ratio": 635,
+      "p_kPa": 1.351,
+      "p_psia": 0.1959,
+      "p_Pa": 1351.0,
+      "p_over_pce": 0.0001096057115041376
+     },
+     {
+      "area_ratio": 800,
+      "p_kPa": 1.008,
+      "p_psia": 0.1462,
+      "p_Pa": 1008.0,
+      "p_over_pce": 8.177835469738763e-05
+     },
+     {
+      "area_ratio": 975,
+      "p_kPa": 0.7853,
+      "p_psia": 0.1139,
+      "p_Pa": 785.3,
+      "p_over_pce": 6.371085510303424e-05
+     }
+    ],
+    "note": "p_over_pce derived_by_us = p / P_c,e of the same reading. The 440:1 nozzle taps are labelled 101.2/202.4/303.6/392.7, i.e. the 1025:1 tap labels times 5.067/5.007 (= 1.012), consistent with the same tap stations and a different throat piece."
+   }
+  },
+  {
+   "reading": 570,
+   "configuration": "full_1025",
+   "propellants": "GH2 / LOX (TP-3576 PDF p4 text: gaseous hydrogen fuel circuit, liquid oxygen oxidizer circuit)",
+   "throat_area": {
+    "value": 5.067,
+    "unit": "cm2",
+    "printed_alt": 0.7854,
+    "printed_alt_unit": "in.2",
+    "si": 0.0005067,
+    "si_unit": "m2",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Average of daily throat-diameter measurements; one value per hardware piece (PDF p9 text)."
+   },
+   "area_ratio": {
+    "value": 1025.0,
+    "unit": "-",
+    "origin": "measured_design_geometry",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_injector_end": {
+    "value": 12.867,
+    "unit": "MPa",
+    "printed_alt": 1866.1,
+    "printed_alt_unit": "psia",
+    "si": 12867000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_momentum_corrected": {
+    "value": 12.797,
+    "unit": "MPa",
+    "printed_alt": 1856.0,
+    "printed_alt_unit": "psia",
+    "si": 12797000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_effective": {
+    "value": 12.645,
+    "unit": "MPa",
+    "printed_alt": 1834.0,
+    "printed_alt_unit": "psia",
+    "si": 12645000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "P_c,e = P_c,T * (0.994 - 0.00099 O/F); correlation calibrated in eps 10.7/4 sea-level firings with P_c,e = F_V/(C_F,V,TDK * A_t) (Eqs. 3-5, Fig. 7, PDF p9-p10). P_c,e therefore embeds a TDK thrust-coefficient calibration."
+   },
+   "mixture_ratio": {
+    "value": 5.97,
+    "unit": "O/F mass",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "vacuum_thrust": {
+    "value": 12957.0,
+    "unit": "N",
+    "printed_alt": 2913.0,
+    "printed_alt_unit": "lbf",
+    "si": 12957.0,
+    "si_unit": "N",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Measured thrust with aneroid correction plus Pa*A_exit vacuum correction (Eq. 2, PDF p8-p9)."
+   },
+   "ambient_pressure": {
+    "value": 1.342,
+    "unit": "kPa",
+    "printed_alt": 0.1947,
+    "printed_alt_unit": "psia",
+    "si": 1342.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "cstar": {
+    "value": 2330.0,
+    "unit": "m/s",
+    "printed_alt": 7643.0,
+    "printed_alt_unit": "ft/s",
+    "si": 2330.0,
+    "si_unit": "m/s",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "c* = P_c,e A_t / mdot (Eq. 6)."
+   },
+   "cstar_efficiency": {
+    "value": 98.6,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Relative to CEC ODE c* with measured inlet enthalpy (Eq. 9)."
+   },
+   "fuel_injection_pressure": {
+    "value": 15.316,
+    "unit": "MPa",
+    "printed_alt": 2221.3,
+    "printed_alt_unit": "psia",
+    "si": 15316000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "fuel_injection_temperature": {
+    "value": 297.1,
+    "unit": "K",
+    "printed_alt": 534.8,
+    "printed_alt_unit": "R",
+    "si": 297.1,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "oxidizer_injection_pressure": {
+    "value": 14.393,
+    "unit": "MPa",
+    "printed_alt": 2087.4,
+    "printed_alt_unit": "psia",
+    "si": 14393000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "oxidizer_injection_temperature": {
+    "value": 117.8,
+    "unit": "K",
+    "printed_alt": 212.1,
+    "printed_alt_unit": "R",
+    "si": 117.8,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "propellant_mass_flow": {
+    "value": 2.751,
+    "unit": "kg/s",
+    "printed_alt": 6.064,
+    "printed_alt_unit": "lbm/s",
+    "si": 2.751,
+    "si_unit": "kg/s",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "vacuum_thrust_coefficient": {
+    "value": 2.022,
+    "unit": "-",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "C_F,V = F_V/(P_c,e A_t) (Eq. 7)."
+   },
+   "vacuum_thrust_coefficient_efficiency": {
+    "value": 96.3,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "Relative to CEC ODE C_F,V (Eq. 10)."
+   },
+   "vacuum_isp": {
+    "value": 480.4,
+    "unit": "s",
+    "si": 4711.2828,
+    "si_unit": "N*s/kg (x g=9.807 as printed in Symbols)",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "I_sp,V = F_V/(mdot g) (Eq. 8)."
+   },
+   "vacuum_isp_efficiency": {
+    "value": 95.0,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "Relative to CEC ODE Isp (Eq. 11)."
+   },
+   "tdk_prediction": {
+    "value": null,
+    "note": "TP-3576 gives no TDK prediction for the altitude readings (TDK C_F appears only in Table I for the eps 10.7/4 calibration firings)."
+   },
+   "wall_static_pressure": {
+    "locator": "TP-3576 PDF p20 (printed p18) Table III; TP-3576 PDF p21 (printed p19) Table III concluded",
+    "origin": "measured",
+    "points": [
+     {
+      "area_ratio": 100,
+      "p_kPa": 14.39,
+      "p_psia": 2.087,
+      "p_Pa": 14390.0,
+      "p_over_pce": 0.0011379992091735864
+     },
+     {
+      "area_ratio": 200,
+      "p_kPa": 6.281,
+      "p_psia": 0.9109,
+      "p_Pa": 6281.0,
+      "p_over_pce": 0.0004967180703835508
+     },
+     {
+      "area_ratio": 300,
+      "p_kPa": 3.929,
+      "p_psia": 0.5699,
+      "p_Pa": 3929.0,
+      "p_over_pce": 0.00031071569790431
+     },
+     {
+      "area_ratio": 388,
+      "p_kPa": 2.99,
+      "p_psia": 0.4337,
+      "p_Pa": 2990.0,
+      "p_over_pce": 0.00023645709766706208
+     },
+     {
+      "area_ratio": 500,
+      "p_kPa": 2.224,
+      "p_psia": 0.3225,
+      "p_Pa": 2224.0,
+      "p_over_pce": 0.00017587979438513245
+     },
+     {
+      "area_ratio": 635,
+      "p_kPa": 1.624,
+      "p_psia": 0.2356,
+      "p_Pa": 1624.0,
+      "p_over_pce": 0.0001284302095689996
+     },
+     {
+      "area_ratio": 800,
+      "p_kPa": 1.197,
+      "p_psia": 0.1736,
+      "p_Pa": 1197.0,
+      "p_over_pce": 9.466192170818506e-05
+     },
+     {
+      "area_ratio": 975,
+      "p_kPa": 0.9163,
+      "p_psia": 0.1329,
+      "p_Pa": 916.3,
+      "p_over_pce": 7.24634242783709e-05
+     }
+    ],
+    "note": "p_over_pce derived_by_us = p / P_c,e of the same reading. The 440:1 nozzle taps are labelled 101.2/202.4/303.6/392.7, i.e. the 1025:1 tap labels times 5.067/5.007 (= 1.012), consistent with the same tap stations and a different throat piece."
+   }
+  },
+  {
+   "reading": 571,
+   "configuration": "full_1025",
+   "propellants": "GH2 / LOX (TP-3576 PDF p4 text: gaseous hydrogen fuel circuit, liquid oxygen oxidizer circuit)",
+   "throat_area": {
+    "value": 5.067,
+    "unit": "cm2",
+    "printed_alt": 0.7854,
+    "printed_alt_unit": "in.2",
+    "si": 0.0005067,
+    "si_unit": "m2",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Average of daily throat-diameter measurements; one value per hardware piece (PDF p9 text)."
+   },
+   "area_ratio": {
+    "value": 1025.0,
+    "unit": "-",
+    "origin": "measured_design_geometry",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_injector_end": {
+    "value": 12.675,
+    "unit": "MPa",
+    "printed_alt": 1838.3,
+    "printed_alt_unit": "psia",
+    "si": 12675000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_momentum_corrected": {
+    "value": 12.621,
+    "unit": "MPa",
+    "printed_alt": 1830.4,
+    "printed_alt_unit": "psia",
+    "si": 12621000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_effective": {
+    "value": 12.488,
+    "unit": "MPa",
+    "printed_alt": 1811.1,
+    "printed_alt_unit": "psia",
+    "si": 12488000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "P_c,e = P_c,T * (0.994 - 0.00099 O/F); correlation calibrated in eps 10.7/4 sea-level firings with P_c,e = F_V/(C_F,V,TDK * A_t) (Eqs. 3-5, Fig. 7, PDF p9-p10). P_c,e therefore embeds a TDK thrust-coefficient calibration."
+   },
+   "mixture_ratio": {
+    "value": 4.7,
+    "unit": "O/F mass",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "vacuum_thrust": {
+    "value": 12392.0,
+    "unit": "N",
+    "printed_alt": 2785.9,
+    "printed_alt_unit": "lbf",
+    "si": 12392.0,
+    "si_unit": "N",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Measured thrust with aneroid correction plus Pa*A_exit vacuum correction (Eq. 2, PDF p8-p9)."
+   },
+   "ambient_pressure": {
+    "value": 1.313,
+    "unit": "kPa",
+    "printed_alt": 0.1905,
+    "printed_alt_unit": "psia",
+    "si": 1313.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "cstar": {
+    "value": 2448.0,
+    "unit": "m/s",
+    "printed_alt": 8033.0,
+    "printed_alt_unit": "ft/s",
+    "si": 2448.0,
+    "si_unit": "m/s",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "c* = P_c,e A_t / mdot (Eq. 6)."
+   },
+   "cstar_efficiency": {
+    "value": 99.7,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Relative to CEC ODE c* with measured inlet enthalpy (Eq. 9)."
+   },
+   "fuel_injection_pressure": {
+    "value": 15.863,
+    "unit": "MPa",
+    "printed_alt": 2300.7,
+    "printed_alt_unit": "psia",
+    "si": 15863000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "fuel_injection_temperature": {
+    "value": 297.3,
+    "unit": "K",
+    "printed_alt": 535.1,
+    "printed_alt_unit": "R",
+    "si": 297.3,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "oxidizer_injection_pressure": {
+    "value": 13.967,
+    "unit": "MPa",
+    "printed_alt": 2025.6,
+    "printed_alt_unit": "psia",
+    "si": 13967000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "oxidizer_injection_temperature": {
+    "value": 121.6,
+    "unit": "K",
+    "printed_alt": 218.8,
+    "printed_alt_unit": "R",
+    "si": 121.6,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "propellant_mass_flow": {
+    "value": 2.584,
+    "unit": "kg/s",
+    "printed_alt": 5.697,
+    "printed_alt_unit": "lbm/s",
+    "si": 2.584,
+    "si_unit": "kg/s",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "vacuum_thrust_coefficient": {
+    "value": 1.958,
+    "unit": "-",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "C_F,V = F_V/(P_c,e A_t) (Eq. 7)."
+   },
+   "vacuum_thrust_coefficient_efficiency": {
+    "value": 97.3,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "Relative to CEC ODE C_F,V (Eq. 10)."
+   },
+   "vacuum_isp": {
+    "value": 489.0,
+    "unit": "s",
+    "si": 4795.6230000000005,
+    "si_unit": "N*s/kg (x g=9.807 as printed in Symbols)",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "I_sp,V = F_V/(mdot g) (Eq. 8)."
+   },
+   "vacuum_isp_efficiency": {
+    "value": 96.9,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "Relative to CEC ODE Isp (Eq. 11)."
+   },
+   "tdk_prediction": {
+    "value": null,
+    "note": "TP-3576 gives no TDK prediction for the altitude readings (TDK C_F appears only in Table I for the eps 10.7/4 calibration firings)."
+   },
+   "wall_static_pressure": {
+    "locator": "TP-3576 PDF p20 (printed p18) Table III; TP-3576 PDF p21 (printed p19) Table III concluded",
+    "origin": "measured",
+    "points": [
+     {
+      "area_ratio": 100,
+      "p_kPa": 14.9,
+      "p_psia": 2.161,
+      "p_Pa": 14900.0,
+      "p_over_pce": 0.0011931454196028187
+     },
+     {
+      "area_ratio": 200,
+      "p_kPa": 6.47,
+      "p_psia": 0.9383,
+      "p_Pa": 6470.0,
+      "p_over_pce": 0.0005180973734785394
+     },
+     {
+      "area_ratio": 300,
+      "p_kPa": 3.895,
+      "p_psia": 0.5649,
+      "p_Pa": 3895.0,
+      "p_over_pce": 0.00031189942344650863
+     },
+     {
+      "area_ratio": 388,
+      "p_kPa": 2.832,
+      "p_psia": 0.4108,
+      "p_Pa": 2832.0,
+      "p_over_pce": 0.0002267777065983344
+     },
+     {
+      "area_ratio": 500,
+      "p_kPa": 2.035,
+      "p_psia": 0.2952,
+      "p_Pa": 2035.0000000000002,
+      "p_over_pce": 0.00016295643818065345
+     },
+     {
+      "area_ratio": 635,
+      "p_kPa": 1.496,
+      "p_psia": 0.2169,
+      "p_Pa": 1496.0,
+      "p_over_pce": 0.00011979500320307495
+     },
+     {
+      "area_ratio": 800,
+      "p_kPa": 1.105,
+      "p_psia": 0.1602,
+      "p_Pa": 1105.0,
+      "p_over_pce": 8.848494554772581e-05
+     },
+     {
+      "area_ratio": 975,
+      "p_kPa": 0.855,
+      "p_psia": 0.124,
+      "p_Pa": 855.0,
+      "p_over_pce": 6.84657270980141e-05
+     }
+    ],
+    "note": "p_over_pce derived_by_us = p / P_c,e of the same reading. The 440:1 nozzle taps are labelled 101.2/202.4/303.6/392.7, i.e. the 1025:1 tap labels times 5.067/5.007 (= 1.012), consistent with the same tap stations and a different throat piece."
+   }
+  },
+  {
+   "reading": 575,
+   "configuration": "full_1025",
+   "propellants": "GH2 / LOX (TP-3576 PDF p4 text: gaseous hydrogen fuel circuit, liquid oxygen oxidizer circuit)",
+   "throat_area": {
+    "value": 5.067,
+    "unit": "cm2",
+    "printed_alt": 0.7854,
+    "printed_alt_unit": "in.2",
+    "si": 0.0005067,
+    "si_unit": "m2",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Average of daily throat-diameter measurements; one value per hardware piece (PDF p9 text)."
+   },
+   "area_ratio": {
+    "value": 1025.0,
+    "unit": "-",
+    "origin": "measured_design_geometry",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_injector_end": {
+    "value": 14.562,
+    "unit": "MPa",
+    "printed_alt": 2111.9,
+    "printed_alt_unit": "psia",
+    "si": 14562000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_momentum_corrected": {
+    "value": 14.502,
+    "unit": "MPa",
+    "printed_alt": 2103.3,
+    "printed_alt_unit": "psia",
+    "si": 14502000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_effective": {
+    "value": 14.35,
+    "unit": "MPa",
+    "printed_alt": 2081.2,
+    "printed_alt_unit": "psia",
+    "si": 14350000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "P_c,e = P_c,T * (0.994 - 0.00099 O/F); correlation calibrated in eps 10.7/4 sea-level firings with P_c,e = F_V/(C_F,V,TDK * A_t) (Eqs. 3-5, Fig. 7, PDF p9-p10). P_c,e therefore embeds a TDK thrust-coefficient calibration."
+   },
+   "mixture_ratio": {
+    "value": 4.65,
+    "unit": "O/F mass",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "vacuum_thrust": {
+    "value": 14179.0,
+    "unit": "N",
+    "printed_alt": 3187.7,
+    "printed_alt_unit": "lbf",
+    "si": 14179.0,
+    "si_unit": "N",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Measured thrust with aneroid correction plus Pa*A_exit vacuum correction (Eq. 2, PDF p8-p9)."
+   },
+   "ambient_pressure": {
+    "value": 1.47,
+    "unit": "kPa",
+    "printed_alt": 0.2132,
+    "printed_alt_unit": "psia",
+    "si": 1470.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "cstar": {
+    "value": 2448.0,
+    "unit": "m/s",
+    "printed_alt": 8033.0,
+    "printed_alt_unit": "ft/s",
+    "si": 2448.0,
+    "si_unit": "m/s",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "c* = P_c,e A_t / mdot (Eq. 6)."
+   },
+   "cstar_efficiency": {
+    "value": 99.5,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Relative to CEC ODE c* with measured inlet enthalpy (Eq. 9)."
+   },
+   "fuel_injection_pressure": {
+    "value": 18.317,
+    "unit": "MPa",
+    "printed_alt": 2656.6,
+    "printed_alt_unit": "psia",
+    "si": 18317000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "fuel_injection_temperature": {
+    "value": 296.3,
+    "unit": "K",
+    "printed_alt": 533.3,
+    "printed_alt_unit": "R",
+    "si": 296.3,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "oxidizer_injection_pressure": {
+    "value": 16.138,
+    "unit": "MPa",
+    "printed_alt": 2340.6,
+    "printed_alt_unit": "psia",
+    "si": 16138000.000000002,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "oxidizer_injection_temperature": {
+    "value": 108.6,
+    "unit": "K",
+    "printed_alt": 195.4,
+    "printed_alt_unit": "R",
+    "si": 108.6,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "propellant_mass_flow": {
+    "value": 2.97,
+    "unit": "kg/s",
+    "printed_alt": 6.547,
+    "printed_alt_unit": "lbm/s",
+    "si": 2.97,
+    "si_unit": "kg/s",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "vacuum_thrust_coefficient": {
+    "value": 1.95,
+    "unit": "-",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "C_F,V = F_V/(P_c,e A_t) (Eq. 7)."
+   },
+   "vacuum_thrust_coefficient_efficiency": {
+    "value": 97.1,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "Relative to CEC ODE C_F,V (Eq. 10)."
+   },
+   "vacuum_isp": {
+    "value": 486.9,
+    "unit": "s",
+    "si": 4775.0283,
+    "si_unit": "N*s/kg (x g=9.807 as printed in Symbols)",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "I_sp,V = F_V/(mdot g) (Eq. 8)."
+   },
+   "vacuum_isp_efficiency": {
+    "value": 96.9,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "Relative to CEC ODE Isp (Eq. 11)."
+   },
+   "tdk_prediction": {
+    "value": null,
+    "note": "TP-3576 gives no TDK prediction for the altitude readings (TDK C_F appears only in Table I for the eps 10.7/4 calibration firings)."
+   },
+   "wall_static_pressure": {
+    "locator": "TP-3576 PDF p20 (printed p18) Table III; TP-3576 PDF p21 (printed p19) Table III concluded",
+    "origin": "measured",
+    "points": [
+     {
+      "area_ratio": 100,
+      "p_kPa": 17.03,
+      "p_psia": 2.47,
+      "p_Pa": 17030.0,
+      "p_over_pce": 0.001186759581881533
+     },
+     {
+      "area_ratio": 200,
+      "p_kPa": 7.35,
+      "p_psia": 1.066,
+      "p_Pa": 7350.0,
+      "p_over_pce": 0.0005121951219512195
+     },
+     {
+      "area_ratio": 300,
+      "p_kPa": 4.456,
+      "p_psia": 0.6462,
+      "p_Pa": 4456.0,
+      "p_over_pce": 0.0003105226480836237
+     },
+     {
+      "area_ratio": 388,
+      "p_kPa": 3.252,
+      "p_psia": 0.4717,
+      "p_Pa": 3252.0,
+      "p_over_pce": 0.00022662020905923346
+     },
+     {
+      "area_ratio": 500,
+      "p_kPa": 2.299,
+      "p_psia": 0.3335,
+      "p_Pa": 2299.0,
+      "p_over_pce": 0.00016020905923344947
+     },
+     {
+      "area_ratio": 635,
+      "p_kPa": 1.687,
+      "p_psia": 0.2446,
+      "p_Pa": 1687.0,
+      "p_over_pce": 0.0001175609756097561
+     },
+     {
+      "area_ratio": 800,
+      "p_kPa": 1.247,
+      "p_psia": 0.1809,
+      "p_Pa": 1247.0,
+      "p_over_pce": 8.689895470383275e-05
+     },
+     {
+      "area_ratio": 975,
+      "p_kPa": 0.9646,
+      "p_psia": 0.1399,
+      "p_Pa": 964.6,
+      "p_over_pce": 6.721951219512195e-05
+     }
+    ],
+    "note": "p_over_pce derived_by_us = p / P_c,e of the same reading. The 440:1 nozzle taps are labelled 101.2/202.4/303.6/392.7, i.e. the 1025:1 tap labels times 5.067/5.007 (= 1.012), consistent with the same tap stations and a different throat piece."
+   }
+  },
+  {
+   "reading": 576,
+   "configuration": "full_1025",
+   "propellants": "GH2 / LOX (TP-3576 PDF p4 text: gaseous hydrogen fuel circuit, liquid oxygen oxidizer circuit)",
+   "throat_area": {
+    "value": 5.067,
+    "unit": "cm2",
+    "printed_alt": 0.7854,
+    "printed_alt_unit": "in.2",
+    "si": 0.0005067,
+    "si_unit": "m2",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Average of daily throat-diameter measurements; one value per hardware piece (PDF p9 text)."
+   },
+   "area_ratio": {
+    "value": 1025.0,
+    "unit": "-",
+    "origin": "measured_design_geometry",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_injector_end": {
+    "value": 14.85,
+    "unit": "MPa",
+    "printed_alt": 2153.8,
+    "printed_alt_unit": "psia",
+    "si": 14850000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_momentum_corrected": {
+    "value": 14.775,
+    "unit": "MPa",
+    "printed_alt": 2142.9,
+    "printed_alt_unit": "psia",
+    "si": 14775000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_effective": {
+    "value": 14.605,
+    "unit": "MPa",
+    "printed_alt": 2118.2,
+    "printed_alt_unit": "psia",
+    "si": 14605000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "P_c,e = P_c,T * (0.994 - 0.00099 O/F); correlation calibrated in eps 10.7/4 sea-level firings with P_c,e = F_V/(C_F,V,TDK * A_t) (Eqs. 3-5, Fig. 7, PDF p9-p10). P_c,e therefore embeds a TDK thrust-coefficient calibration."
+   },
+   "mixture_ratio": {
+    "value": 5.68,
+    "unit": "O/F mass",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "vacuum_thrust": {
+    "value": 14904.0,
+    "unit": "N",
+    "printed_alt": 3350.8,
+    "printed_alt_unit": "lbf",
+    "si": 14904.0,
+    "si_unit": "N",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Measured thrust with aneroid correction plus Pa*A_exit vacuum correction (Eq. 2, PDF p8-p9)."
+   },
+   "ambient_pressure": {
+    "value": 1.51,
+    "unit": "kPa",
+    "printed_alt": 0.219,
+    "printed_alt_unit": "psia",
+    "si": 1510.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "cstar": {
+    "value": 2372.0,
+    "unit": "m/s",
+    "printed_alt": 7782.0,
+    "printed_alt_unit": "ft/s",
+    "si": 2372.0,
+    "si_unit": "m/s",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "c* = P_c,e A_t / mdot (Eq. 6)."
+   },
+   "cstar_efficiency": {
+    "value": 99.4,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Relative to CEC ODE c* with measured inlet enthalpy (Eq. 9)."
+   },
+   "fuel_injection_pressure": {
+    "value": 17.837,
+    "unit": "MPa",
+    "printed_alt": 2586.9,
+    "printed_alt_unit": "psia",
+    "si": 17837000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "fuel_injection_temperature": {
+    "value": 296.8,
+    "unit": "K",
+    "printed_alt": 534.2,
+    "printed_alt_unit": "R",
+    "si": 296.8,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "oxidizer_injection_pressure": {
+    "value": 16.778,
+    "unit": "MPa",
+    "printed_alt": 2433.3,
+    "printed_alt_unit": "psia",
+    "si": 16778000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "oxidizer_injection_temperature": {
+    "value": 111.6,
+    "unit": "K",
+    "printed_alt": 200.9,
+    "printed_alt_unit": "R",
+    "si": 111.6,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "propellant_mass_flow": {
+    "value": 3.12,
+    "unit": "kg/s",
+    "printed_alt": 6.878,
+    "printed_alt_unit": "lbm/s",
+    "si": 3.12,
+    "si_unit": "kg/s",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "vacuum_thrust_coefficient": {
+    "value": 2.014,
+    "unit": "-",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "C_F,V = F_V/(P_c,e A_t) (Eq. 7)."
+   },
+   "vacuum_thrust_coefficient_efficiency": {
+    "value": 97.0,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "Relative to CEC ODE C_F,V (Eq. 10)."
+   },
+   "vacuum_isp": {
+    "value": 487.2,
+    "unit": "s",
+    "si": 4777.9704,
+    "si_unit": "N*s/kg (x g=9.807 as printed in Symbols)",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "I_sp,V = F_V/(mdot g) (Eq. 8)."
+   },
+   "vacuum_isp_efficiency": {
+    "value": 96.4,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "Relative to CEC ODE Isp (Eq. 11)."
+   },
+   "tdk_prediction": {
+    "value": null,
+    "note": "TP-3576 gives no TDK prediction for the altitude readings (TDK C_F appears only in Table I for the eps 10.7/4 calibration firings)."
+   },
+   "wall_static_pressure": {
+    "locator": "TP-3576 PDF p20 (printed p18) Table III; TP-3576 PDF p21 (printed p19) Table III concluded",
+    "origin": "measured",
+    "points": [
+     {
+      "area_ratio": 100,
+      "p_kPa": 17.2,
+      "p_psia": 2.495,
+      "p_Pa": 17200.0,
+      "p_over_pce": 0.0011776788770968846
+     },
+     {
+      "area_ratio": 200,
+      "p_kPa": 7.426,
+      "p_psia": 1.077,
+      "p_Pa": 7426.0,
+      "p_over_pce": 0.0005084560082163642
+     },
+     {
+      "area_ratio": 300,
+      "p_kPa": 4.656,
+      "p_psia": 0.6753,
+      "p_Pa": 4656.0,
+      "p_over_pce": 0.0003187949332420404
+     },
+     {
+      "area_ratio": 388,
+      "p_kPa": 3.512,
+      "p_psia": 0.5093,
+      "p_Pa": 3512.0,
+      "p_over_pce": 0.0002404655939746662
+     },
+     {
+      "area_ratio": 500,
+      "p_kPa": 2.535,
+      "p_psia": 0.3676,
+      "p_Pa": 2535.0,
+      "p_over_pce": 0.00017357069496747688
+     },
+     {
+      "area_ratio": 635,
+      "p_kPa": 1.854,
+      "p_psia": 0.2689,
+      "p_Pa": 1854.0,
+      "p_over_pce": 0.0001269428277986991
+     },
+     {
+      "area_ratio": 800,
+      "p_kPa": 1.362,
+      "p_psia": 0.1975,
+      "p_Pa": 1362.0,
+      "p_over_pce": 9.325573433755564e-05
+     },
+     {
+      "area_ratio": 975,
+      "p_kPa": 1.048,
+      "p_psia": 0.152,
+      "p_Pa": 1048.0,
+      "p_over_pce": 7.175624786032181e-05
+     }
+    ],
+    "note": "p_over_pce derived_by_us = p / P_c,e of the same reading. The 440:1 nozzle taps are labelled 101.2/202.4/303.6/392.7, i.e. the 1025:1 tap labels times 5.067/5.007 (= 1.012), consistent with the same tap stations and a different throat piece."
+   }
+  },
+  {
+   "reading": 577,
+   "configuration": "full_1025",
+   "propellants": "GH2 / LOX (TP-3576 PDF p4 text: gaseous hydrogen fuel circuit, liquid oxygen oxidizer circuit)",
+   "throat_area": {
+    "value": 5.067,
+    "unit": "cm2",
+    "printed_alt": 0.7854,
+    "printed_alt_unit": "in.2",
+    "si": 0.0005067,
+    "si_unit": "m2",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Average of daily throat-diameter measurements; one value per hardware piece (PDF p9 text)."
+   },
+   "area_ratio": {
+    "value": 1025.0,
+    "unit": "-",
+    "origin": "measured_design_geometry",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_injector_end": {
+    "value": 14.429,
+    "unit": "MPa",
+    "printed_alt": 2092.7,
+    "printed_alt_unit": "psia",
+    "si": 14429000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_momentum_corrected": {
+    "value": 14.373,
+    "unit": "MPa",
+    "printed_alt": 2084.6,
+    "printed_alt_unit": "psia",
+    "si": 14373000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_effective": {
+    "value": 14.225,
+    "unit": "MPa",
+    "printed_alt": 2063.1,
+    "printed_alt_unit": "psia",
+    "si": 14225000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "P_c,e = P_c,T * (0.994 - 0.00099 O/F); correlation calibrated in eps 10.7/4 sea-level firings with P_c,e = F_V/(C_F,V,TDK * A_t) (Eqs. 3-5, Fig. 7, PDF p9-p10). P_c,e therefore embeds a TDK thrust-coefficient calibration."
+   },
+   "mixture_ratio": {
+    "value": 4.47,
+    "unit": "O/F mass",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "vacuum_thrust": {
+    "value": 14010.0,
+    "unit": "N",
+    "printed_alt": 3149.8,
+    "printed_alt_unit": "lbf",
+    "si": 14010.0,
+    "si_unit": "N",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Measured thrust with aneroid correction plus Pa*A_exit vacuum correction (Eq. 2, PDF p8-p9)."
+   },
+   "ambient_pressure": {
+    "value": 1.446,
+    "unit": "kPa",
+    "printed_alt": 0.2097,
+    "printed_alt_unit": "psia",
+    "si": 1446.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "cstar": {
+    "value": 2467.0,
+    "unit": "m/s",
+    "printed_alt": 8094.0,
+    "printed_alt_unit": "ft/s",
+    "si": 2467.0,
+    "si_unit": "m/s",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "c* = P_c,e A_t / mdot (Eq. 6)."
+   },
+   "cstar_efficiency": {
+    "value": 99.8,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Relative to CEC ODE c* with measured inlet enthalpy (Eq. 9)."
+   },
+   "fuel_injection_pressure": {
+    "value": 18.353,
+    "unit": "MPa",
+    "printed_alt": 2661.8,
+    "printed_alt_unit": "psia",
+    "si": 18353000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "fuel_injection_temperature": {
+    "value": 296.8,
+    "unit": "K",
+    "printed_alt": 534.3,
+    "printed_alt_unit": "R",
+    "si": 296.8,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "oxidizer_injection_pressure": {
+    "value": 15.998,
+    "unit": "MPa",
+    "printed_alt": 2320.3,
+    "printed_alt_unit": "psia",
+    "si": 15998000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "oxidizer_injection_temperature": {
+    "value": 115.0,
+    "unit": "K",
+    "printed_alt": 207.0,
+    "printed_alt_unit": "R",
+    "si": 115.0,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "propellant_mass_flow": {
+    "value": 2.922,
+    "unit": "kg/s",
+    "printed_alt": 6.441,
+    "printed_alt_unit": "lbm/s",
+    "si": 2.922,
+    "si_unit": "kg/s",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "vacuum_thrust_coefficient": {
+    "value": 1.944,
+    "unit": "-",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "C_F,V = F_V/(P_c,e A_t) (Eq. 7)."
+   },
+   "vacuum_thrust_coefficient_efficiency": {
+    "value": 97.3,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "Relative to CEC ODE C_F,V (Eq. 10)."
+   },
+   "vacuum_isp": {
+    "value": 489.0,
+    "unit": "s",
+    "si": 4795.6230000000005,
+    "si_unit": "N*s/kg (x g=9.807 as printed in Symbols)",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "I_sp,V = F_V/(mdot g) (Eq. 8)."
+   },
+   "vacuum_isp_efficiency": {
+    "value": 97.1,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "Relative to CEC ODE Isp (Eq. 11)."
+   },
+   "tdk_prediction": {
+    "value": null,
+    "note": "TP-3576 gives no TDK prediction for the altitude readings (TDK C_F appears only in Table I for the eps 10.7/4 calibration firings)."
+   },
+   "wall_static_pressure": {
+    "locator": "TP-3576 PDF p20 (printed p18) Table III; TP-3576 PDF p21 (printed p19) Table III concluded",
+    "origin": "measured",
+    "points": [
+     {
+      "area_ratio": 100,
+      "p_kPa": 16.8,
+      "p_psia": 2.436,
+      "p_Pa": 16800.0,
+      "p_over_pce": 0.0011810193321616872
+     },
+     {
+      "area_ratio": 200,
+      "p_kPa": 7.302,
+      "p_psia": 1.059,
+      "p_Pa": 7302.0,
+      "p_over_pce": 0.0005133216168717047
+     },
+     {
+      "area_ratio": 300,
+      "p_kPa": 4.41,
+      "p_psia": 0.6396,
+      "p_Pa": 4410.0,
+      "p_over_pce": 0.0003100175746924429
+     },
+     {
+      "area_ratio": 388,
+      "p_kPa": 3.232,
+      "p_psia": 0.4688,
+      "p_Pa": 3232.0,
+      "p_over_pce": 0.00022720562390158173
+     },
+     {
+      "area_ratio": 500,
+      "p_kPa": 2.289,
+      "p_psia": 0.332,
+      "p_Pa": 2289.0,
+      "p_over_pce": 0.00016091388400702987
+     },
+     {
+      "area_ratio": 635,
+      "p_kPa": 1.674,
+      "p_psia": 0.2428,
+      "p_Pa": 1674.0,
+      "p_over_pce": 0.00011768014059753955
+     },
+     {
+      "area_ratio": 800,
+      "p_kPa": 1.246,
+      "p_psia": 0.1807,
+      "p_Pa": 1246.0,
+      "p_over_pce": 8.759226713532513e-05
+     },
+     {
+      "area_ratio": 975,
+      "p_kPa": 0.955,
+      "p_psia": 0.1385,
+      "p_Pa": 955.0,
+      "p_over_pce": 6.713532513181019e-05
+     }
+    ],
+    "note": "p_over_pce derived_by_us = p / P_c,e of the same reading. The 440:1 nozzle taps are labelled 101.2/202.4/303.6/392.7, i.e. the 1025:1 tap labels times 5.067/5.007 (= 1.012), consistent with the same tap stations and a different throat piece."
+   }
+  },
+  {
+   "reading": 580,
+   "configuration": "full_1025",
+   "propellants": "GH2 / LOX (TP-3576 PDF p4 text: gaseous hydrogen fuel circuit, liquid oxygen oxidizer circuit)",
+   "throat_area": {
+    "value": 5.067,
+    "unit": "cm2",
+    "printed_alt": 0.7854,
+    "printed_alt_unit": "in.2",
+    "si": 0.0005067,
+    "si_unit": "m2",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Average of daily throat-diameter measurements; one value per hardware piece (PDF p9 text)."
+   },
+   "area_ratio": {
+    "value": 1025.0,
+    "unit": "-",
+    "origin": "measured_design_geometry",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_injector_end": {
+    "value": 16.586,
+    "unit": "MPa",
+    "printed_alt": 2405.5,
+    "printed_alt_unit": "psia",
+    "si": 16585999.999999998,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_momentum_corrected": {
+    "value": 16.531,
+    "unit": "MPa",
+    "printed_alt": 2397.5,
+    "printed_alt_unit": "psia",
+    "si": 16530999.999999998,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_effective": {
+    "value": 16.364,
+    "unit": "MPa",
+    "printed_alt": 2373.3,
+    "printed_alt_unit": "psia",
+    "si": 16364000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "P_c,e = P_c,T * (0.994 - 0.00099 O/F); correlation calibrated in eps 10.7/4 sea-level firings with P_c,e = F_V/(C_F,V,TDK * A_t) (Eqs. 3-5, Fig. 7, PDF p9-p10). P_c,e therefore embeds a TDK thrust-coefficient calibration."
+   },
+   "mixture_ratio": {
+    "value": 4.27,
+    "unit": "O/F mass",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "vacuum_thrust": {
+    "value": 16109.0,
+    "unit": "N",
+    "printed_alt": 3621.7,
+    "printed_alt_unit": "lbf",
+    "si": 16109.0,
+    "si_unit": "N",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Measured thrust with aneroid correction plus Pa*A_exit vacuum correction (Eq. 2, PDF p8-p9)."
+   },
+   "ambient_pressure": {
+    "value": 1.582,
+    "unit": "kPa",
+    "printed_alt": 0.2295,
+    "printed_alt_unit": "psia",
+    "si": 1582.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "cstar": {
+    "value": 2490.0,
+    "unit": "m/s",
+    "printed_alt": 8170.0,
+    "printed_alt_unit": "ft/s",
+    "si": 2490.0,
+    "si_unit": "m/s",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "c* = P_c,e A_t / mdot (Eq. 6)."
+   },
+   "cstar_efficiency": {
+    "value": 100.2,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Relative to CEC ODE c* with measured inlet enthalpy (Eq. 9)."
+   },
+   "fuel_injection_pressure": {
+    "value": 21.422,
+    "unit": "MPa",
+    "printed_alt": 3106.9,
+    "printed_alt_unit": "psia",
+    "si": 21422000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "fuel_injection_temperature": {
+    "value": 298.9,
+    "unit": "K",
+    "printed_alt": 538.1,
+    "printed_alt_unit": "R",
+    "si": 298.9,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "oxidizer_injection_pressure": {
+    "value": 18.521,
+    "unit": "MPa",
+    "printed_alt": 2686.1,
+    "printed_alt_unit": "psia",
+    "si": 18521000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "oxidizer_injection_temperature": {
+    "value": 106.6,
+    "unit": "K",
+    "printed_alt": 191.8,
+    "printed_alt_unit": "R",
+    "si": 106.6,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "propellant_mass_flow": {
+    "value": 3.329,
+    "unit": "kg/s",
+    "printed_alt": 7.34,
+    "printed_alt_unit": "lbm/s",
+    "si": 3.329,
+    "si_unit": "kg/s",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "vacuum_thrust_coefficient": {
+    "value": 1.943,
+    "unit": "-",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "C_F,V = F_V/(P_c,e A_t) (Eq. 7)."
+   },
+   "vacuum_thrust_coefficient_efficiency": {
+    "value": 97.9,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "Relative to CEC ODE C_F,V (Eq. 10)."
+   },
+   "vacuum_isp": {
+    "value": 493.4,
+    "unit": "s",
+    "si": 4838.7738,
+    "si_unit": "N*s/kg (x g=9.807 as printed in Symbols)",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "I_sp,V = F_V/(mdot g) (Eq. 8)."
+   },
+   "vacuum_isp_efficiency": {
+    "value": 98.2,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "Relative to CEC ODE Isp (Eq. 11)."
+   },
+   "tdk_prediction": {
+    "value": null,
+    "note": "TP-3576 gives no TDK prediction for the altitude readings (TDK C_F appears only in Table I for the eps 10.7/4 calibration firings)."
+   },
+   "wall_static_pressure": {
+    "locator": "TP-3576 PDF p20 (printed p18) Table III; TP-3576 PDF p21 (printed p19) Table III concluded",
+    "origin": "measured",
+    "points": [
+     {
+      "area_ratio": 100,
+      "p_kPa": 19.09,
+      "p_psia": 2.769,
+      "p_Pa": 19090.0,
+      "p_over_pce": 0.0011665851869958445
+     },
+     {
+      "area_ratio": 200,
+      "p_kPa": 8.253,
+      "p_psia": 1.197,
+      "p_Pa": 8253.0,
+      "p_over_pce": 0.0005043387924712784
+     },
+     {
+      "area_ratio": 300,
+      "p_kPa": 4.955,
+      "p_psia": 0.7186,
+      "p_Pa": 4955.0,
+      "p_over_pce": 0.00030279882669274015
+     },
+     {
+      "area_ratio": 388,
+      "p_kPa": 3.609,
+      "p_psia": 0.5234,
+      "p_Pa": 3609.0,
+      "p_over_pce": 0.00022054509899780005
+     },
+     {
+      "area_ratio": 500,
+      "p_kPa": 2.549,
+      "p_psia": 0.3697,
+      "p_Pa": 2549.0,
+      "p_over_pce": 0.0001557687606942068
+     },
+     {
+      "area_ratio": 635,
+      "p_kPa": 1.872,
+      "p_psia": 0.2715,
+      "p_Pa": 1872.0,
+      "p_over_pce": 0.00011439745783427036
+     },
+     {
+      "area_ratio": 800,
+      "p_kPa": 1.38,
+      "p_psia": 0.2002,
+      "p_Pa": 1380.0,
+      "p_over_pce": 8.433145930090443e-05
+     },
+     {
+      "area_ratio": 975,
+      "p_kPa": 1.069,
+      "p_psia": 0.1551,
+      "p_Pa": 1069.0,
+      "p_over_pce": 6.532632608164264e-05
+     }
+    ],
+    "note": "p_over_pce derived_by_us = p / P_c,e of the same reading. The 440:1 nozzle taps are labelled 101.2/202.4/303.6/392.7, i.e. the 1025:1 tap labels times 5.067/5.007 (= 1.012), consistent with the same tap stations and a different throat piece."
+   }
+  },
+  {
+   "reading": 601,
+   "configuration": "truncated_440",
+   "propellants": "GH2 / LOX (TP-3576 PDF p4 text: gaseous hydrogen fuel circuit, liquid oxygen oxidizer circuit)",
+   "throat_area": {
+    "value": 5.007,
+    "unit": "cm2",
+    "printed_alt": 0.776,
+    "printed_alt_unit": "in.2",
+    "si": 0.0005007,
+    "si_unit": "m2",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Average of daily throat-diameter measurements; one value per hardware piece (PDF p9 text)."
+   },
+   "area_ratio": {
+    "value": 440.0,
+    "unit": "-",
+    "origin": "measured_design_geometry",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_injector_end": {
+    "value": 12.993,
+    "unit": "MPa",
+    "printed_alt": 1884.4,
+    "printed_alt_unit": "psia",
+    "si": 12993000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_momentum_corrected": {
+    "value": 12.923,
+    "unit": "MPa",
+    "printed_alt": 1874.3,
+    "printed_alt_unit": "psia",
+    "si": 12923000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_effective": {
+    "value": 12.768,
+    "unit": "MPa",
+    "printed_alt": 1851.8,
+    "printed_alt_unit": "psia",
+    "si": 12768000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "P_c,e = P_c,T * (0.994 - 0.00099 O/F); correlation calibrated in eps 10.7/4 sea-level firings with P_c,e = F_V/(C_F,V,TDK * A_t) (Eqs. 3-5, Fig. 7, PDF p9-p10). P_c,e therefore embeds a TDK thrust-coefficient calibration."
+   },
+   "mixture_ratio": {
+    "value": 6.15,
+    "unit": "O/F mass",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "vacuum_thrust": {
+    "value": 12498.0,
+    "unit": "N",
+    "printed_alt": 2809.7,
+    "printed_alt_unit": "lbf",
+    "si": 12498.0,
+    "si_unit": "N",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Measured thrust with aneroid correction plus Pa*A_exit vacuum correction (Eq. 2, PDF p8-p9)."
+   },
+   "ambient_pressure": {
+    "value": 0.9143,
+    "unit": "kPa",
+    "printed_alt": 0.1326,
+    "printed_alt_unit": "psia",
+    "si": 914.3,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "cstar": {
+    "value": 2328.0,
+    "unit": "m/s",
+    "printed_alt": 7637.0,
+    "printed_alt_unit": "ft/s",
+    "si": 2328.0,
+    "si_unit": "m/s",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "c* = P_c,e A_t / mdot (Eq. 6)."
+   },
+   "cstar_efficiency": {
+    "value": 99.2,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Relative to CEC ODE c* with measured inlet enthalpy (Eq. 9)."
+   },
+   "fuel_injection_pressure": {
+    "value": 15.311,
+    "unit": "MPa",
+    "printed_alt": 2220.6,
+    "printed_alt_unit": "psia",
+    "si": 15311000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "fuel_injection_temperature": {
+    "value": 300.7,
+    "unit": "K",
+    "printed_alt": 541.3,
+    "printed_alt_unit": "R",
+    "si": 300.7,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "oxidizer_injection_pressure": {
+    "value": 14.48,
+    "unit": "MPa",
+    "printed_alt": 2100.1,
+    "printed_alt_unit": "psia",
+    "si": 14480000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "oxidizer_injection_temperature": {
+    "value": 109.1,
+    "unit": "K",
+    "printed_alt": 196.3,
+    "printed_alt_unit": "R",
+    "si": 109.1,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "propellant_mass_flow": {
+    "value": 2.746,
+    "unit": "kg/s",
+    "printed_alt": 6.054,
+    "printed_alt_unit": "lbm/s",
+    "si": 2.746,
+    "si_unit": "kg/s",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "vacuum_thrust_coefficient": {
+    "value": 1.955,
+    "unit": "-",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "C_F,V = F_V/(P_c,e A_t) (Eq. 7)."
+   },
+   "vacuum_thrust_coefficient_efficiency": {
+    "value": 94.0,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "Relative to CEC ODE C_F,V (Eq. 10)."
+   },
+   "vacuum_isp": {
+    "value": 464.1,
+    "unit": "s",
+    "si": 4551.4287,
+    "si_unit": "N*s/kg (x g=9.807 as printed in Symbols)",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "I_sp,V = F_V/(mdot g) (Eq. 8)."
+   },
+   "vacuum_isp_efficiency": {
+    "value": 93.2,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "Relative to CEC ODE Isp (Eq. 11)."
+   },
+   "tdk_prediction": {
+    "value": null,
+    "note": "TP-3576 gives no TDK prediction for the altitude readings (TDK C_F appears only in Table I for the eps 10.7/4 calibration firings)."
+   },
+   "wall_static_pressure": {
+    "locator": "TP-3576 PDF p20 (printed p18) Table III",
+    "origin": "measured",
+    "points": [
+     {
+      "area_ratio": 101.2,
+      "p_kPa": 14.78,
+      "p_psia": 2.143,
+      "p_Pa": 14780.0,
+      "p_over_pce": 0.0011575814536340851
+     },
+     {
+      "area_ratio": 202.4,
+      "p_kPa": 6.847,
+      "p_psia": 0.993,
+      "p_Pa": 6847.0,
+      "p_over_pce": 0.0005362625313283208
+     },
+     {
+      "area_ratio": 303.6,
+      "p_kPa": 4.028,
+      "p_psia": 0.5842,
+      "p_Pa": 4027.9999999999995,
+      "p_over_pce": 0.00031547619047619046
+     },
+     {
+      "area_ratio": 392.7,
+      "p_kPa": 3.026,
+      "p_psia": 0.4389,
+      "p_Pa": 3026.0,
+      "p_over_pce": 0.00023699874686716792
+     }
+    ],
+    "note": "p_over_pce derived_by_us = p / P_c,e of the same reading. The 440:1 nozzle taps are labelled 101.2/202.4/303.6/392.7, i.e. the 1025:1 tap labels times 5.067/5.007 (= 1.012), consistent with the same tap stations and a different throat piece."
+   }
+  },
+  {
+   "reading": 602,
+   "configuration": "truncated_440",
+   "propellants": "GH2 / LOX (TP-3576 PDF p4 text: gaseous hydrogen fuel circuit, liquid oxygen oxidizer circuit)",
+   "throat_area": {
+    "value": 5.007,
+    "unit": "cm2",
+    "printed_alt": 0.776,
+    "printed_alt_unit": "in.2",
+    "si": 0.0005007,
+    "si_unit": "m2",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Average of daily throat-diameter measurements; one value per hardware piece (PDF p9 text)."
+   },
+   "area_ratio": {
+    "value": 440.0,
+    "unit": "-",
+    "origin": "measured_design_geometry",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_injector_end": {
+    "value": 12.74,
+    "unit": "MPa",
+    "printed_alt": 1847.7,
+    "printed_alt_unit": "psia",
+    "si": 12740000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_momentum_corrected": {
+    "value": 12.681,
+    "unit": "MPa",
+    "printed_alt": 1839.2,
+    "printed_alt_unit": "psia",
+    "si": 12681000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_effective": {
+    "value": 12.542,
+    "unit": "MPa",
+    "printed_alt": 1819.0,
+    "printed_alt_unit": "psia",
+    "si": 12542000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "P_c,e = P_c,T * (0.994 - 0.00099 O/F); correlation calibrated in eps 10.7/4 sea-level firings with P_c,e = F_V/(C_F,V,TDK * A_t) (Eqs. 3-5, Fig. 7, PDF p9-p10). P_c,e therefore embeds a TDK thrust-coefficient calibration."
+   },
+   "mixture_ratio": {
+    "value": 5.11,
+    "unit": "O/F mass",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "vacuum_thrust": {
+    "value": 11923.0,
+    "unit": "N",
+    "printed_alt": 2680.5,
+    "printed_alt_unit": "lbf",
+    "si": 11923.0,
+    "si_unit": "N",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Measured thrust with aneroid correction plus Pa*A_exit vacuum correction (Eq. 2, PDF p8-p9)."
+   },
+   "ambient_pressure": {
+    "value": 0.7812,
+    "unit": "kPa",
+    "printed_alt": 0.1133,
+    "printed_alt_unit": "psia",
+    "si": 781.2,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "cstar": {
+    "value": 2416.0,
+    "unit": "m/s",
+    "printed_alt": 7925.0,
+    "printed_alt_unit": "ft/s",
+    "si": 2416.0,
+    "si_unit": "m/s",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "c* = P_c,e A_t / mdot (Eq. 6)."
+   },
+   "cstar_efficiency": {
+    "value": 99.5,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Relative to CEC ODE c* with measured inlet enthalpy (Eq. 9)."
+   },
+   "fuel_injection_pressure": {
+    "value": 15.57,
+    "unit": "MPa",
+    "printed_alt": 2258.2,
+    "printed_alt_unit": "psia",
+    "si": 15570000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "fuel_injection_temperature": {
+    "value": 299.5,
+    "unit": "K",
+    "printed_alt": 539.1,
+    "printed_alt_unit": "R",
+    "si": 299.5,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "oxidizer_injection_pressure": {
+    "value": 14.011,
+    "unit": "MPa",
+    "printed_alt": 2032.1,
+    "printed_alt_unit": "psia",
+    "si": 14011000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "oxidizer_injection_temperature": {
+    "value": 109.6,
+    "unit": "K",
+    "printed_alt": 197.2,
+    "printed_alt_unit": "R",
+    "si": 109.6,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "propellant_mass_flow": {
+    "value": 2.6,
+    "unit": "kg/s",
+    "printed_alt": 5.731,
+    "printed_alt_unit": "lbm/s",
+    "si": 2.6,
+    "si_unit": "kg/s",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "vacuum_thrust_coefficient": {
+    "value": 1.899,
+    "unit": "-",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "C_F,V = F_V/(P_c,e A_t) (Eq. 7)."
+   },
+   "vacuum_thrust_coefficient_efficiency": {
+    "value": 94.2,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "Relative to CEC ODE C_F,V (Eq. 10)."
+   },
+   "vacuum_isp": {
+    "value": 467.7,
+    "unit": "s",
+    "si": 4586.7339,
+    "si_unit": "N*s/kg (x g=9.807 as printed in Symbols)",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "I_sp,V = F_V/(mdot g) (Eq. 8)."
+   },
+   "vacuum_isp_efficiency": {
+    "value": 93.7,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "Relative to CEC ODE Isp (Eq. 11)."
+   },
+   "tdk_prediction": {
+    "value": null,
+    "note": "TP-3576 gives no TDK prediction for the altitude readings (TDK C_F appears only in Table I for the eps 10.7/4 calibration firings)."
+   },
+   "wall_static_pressure": {
+    "locator": "TP-3576 PDF p20 (printed p18) Table III",
+    "origin": "measured",
+    "points": [
+     {
+      "area_ratio": 101.2,
+      "p_kPa": 14.79,
+      "p_psia": 2.145,
+      "p_Pa": 14790.0,
+      "p_over_pce": 0.001179237761122628
+     },
+     {
+      "area_ratio": 202.4,
+      "p_kPa": 6.723,
+      "p_psia": 0.975,
+      "p_Pa": 6723.0,
+      "p_over_pce": 0.0005360389092648701
+     },
+     {
+      "area_ratio": 303.6,
+      "p_kPa": 4.003,
+      "p_psia": 0.5805,
+      "p_Pa": 4003.0,
+      "p_over_pce": 0.0003191675968745017
+     },
+     {
+      "area_ratio": 392.7,
+      "p_kPa": 2.968,
+      "p_psia": 0.4305,
+      "p_Pa": 2968.0,
+      "p_over_pce": 0.00023664487322596077
+     }
+    ],
+    "note": "p_over_pce derived_by_us = p / P_c,e of the same reading. The 440:1 nozzle taps are labelled 101.2/202.4/303.6/392.7, i.e. the 1025:1 tap labels times 5.067/5.007 (= 1.012), consistent with the same tap stations and a different throat piece."
+   }
+  },
+  {
+   "reading": 603,
+   "configuration": "truncated_440",
+   "propellants": "GH2 / LOX (TP-3576 PDF p4 text: gaseous hydrogen fuel circuit, liquid oxygen oxidizer circuit)",
+   "throat_area": {
+    "value": 5.007,
+    "unit": "cm2",
+    "printed_alt": 0.776,
+    "printed_alt_unit": "in.2",
+    "si": 0.0005007,
+    "si_unit": "m2",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Average of daily throat-diameter measurements; one value per hardware piece (PDF p9 text)."
+   },
+   "area_ratio": {
+    "value": 440.0,
+    "unit": "-",
+    "origin": "measured_design_geometry",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_injector_end": {
+    "value": 12.621,
+    "unit": "MPa",
+    "printed_alt": 1830.4,
+    "printed_alt_unit": "psia",
+    "si": 12621000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_momentum_corrected": {
+    "value": 12.581,
+    "unit": "MPa",
+    "printed_alt": 1824.7,
+    "printed_alt_unit": "psia",
+    "si": 12581000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "chamber_pressure_effective": {
+    "value": 12.457,
+    "unit": "MPa",
+    "printed_alt": 1806.7,
+    "printed_alt_unit": "psia",
+    "si": 12457000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "P_c,e = P_c,T * (0.994 - 0.00099 O/F); correlation calibrated in eps 10.7/4 sea-level firings with P_c,e = F_V/(C_F,V,TDK * A_t) (Eqs. 3-5, Fig. 7, PDF p9-p10). P_c,e therefore embeds a TDK thrust-coefficient calibration."
+   },
+   "mixture_ratio": {
+    "value": 4.01,
+    "unit": "O/F mass",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "vacuum_thrust": {
+    "value": 11450.0,
+    "unit": "N",
+    "printed_alt": 2574.1,
+    "printed_alt_unit": "lbf",
+    "si": 11450.0,
+    "si_unit": "N",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Measured thrust with aneroid correction plus Pa*A_exit vacuum correction (Eq. 2, PDF p8-p9)."
+   },
+   "ambient_pressure": {
+    "value": 0.6943,
+    "unit": "kPa",
+    "printed_alt": 0.1007,
+    "printed_alt_unit": "psia",
+    "si": 694.3000000000001,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II"
+   },
+   "cstar": {
+    "value": 2497.0,
+    "unit": "m/s",
+    "printed_alt": 8192.0,
+    "printed_alt_unit": "ft/s",
+    "si": 2497.0,
+    "si_unit": "m/s",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "c* = P_c,e A_t / mdot (Eq. 6)."
+   },
+   "cstar_efficiency": {
+    "value": 100.0,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p18 (printed p16) Table II",
+    "note": "Relative to CEC ODE c* with measured inlet enthalpy (Eq. 9)."
+   },
+   "fuel_injection_pressure": {
+    "value": 16.431,
+    "unit": "MPa",
+    "printed_alt": 2383.1,
+    "printed_alt_unit": "psia",
+    "si": 16431000.000000002,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "fuel_injection_temperature": {
+    "value": 299.3,
+    "unit": "K",
+    "printed_alt": 538.8,
+    "printed_alt_unit": "R",
+    "si": 299.3,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "oxidizer_injection_pressure": {
+    "value": 13.707,
+    "unit": "MPa",
+    "printed_alt": 1987.9,
+    "printed_alt_unit": "psia",
+    "si": 13707000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "oxidizer_injection_temperature": {
+    "value": 113.0,
+    "unit": "K",
+    "printed_alt": 203.4,
+    "printed_alt_unit": "R",
+    "si": 113.0,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "propellant_mass_flow": {
+    "value": 2.498,
+    "unit": "kg/s",
+    "printed_alt": 5.506,
+    "printed_alt_unit": "lbm/s",
+    "si": 2.498,
+    "si_unit": "kg/s",
+    "origin": "measured",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded"
+   },
+   "vacuum_thrust_coefficient": {
+    "value": 1.836,
+    "unit": "-",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "C_F,V = F_V/(P_c,e A_t) (Eq. 7)."
+   },
+   "vacuum_thrust_coefficient_efficiency": {
+    "value": 94.2,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "Relative to CEC ODE C_F,V (Eq. 10)."
+   },
+   "vacuum_isp": {
+    "value": 467.5,
+    "unit": "s",
+    "si": 4584.7725,
+    "si_unit": "N*s/kg (x g=9.807 as printed in Symbols)",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "I_sp,V = F_V/(mdot g) (Eq. 8)."
+   },
+   "vacuum_isp_efficiency": {
+    "value": 94.1,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-3576 PDF p19 (printed p17) Table II concluded",
+    "note": "Relative to CEC ODE Isp (Eq. 11)."
+   },
+   "tdk_prediction": {
+    "value": null,
+    "note": "TP-3576 gives no TDK prediction for the altitude readings (TDK C_F appears only in Table I for the eps 10.7/4 calibration firings)."
+   },
+   "wall_static_pressure": {
+    "locator": "TP-3576 PDF p20 (printed p18) Table III",
+    "origin": "measured",
+    "points": [
+     {
+      "area_ratio": 101.2,
+      "p_kPa": 13.68,
+      "p_psia": 1.984,
+      "p_Pa": 13680.0,
+      "p_over_pce": 0.0010981777313960022
+     },
+     {
+      "area_ratio": 202.4,
+      "p_kPa": 6.172,
+      "p_psia": 0.8952,
+      "p_Pa": 6172.0,
+      "p_over_pce": 0.0004954643975274946
+     },
+     {
+      "area_ratio": 303.6,
+      "p_kPa": 3.725,
+      "p_psia": 0.5403,
+      "p_Pa": 3725.0,
+      "p_over_pce": 0.00029902865858553426
+     },
+     {
+      "area_ratio": 392.7,
+      "p_kPa": 2.755,
+      "p_psia": 0.3996,
+      "p_Pa": 2755.0,
+      "p_over_pce": 0.00022116079312836157
+     }
+    ],
+    "note": "p_over_pce derived_by_us = p / P_c,e of the same reading. The 440:1 nozzle taps are labelled 101.2/202.4/303.6/392.7, i.e. the 1025:1 tap labels times 5.067/5.007 (= 1.012), consistent with the same tap stations and a different throat piece."
+   }
+  }
+ ],
+ "not_transcribed": {
+  "table_I_atmospheric_tests": "PDF p16-p17: eps 10.7 and 4 calibration firings. Their P_c,e is defined from TDK C_F (Eq. 5), so their C_F is TDK by construction; not a nozzle-model observation.",
+  "table_IV_wall_temperatures": "PDF p23-p24, outside-wall thermocouples; heat-transfer data, not needed for N3.",
+  "figure_fits": "Least-squares fits printed in Figures 8, 10-13 (PDF p11-p14) are author regressions of the tabulated data; not transcribed."
+ },
+ "transcription_notes": [
+  "Figure 6 row 10 radius 3.8572 cm / 1.5186 in differs from TP-2725 Figure 3 (4.2001 / 1.6536); see tp2725.json note. Figure 6 row 34 axial 105.3071 cm vs 41.3532 in (= 105.037 cm): digit transposition in TP-3576.",
+  "Figure 4 prints chamber diameter '5.22 (2.005)'; 5.22 cm = 2.055 in. (TP-2725 PDF p5 gives 5.2197 cm (2.055 in.)).",
+  "Definition check (derived_by_us) for reading 569: F_V/(P_c,e A_t) = 11863/(12.326e6*5.067e-4) = 1.8994 (printed 1.900); P_c,e A_t/mdot = 2476.5 m/s (printed 2476); F_V/(mdot*9.807) = 479.6 s (printed 479.6). TP-3576 values are internally consistent with Eqs. 6-8.",
+  "Report-implied ODE references (derived_by_us): C_F,V,ODE = C_F,V/eta_CF etc.; efficiencies printed to 0.1 % so implied references carry about +/-0.05 % rounding."
+ ]
+}

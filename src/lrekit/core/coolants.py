@@ -15,6 +15,9 @@ _COOLANT_ALIASES = {
     "h2": "hydrogen",
     "ethanol": "ethanol",
     "water": "water",
+    "nitrogen": "nitrogen",
+    "n2": "nitrogen",
+    "gn2": "nitrogen",
 }
 
 

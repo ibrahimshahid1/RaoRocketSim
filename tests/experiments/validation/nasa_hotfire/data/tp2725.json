@@ -1,0 +1,3239 @@
+{
+ "schema": "lrekit.validation.nasa_hotfire.transcription/v1",
+ "source": {
+  "id": "ntrs_19870015990",
+  "report": "NASA TP-2725 (AIAA-87-2069)",
+  "title": "Comparison of Theoretical and Experimental Thrust Performance of a 1030:1 Area Ratio Rocket Nozzle at a Chamber Pressure of 2413 kN/m2 (350 psia)",
+  "authors": [
+   "Tamara A. Smith",
+   "Albert J. Pavli",
+   "Kenneth J. Kacynski"
+  ],
+  "date": "August 1987",
+  "pdf": "src/lrekit/data/raw/ntrs_19870015990/source.pdf",
+  "pdf_pages": 24,
+  "sha256": "dfaef22c8ca4e57bae0d5b26ad553699ccf7a2d71011dd87954d2bcee18a914f",
+  "page_convention": "PDF page numbers are 1-based in the PDF file; printed page = PDF page - 2."
+ },
+ "review": {
+  "reviewer": "claude-agent-n3 2026-12-05",
+  "review_state": "TRANSCRIBED_AGENT_REVIEWED_NOT_OWNER_REVIEWED",
+  "method": "Pages rendered with pdftoppm at 150 dpi (and 300/400 dpi crops for every table cell) and read as images; pdftotext -layout used only as a cross-check. Every number below was read from the image. Unit pairs (SI vs US) were cross-checked numerically; inconsistencies are listed under transcription_notes, never silently corrected.",
+  "pages_read": [
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   23
+  ]
+ },
+ "related_campaign": {
+  "statement": "TP-2725, TP-2726 (Kacynski, Pavli, Smith 1987, heat transfer on the same 1030:1 nozzle; repo id ntrs_19870015991) and TP-2720 (Pavli, Kacynski, Smith 1987, experimental thrust performance; ref. 3) report ONE test campaign: same hardware, same RETF altitude capsule, same readings. They must not be treated as independent groups. TP-3576 (1996) re-tests the same nozzle contour (Figure 6 coordinates match except two rows, see tp3576.json) with a different (water-cooled) chamber, LOX instead of GOX, and 5-7x higher chamber pressure; it is a related-hardware campaign, not independent geometry.",
+  "independent_groups_in_this_file": 1
+ },
+ "facility_and_hardware": {
+  "facility": {
+   "value": "NASA Lewis RETF altitude test capsule; capsule pressure 0.207-0.34 kN/m2 (0.03-0.05 psia)",
+   "unit": "text",
+   "origin": "measured",
+   "locator": "TP-2725 PDF p4 text"
+  },
+  "injector": {
+   "value": "36 GO2 shower-head elements; GH2 through porous face plate",
+   "unit": "text",
+   "origin": "measured_design_geometry",
+   "locator": "TP-2725 PDF p5 text"
+  },
+  "chamber": {
+   "value": "solid copper, uncooled heat-sink, 15.24 cm (6 in.) long, ID 5.2197 cm (2.055 in.); firings < 3 s",
+   "unit": "text",
+   "origin": "measured_design_geometry",
+   "locator": "TP-2725 PDF p5 text"
+  },
+  "nozzle_sections": {
+   "value": "throat section (nickel, ceramic-coated, water jacket to eps~5) to eps 29.9; carbon-steel heat-sink section to eps 427.5; carbon-steel extension to eps 1030; 0.635 cm walls",
+   "unit": "text",
+   "origin": "measured_design_geometry",
+   "locator": "TP-2725 PDF p5 text"
+  },
+  "boundary_layer_state": {
+   "value": "laminar over entire nozzle (inferred by the authors from measured vs predicted heat flux, ref. 8 = TP-2726)",
+   "unit": "text",
+   "origin": "derived_by_author",
+   "locator": "TP-2725 PDF p7 text"
+  }
+ },
+ "geometry": {
+  "contour_type": {
+   "value": "Rao optimum (Rao Nozzle Contour Program) + BLIMP-J boundary-layer displacement correction",
+   "unit": "text",
+   "origin": "measured_design_geometry",
+   "locator": "TP-2725 PDF p5 text"
+  },
+  "throat_radius": {
+   "value": 1.27,
+   "unit": "cm",
+   "printed_alt": 0.5,
+   "printed_alt_unit": "in.",
+   "si": 0.0127,
+   "si_unit": "m",
+   "origin": "measured_design_geometry",
+   "locator": "TP-2725 PDF p6 (printed p4) Table I",
+   "note": "TDK variable RSI"
+  },
+  "throat_area_from_radius": {
+   "value": 5.0671,
+   "unit": "cm2",
+   "si": 0.0005067074790974977,
+   "si_unit": "m2",
+   "origin": "derived_by_us",
+   "locator": "pi*RSI^2 from Table I"
+  },
+  "contraction_ratio": {
+   "value": 4.223,
+   "unit": "-",
+   "origin": "measured_design_geometry",
+   "locator": "TP-2725 PDF p6 (printed p4) Table I",
+   "note": "TDK ECRAT"
+  },
+  "inlet_wall_radius_over_rt": {
+   "value": 2.0,
+   "unit": "-",
+   "origin": "measured_design_geometry",
+   "locator": "TP-2725 PDF p6 (printed p4) Table I",
+   "note": "TDK RI"
+  },
+  "inlet_angle": {
+   "value": 25.0,
+   "unit": "deg",
+   "origin": "measured_design_geometry",
+   "locator": "TP-2725 PDF p6 (printed p4) Table I",
+   "note": "TDK THETAI"
+  },
+  "upstream_throat_radius_over_rt": {
+   "value": 2.0,
+   "unit": "-",
+   "origin": "measured_design_geometry",
+   "locator": "TP-2725 PDF p6 (printed p4) Table I",
+   "note": "TDK RWTU"
+  },
+  "downstream_throat_radius_over_rt": {
+   "value": 0.4,
+   "unit": "-",
+   "origin": "measured_design_geometry",
+   "locator": "TP-2725 PDF p6 (printed p4) Table I",
+   "note": "TDK RWTD"
+  },
+  "attachment_angle": {
+   "value": 39.41,
+   "unit": "deg",
+   "origin": "measured_design_geometry",
+   "locator": "TP-2725 PDF p6 (printed p4) Table I",
+   "note": "TDK THETA"
+  },
+  "exit_angle_full": {
+   "value": 7.94,
+   "unit": "deg",
+   "origin": "measured_design_geometry",
+   "locator": "TP-2725 PDF p6 (printed p4) Table I",
+   "note": "TDK THE"
+  },
+  "exit_angle_truncated": {
+   "value": 15.5,
+   "unit": "deg",
+   "origin": "measured_design_geometry",
+   "locator": "TP-2725 PDF p6 (printed p4) Table I footnote b"
+  },
+  "nozzle_length_full": {
+   "value": 128.5725,
+   "unit": "cm",
+   "printed_alt": 50.6191,
+   "printed_alt_unit": "in.",
+   "si": 1.285725,
+   "si_unit": "m",
+   "origin": "measured_design_geometry",
+   "locator": "TP-2725 PDF p5 (printed p3) Figure 3 coordinate table",
+   "note": "Last tabulated axial station (throat to exit)."
+  },
+  "exit_radius_full": {
+   "value": 40.6598,
+   "unit": "cm",
+   "printed_alt": 16.0078,
+   "printed_alt_unit": "in.",
+   "si": 0.406598,
+   "si_unit": "m",
+   "origin": "measured_design_geometry",
+   "locator": "TP-2725 PDF p5 (printed p3) Figure 3 coordinate table"
+  },
+  "exit_area_ratio_from_contour": {
+   "value": 1025.0,
+   "unit": "-",
+   "origin": "derived_by_us",
+   "locator": "TP-2725 PDF p5 (printed p3) Figure 3 coordinate table ((r_exit/r_t)^2)"
+  },
+  "contour": {
+   "locator": "TP-2725 PDF p5 (printed p3) Figure 3 coordinate table",
+   "origin": "measured_design_geometry",
+   "note": "Axial distance from throat and wall radius as printed (cm and in.). 'measured_design_geometry' = as-designed hardware coordinates (Rao inviscid contour + BLIMP-J displacement), not an as-built survey.",
+   "points": [
+    {
+     "i": 0,
+     "x_cm": 0.0,
+     "x_in": 0.0,
+     "r_cm": 1.27,
+     "r_in": 0.5,
+     "x_m": 0.0,
+     "r_m": 0.0127,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 1,
+     "x_cm": 0.3929,
+     "x_in": 0.1547,
+     "r_cm": 1.4371,
+     "r_in": 0.5658,
+     "x_m": 0.003929,
+     "r_m": 0.014371,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 2,
+     "x_cm": 0.4641,
+     "x_in": 0.1827,
+     "r_cm": 1.4961,
+     "r_in": 0.589,
+     "x_m": 0.004641,
+     "r_m": 0.014961,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 3,
+     "x_cm": 0.6068,
+     "x_in": 0.2389,
+     "r_cm": 1.619,
+     "r_in": 0.6374,
+     "x_m": 0.006068,
+     "r_m": 0.01619,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 4,
+     "x_cm": 0.7503,
+     "x_in": 0.2954,
+     "r_cm": 1.7404,
+     "r_in": 0.6852,
+     "x_m": 0.007503,
+     "r_m": 0.017404,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 5,
+     "x_cm": 0.823,
+     "x_in": 0.324,
+     "r_cm": 1.8031,
+     "r_in": 0.7099,
+     "x_m": 0.00823,
+     "r_m": 0.018031,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 6,
+     "x_cm": 1.3246,
+     "x_in": 0.5215,
+     "r_cm": 2.2426,
+     "r_in": 0.8829,
+     "x_m": 0.013246,
+     "r_m": 0.022426,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 7,
+     "x_cm": 1.7844,
+     "x_in": 0.7025,
+     "r_cm": 2.6515,
+     "r_in": 1.0438,
+     "x_m": 0.017844,
+     "r_m": 0.026515,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": 0.0002
+     }
+    },
+    {
+     "i": 8,
+     "x_cm": 2.3777,
+     "x_in": 0.9361,
+     "r_cm": 3.1643,
+     "r_in": 1.2458,
+     "x_m": 0.023777,
+     "r_m": 0.031643,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 9,
+     "x_cm": 3.2062,
+     "x_in": 1.2623,
+     "r_cm": 4.2001,
+     "r_in": 1.6536,
+     "x_m": 0.032062,
+     "r_m": 0.042001,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 10,
+     "x_cm": 7.0256,
+     "x_in": 2.766,
+     "r_cm": 6.6703,
+     "r_in": 2.6261,
+     "x_m": 0.070256,
+     "r_m": 0.066703,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 11,
+     "x_cm": 7.8931,
+     "x_in": 3.1075,
+     "r_cm": 7.2426,
+     "r_in": 2.8514,
+     "x_m": 0.078931,
+     "r_m": 0.072426,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 12,
+     "x_cm": 9.6269,
+     "x_in": 3.7901,
+     "r_cm": 8.332,
+     "r_in": 3.2803,
+     "x_m": 0.096269,
+     "r_m": 0.08332,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 13,
+     "x_cm": 10.6505,
+     "x_in": 4.1931,
+     "r_cm": 8.9433,
+     "r_in": 3.521,
+     "x_m": 0.106505,
+     "r_m": 0.089433,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 14,
+     "x_cm": 11.6738,
+     "x_in": 4.596,
+     "r_cm": 9.5341,
+     "r_in": 3.7536,
+     "x_m": 0.116738,
+     "r_m": 0.095341,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 15,
+     "x_cm": 12.9022,
+     "x_in": 5.0796,
+     "r_cm": 10.2189,
+     "r_in": 4.0232,
+     "x_m": 0.129022,
+     "r_m": 0.102189,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 16,
+     "x_cm": 15.3429,
+     "x_in": 6.0405,
+     "r_cm": 11.5108,
+     "r_in": 4.5318,
+     "x_m": 0.153429,
+     "r_m": 0.115108,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 17,
+     "x_cm": 16.5392,
+     "x_in": 6.5115,
+     "r_cm": 12.115,
+     "r_in": 4.7697,
+     "x_m": 0.165392,
+     "r_m": 0.12115,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 18,
+     "x_cm": 19.5651,
+     "x_in": 7.7028,
+     "r_cm": 13.5702,
+     "r_in": 5.3426,
+     "x_m": 0.195651,
+     "r_m": 0.135702,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 19,
+     "x_cm": 23.3688,
+     "x_in": 9.2003,
+     "r_cm": 15.271,
+     "r_in": 6.0122,
+     "x_m": 0.233688,
+     "r_m": 0.15271,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 20,
+     "x_cm": 25.4869,
+     "x_in": 10.0342,
+     "r_cm": 16.1651,
+     "r_in": 6.3642,
+     "x_m": 0.254869,
+     "r_m": 0.161651,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 21,
+     "x_cm": 29.541,
+     "x_in": 11.6303,
+     "r_cm": 17.7871,
+     "r_in": 7.0028,
+     "x_m": 0.29541,
+     "r_m": 0.177871,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 22,
+     "x_cm": 33.7297,
+     "x_in": 13.2794,
+     "r_cm": 19.3558,
+     "r_in": 7.6204,
+     "x_m": 0.337297,
+     "r_m": 0.193558,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 23,
+     "x_cm": 36.2996,
+     "x_in": 14.2912,
+     "r_cm": 20.2705,
+     "r_in": 7.9805,
+     "x_m": 0.362996,
+     "r_m": 0.202705,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 24,
+     "x_cm": 38.8696,
+     "x_in": 15.303,
+     "r_cm": 21.1524,
+     "r_in": 8.3277,
+     "x_m": 0.388696,
+     "r_m": 0.211524,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 25,
+     "x_cm": 41.4193,
+     "x_in": 16.3068,
+     "r_cm": 21.9977,
+     "r_in": 8.6605,
+     "x_m": 0.414193,
+     "r_m": 0.219977,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 26,
+     "x_cm": 47.2194,
+     "x_in": 18.5903,
+     "r_cm": 23.8201,
+     "r_in": 9.378,
+     "x_m": 0.472194,
+     "r_m": 0.238201,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 27,
+     "x_cm": 51.1703,
+     "x_in": 20.1458,
+     "r_cm": 24.9895,
+     "r_in": 9.8384,
+     "x_m": 0.511703,
+     "r_m": 0.249895,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 28,
+     "x_cm": 55.1213,
+     "x_in": 21.7013,
+     "r_cm": 26.1064,
+     "r_in": 10.2781,
+     "x_m": 0.551213,
+     "r_m": 0.261064,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 29,
+     "x_cm": 60.4944,
+     "x_in": 23.8167,
+     "r_cm": 27.5486,
+     "r_in": 10.8459,
+     "x_m": 0.604944,
+     "r_m": 0.275486,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 30,
+     "x_cm": 71.1091,
+     "x_in": 27.9957,
+     "r_cm": 30.1694,
+     "r_in": 11.8777,
+     "x_m": 0.711091,
+     "r_m": 0.301694,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 31,
+     "x_cm": 76.2211,
+     "x_in": 30.0083,
+     "r_cm": 31.3365,
+     "r_in": 12.3372,
+     "x_m": 0.762211,
+     "r_m": 0.313365,
+     "cm_vs_in_residual_cm": {
+      "x": 0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 32,
+     "x_cm": 90.6396,
+     "x_in": 35.6849,
+     "r_cm": 34.3444,
+     "r_in": 13.5214,
+     "x_m": 0.906396,
+     "r_m": 0.343444,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 33,
+     "x_cm": 105.0371,
+     "x_in": 41.3532,
+     "r_cm": 36.9933,
+     "r_in": 14.5643,
+     "x_m": 1.050371,
+     "r_m": 0.369933,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": -0.0
+     }
+    },
+    {
+     "i": 34,
+     "x_cm": 113.0838,
+     "x_in": 44.5212,
+     "r_cm": 38.3365,
+     "r_in": 15.0931,
+     "x_m": 1.130838,
+     "r_m": 0.383365,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": 0.0
+     }
+    },
+    {
+     "i": 35,
+     "x_cm": 128.5725,
+     "x_in": 50.6191,
+     "r_cm": 40.6598,
+     "r_in": 16.0078,
+     "x_m": 1.285725,
+     "r_m": 0.406598,
+     "cm_vs_in_residual_cm": {
+      "x": -0.0,
+      "r": -0.0
+     }
+    }
+   ]
+  }
+ },
+ "uncertainty": {
+  "thrust_stand": {
+   "value": "13.34 kN (3000 lb) full scale; designed 2-sigma variation < +/-0.1 % of full scale (= +/-13.3 N, about 0.55 % of a 2400 N reading)",
+   "unit": "text",
+   "origin": "measured",
+   "locator": "TP-2725 PDF p4 text"
+  },
+  "thrust_calibration_load_cell": {
+   "value": "2-sigma variation < +/-0.05 % of full scale",
+   "unit": "text",
+   "origin": "measured",
+   "locator": "TP-2725 PDF p4 text"
+  },
+  "mass_flow": {
+   "value": null,
+   "note": "Not stated in TP-2725; refers to TP-2720 (ref. 3), which is not in this repo."
+  },
+  "chamber_pressure": {
+   "value": null,
+   "note": "Not stated in TP-2725."
+  },
+  "isp_cf_cstar": {
+   "value": null,
+   "note": "No combined uncertainty for Isp, C_F or c* stated in TP-2725."
+  },
+  "pressure_integration": {
+   "value": "Integration of TDK pressures at the tap locations gave dCF 0.0600 vs TDK's direct 0.0610 for eps 427.5-1030; authors conclude integration accurate within 2 %",
+   "unit": "text",
+   "origin": "derived_by_author",
+   "locator": "TP-2725 PDF p23 'Integration Uncertainty'"
+  }
+ },
+ "cases": [
+  {
+   "reading": 112,
+   "configuration": "full_1030",
+   "propellants": "GH2 / GO2 (both gaseous; TP-2725 PDF p5 'Test Hardware')",
+   "area_ratio": {
+    "value": 1030.0,
+    "unit": "-",
+    "origin": "measured_design_geometry",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Nominal exit area ratio as printed. Figure 3 coordinates give (40.6598/1.2700)^2 = 1025.0 at the exit; Table IV integrates to 1025.0."
+   },
+   "chamber_pressure_effective": {
+    "value": 2482.0,
+    "unit": "kN/m2",
+    "printed_alt": 360.0,
+    "printed_alt_unit": "psia",
+    "si": 2482000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Effective chamber pressure P_c,e: estimate of nozzle-throat total pressure; method in TP-2720 (ref. 3), not restated in TP-2725 (PDF p9 text)."
+   },
+   "mixture_ratio": {
+    "value": 3.84,
+    "unit": "O/F mass",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "fuel_injection_pressure": {
+    "value": 3061.0,
+    "unit": "kN/m2",
+    "printed_alt": 444.0,
+    "printed_alt_unit": "psia",
+    "si": 3061000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "fuel_injection_temperature": {
+    "value": 285.6,
+    "unit": "K",
+    "printed_alt": 514.1,
+    "printed_alt_unit": "R",
+    "si": 285.6,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "oxidizer_injection_pressure": {
+    "value": 2809.0,
+    "unit": "kN/m2",
+    "printed_alt": 407.4,
+    "printed_alt_unit": "psia",
+    "si": 2809000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "oxidizer_injection_temperature": {
+    "value": 279.2,
+    "unit": "K",
+    "printed_alt": 502.5,
+    "printed_alt_unit": "R",
+    "si": 279.2,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "propellant_mass_flow": {
+    "value": 0.5266,
+    "unit": "kg/s",
+    "printed_alt": 1.161,
+    "printed_alt_unit": "lb/s",
+    "si": 0.5266,
+    "si_unit": "kg/s",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_thrust": {
+    "value": 2422.0,
+    "unit": "N",
+    "printed_alt": 544.4,
+    "printed_alt_unit": "lb",
+    "si": 2422.0,
+    "si_unit": "N",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Measured thrust corrected to vacuum (correction method in TP-2720 ref. 3)."
+   },
+   "ambient_pressure": {
+    "value": 0.2682,
+    "unit": "kN/m2",
+    "printed_alt": 0.0389,
+    "printed_alt_unit": "psia",
+    "si": 268.2,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "cstar": {
+    "value": 2424.0,
+    "unit": "m/s",
+    "printed_alt": 7953.0,
+    "printed_alt_unit": "ft/s",
+    "si": 2424.0,
+    "si_unit": "m/s",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "cstar_efficiency": {
+    "value": 96.4,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to ODE (TDK ODE module) c*."
+   },
+   "vacuum_thrust_coefficient": {
+    "value": 1.917,
+    "unit": "-",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_thrust_coefficient_efficiency": {
+    "value": 97.3,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to one-dimensional equilibrium (ODE) C_F,V (Figure 7 caption, PDF p9)."
+   },
+   "vacuum_isp": {
+    "value": 468.9,
+    "unit": "s",
+    "si": 4598.338185,
+    "si_unit": "N*s/kg (x g0=9.80665)",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_isp_efficiency": {
+    "value": 92.9,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to ODE Isp (Figure 5 caption, PDF p8)."
+   },
+   "tdk_blm_laminar": {
+    "origin": "author_computed",
+    "code": "TDK Dec-1984 (v2.4) with BLM, laminar boundary layer",
+    "locator": "TP-2725 PDF p7 (printed p5) Table III",
+    "predicted_mass_flow": {
+     "value": 0.5034,
+     "unit": "kg/s",
+     "printed_alt": 1.1099,
+     "printed_alt_unit": "lb/s",
+     "si": 0.5034,
+     "si_unit": "kg/s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_cstar": {
+     "value": 2502.37,
+     "unit": "m/s",
+     "printed_alt": 8209.89,
+     "printed_alt_unit": "ft/s",
+     "si": 2502.37,
+     "si_unit": "m/s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_vacuum_thrust": {
+     "value": 2383.18,
+     "unit": "N",
+     "printed_alt": 535.76,
+     "printed_alt_unit": "lb",
+     "si": 2383.18,
+     "si_unit": "N",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_vacuum_thrust_coefficient": {
+     "value": 1.8917,
+     "unit": "-",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_vacuum_thrust_coefficient_efficiency": {
+     "value": 96.09,
+     "unit": "percent",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "isp_ode": {
+     "value": 504.8,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK ODE module, 1-D equilibrium."
+    },
+    "isp_odk": {
+     "value": 498.45,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK ODK module, 1-D kinetics."
+    },
+    "isp_moc": {
+     "value": 494.211,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK MOC, 2-D inviscid nonequilibrium on actual contour."
+    },
+    "isp_tdk_blm_laminar": {
+     "value": 482.714,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "isp_tdk_blm_laminar_adjusted": {
+     "value": 465.34,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK/BLM Isp multiplied by measured eta_c* (energy-release adjustment, PDF p7 text)."
+    },
+    "isp_efficiency_adjusted": {
+     "value": 92.18,
+     "unit": "percent",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    }
+   }
+  },
+  {
+   "reading": 113,
+   "configuration": "full_1030",
+   "propellants": "GH2 / GO2 (both gaseous; TP-2725 PDF p5 'Test Hardware')",
+   "area_ratio": {
+    "value": 1030.0,
+    "unit": "-",
+    "origin": "measured_design_geometry",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Nominal exit area ratio as printed. Figure 3 coordinates give (40.6598/1.2700)^2 = 1025.0 at the exit; Table IV integrates to 1025.0."
+   },
+   "chamber_pressure_effective": {
+    "value": 2461.0,
+    "unit": "kN/m2",
+    "printed_alt": 356.9,
+    "printed_alt_unit": "psia",
+    "si": 2461000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Effective chamber pressure P_c,e: estimate of nozzle-throat total pressure; method in TP-2720 (ref. 3), not restated in TP-2725 (PDF p9 text)."
+   },
+   "mixture_ratio": {
+    "value": 4.36,
+    "unit": "O/F mass",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "fuel_injection_pressure": {
+    "value": 2956.0,
+    "unit": "kN/m2",
+    "printed_alt": 428.8,
+    "printed_alt_unit": "psia",
+    "si": 2956000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "fuel_injection_temperature": {
+    "value": 284.2,
+    "unit": "K",
+    "printed_alt": 511.5,
+    "printed_alt_unit": "R",
+    "si": 284.2,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "oxidizer_injection_pressure": {
+    "value": 2818.0,
+    "unit": "kN/m2",
+    "printed_alt": 408.7,
+    "printed_alt_unit": "psia",
+    "si": 2818000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "oxidizer_injection_temperature": {
+    "value": 277.0,
+    "unit": "K",
+    "printed_alt": 498.6,
+    "printed_alt_unit": "R",
+    "si": 277.0,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "propellant_mass_flow": {
+    "value": 0.5334,
+    "unit": "kg/s",
+    "printed_alt": 1.176,
+    "printed_alt_unit": "lb/s",
+    "si": 0.5334,
+    "si_unit": "kg/s",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_thrust": {
+    "value": 2409.0,
+    "unit": "N",
+    "printed_alt": 541.6,
+    "printed_alt_unit": "lb",
+    "si": 2409.0,
+    "si_unit": "N",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Measured thrust corrected to vacuum (correction method in TP-2720 ref. 3)."
+   },
+   "ambient_pressure": {
+    "value": 0.2592,
+    "unit": "kN/m2",
+    "printed_alt": 0.0376,
+    "printed_alt_unit": "psia",
+    "si": 259.2,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "cstar": {
+    "value": 2366.0,
+    "unit": "m/s",
+    "printed_alt": 7762.0,
+    "printed_alt_unit": "ft/s",
+    "si": 2366.0,
+    "si_unit": "m/s",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "cstar_efficiency": {
+    "value": 95.8,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to ODE (TDK ODE module) c*."
+   },
+   "vacuum_thrust_coefficient": {
+    "value": 1.914,
+    "unit": "-",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_thrust_coefficient_efficiency": {
+    "value": 95.3,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to one-dimensional equilibrium (ODE) C_F,V (Figure 7 caption, PDF p9)."
+   },
+   "vacuum_isp": {
+    "value": 460.4,
+    "unit": "s",
+    "si": 4514.9816599999995,
+    "si_unit": "N*s/kg (x g0=9.80665)",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_isp_efficiency": {
+    "value": 90.5,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to ODE Isp (Figure 5 caption, PDF p8)."
+   },
+   "tdk_blm_laminar": {
+    "origin": "author_computed",
+    "code": "TDK Dec-1984 (v2.4) with BLM, laminar boundary layer",
+    "locator": "TP-2725 PDF p7 (printed p5) Table III",
+    "predicted_mass_flow": {
+     "value": 0.5065,
+     "unit": "kg/s",
+     "printed_alt": 1.11667,
+     "printed_alt_unit": "lb/s",
+     "si": 0.5065,
+     "si_unit": "kg/s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_cstar": {
+     "value": 2466.65,
+     "unit": "m/s",
+     "printed_alt": 8092.7,
+     "printed_alt_unit": "ft/s",
+     "si": 2466.65,
+     "si_unit": "m/s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_vacuum_thrust": {
+     "value": 2393.78,
+     "unit": "N",
+     "printed_alt": 538.144,
+     "printed_alt_unit": "lb",
+     "si": 2393.78,
+     "si_unit": "N",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_vacuum_thrust_coefficient": {
+     "value": 1.916,
+     "unit": "-",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_vacuum_thrust_coefficient_efficiency": {
+     "value": 95.37,
+     "unit": "percent",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "isp_ode": {
+     "value": 507.4,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK ODE module, 1-D equilibrium."
+    },
+    "isp_odk": {
+     "value": 498.44,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK ODK module, 1-D kinetics."
+    },
+    "isp_moc": {
+     "value": 494.622,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK MOC, 2-D inviscid nonequilibrium on actual contour."
+    },
+    "isp_tdk_blm_laminar": {
+     "value": 481.921,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "isp_tdk_blm_laminar_adjusted": {
+     "value": 461.68,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK/BLM Isp multiplied by measured eta_c* (energy-release adjustment, PDF p7 text)."
+    },
+    "isp_efficiency_adjusted": {
+     "value": 90.99,
+     "unit": "percent",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    }
+   }
+  },
+  {
+   "reading": 114,
+   "configuration": "full_1030",
+   "propellants": "GH2 / GO2 (both gaseous; TP-2725 PDF p5 'Test Hardware')",
+   "area_ratio": {
+    "value": 1030.0,
+    "unit": "-",
+    "origin": "measured_design_geometry",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Nominal exit area ratio as printed. Figure 3 coordinates give (40.6598/1.2700)^2 = 1025.0 at the exit; Table IV integrates to 1025.0."
+   },
+   "chamber_pressure_effective": {
+    "value": 2488.0,
+    "unit": "kN/m2",
+    "printed_alt": 360.9,
+    "printed_alt_unit": "psia",
+    "si": 2488000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Effective chamber pressure P_c,e: estimate of nozzle-throat total pressure; method in TP-2720 (ref. 3), not restated in TP-2725 (PDF p9 text)."
+   },
+   "mixture_ratio": {
+    "value": 5.08,
+    "unit": "O/F mass",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "fuel_injection_pressure": {
+    "value": 2912.0,
+    "unit": "kN/m2",
+    "printed_alt": 422.4,
+    "printed_alt_unit": "psia",
+    "si": 2912000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "fuel_injection_temperature": {
+    "value": 283.9,
+    "unit": "K",
+    "printed_alt": 511.1,
+    "printed_alt_unit": "R",
+    "si": 283.9,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "oxidizer_injection_pressure": {
+    "value": 2890.0,
+    "unit": "kN/m2",
+    "printed_alt": 419.2,
+    "printed_alt_unit": "psia",
+    "si": 2890000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "oxidizer_injection_temperature": {
+    "value": 275.8,
+    "unit": "K",
+    "printed_alt": 496.4,
+    "printed_alt_unit": "R",
+    "si": 275.8,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "propellant_mass_flow": {
+    "value": 0.5543,
+    "unit": "kg/s",
+    "printed_alt": 1.222,
+    "printed_alt_unit": "lb/s",
+    "si": 0.5543,
+    "si_unit": "kg/s",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_thrust": {
+    "value": 2457.0,
+    "unit": "N",
+    "printed_alt": 552.3,
+    "printed_alt_unit": "lb",
+    "si": 2457.0,
+    "si_unit": "N",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Measured thrust corrected to vacuum (correction method in TP-2720 ref. 3)."
+   },
+   "ambient_pressure": {
+    "value": 0.253,
+    "unit": "kN/m2",
+    "printed_alt": 0.0367,
+    "printed_alt_unit": "psia",
+    "si": 253.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "cstar": {
+    "value": 2305.0,
+    "unit": "m/s",
+    "printed_alt": 7562.0,
+    "printed_alt_unit": "ft/s",
+    "si": 2305.0,
+    "si_unit": "m/s",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "cstar_efficiency": {
+    "value": 95.3,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to ODE (TDK ODE module) c*."
+   },
+   "vacuum_thrust_coefficient": {
+    "value": 1.941,
+    "unit": "-",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_thrust_coefficient_efficiency": {
+    "value": 94.0,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to one-dimensional equilibrium (ODE) C_F,V (Figure 7 caption, PDF p9)."
+   },
+   "vacuum_isp": {
+    "value": 451.9,
+    "unit": "s",
+    "si": 4431.625134999999,
+    "si_unit": "N*s/kg (x g0=9.80665)",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_isp_efficiency": {
+    "value": 88.8,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to ODE Isp (Figure 5 caption, PDF p8)."
+   },
+   "tdk_blm_laminar": {
+    "origin": "author_computed",
+    "code": "TDK Dec-1984 (v2.4) with BLM, laminar boundary layer",
+    "locator": "TP-2725 PDF p7 (printed p5) Table III",
+    "predicted_mass_flow": {
+     "value": 0.5245,
+     "unit": "kg/s",
+     "printed_alt": 1.15628,
+     "printed_alt_unit": "lb/s",
+     "si": 0.5245,
+     "si_unit": "kg/s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_cstar": {
+     "value": 2408.94,
+     "unit": "m/s",
+     "printed_alt": 7903.35,
+     "printed_alt_unit": "ft/s",
+     "si": 2408.94,
+     "si_unit": "m/s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_vacuum_thrust": {
+     "value": 2467.18,
+     "unit": "N",
+     "printed_alt": 554.644,
+     "printed_alt_unit": "lb",
+     "si": 2467.18,
+     "si_unit": "N",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_vacuum_thrust_coefficient": {
+     "value": 1.9527,
+     "unit": "-",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_vacuum_thrust_coefficient_efficiency": {
+     "value": 94.56,
+     "unit": "percent",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "isp_ode": {
+     "value": 509.2,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK ODE module, 1-D equilibrium."
+    },
+    "isp_odk": {
+     "value": 496.89,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK ODK module, 1-D kinetics."
+    },
+    "isp_moc": {
+     "value": 493.59,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK MOC, 2-D inviscid nonequilibrium on actual contour."
+    },
+    "isp_tdk_blm_laminar": {
+     "value": 479.678,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "isp_tdk_blm_laminar_adjusted": {
+     "value": 457.13,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK/BLM Isp multiplied by measured eta_c* (energy-release adjustment, PDF p7 text)."
+    },
+    "isp_efficiency_adjusted": {
+     "value": 89.77,
+     "unit": "percent",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    }
+   }
+  },
+  {
+   "reading": 115,
+   "configuration": "full_1030",
+   "propellants": "GH2 / GO2 (both gaseous; TP-2725 PDF p5 'Test Hardware')",
+   "area_ratio": {
+    "value": 1030.0,
+    "unit": "-",
+    "origin": "measured_design_geometry",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Nominal exit area ratio as printed. Figure 3 coordinates give (40.6598/1.2700)^2 = 1025.0 at the exit; Table IV integrates to 1025.0."
+   },
+   "chamber_pressure_effective": {
+    "value": 2450.0,
+    "unit": "kN/m2",
+    "printed_alt": 355.3,
+    "printed_alt_unit": "psia",
+    "si": 2450000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Effective chamber pressure P_c,e: estimate of nozzle-throat total pressure; method in TP-2720 (ref. 3), not restated in TP-2725 (PDF p9 text)."
+   },
+   "mixture_ratio": {
+    "value": 5.49,
+    "unit": "O/F mass",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "fuel_injection_pressure": {
+    "value": 2843.0,
+    "unit": "kN/m2",
+    "printed_alt": 412.4,
+    "printed_alt_unit": "psia",
+    "si": 2843000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "fuel_injection_temperature": {
+    "value": 283.5,
+    "unit": "K",
+    "printed_alt": 510.3,
+    "printed_alt_unit": "R",
+    "si": 283.5,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "oxidizer_injection_pressure": {
+    "value": 2870.0,
+    "unit": "kN/m2",
+    "printed_alt": 416.3,
+    "printed_alt_unit": "psia",
+    "si": 2870000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "oxidizer_injection_temperature": {
+    "value": 275.9,
+    "unit": "K",
+    "printed_alt": 496.6,
+    "printed_alt_unit": "R",
+    "si": 275.9,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "propellant_mass_flow": {
+    "value": 0.5552,
+    "unit": "kg/s",
+    "printed_alt": 1.224,
+    "printed_alt_unit": "lb/s",
+    "si": 0.5552,
+    "si_unit": "kg/s",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_thrust": {
+    "value": 2448.0,
+    "unit": "N",
+    "printed_alt": 550.4,
+    "printed_alt_unit": "lb",
+    "si": 2448.0,
+    "si_unit": "N",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Measured thrust corrected to vacuum (correction method in TP-2720 ref. 3)."
+   },
+   "ambient_pressure": {
+    "value": 0.253,
+    "unit": "kN/m2",
+    "printed_alt": 0.0367,
+    "printed_alt_unit": "psia",
+    "si": 253.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "cstar": {
+    "value": 2261.0,
+    "unit": "m/s",
+    "printed_alt": 7418.0,
+    "printed_alt_unit": "ft/s",
+    "si": 2261.0,
+    "si_unit": "m/s",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "cstar_efficiency": {
+    "value": 94.9,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to ODE (TDK ODE module) c*."
+   },
+   "vacuum_thrust_coefficient": {
+    "value": 1.967,
+    "unit": "-",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_thrust_coefficient_efficiency": {
+    "value": 93.7,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to one-dimensional equilibrium (ODE) C_F,V (Figure 7 caption, PDF p9)."
+   },
+   "vacuum_isp": {
+    "value": 449.7,
+    "unit": "s",
+    "si": 4410.050504999999,
+    "si_unit": "N*s/kg (x g0=9.80665)",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_isp_efficiency": {
+    "value": 88.3,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to ODE Isp (Figure 5 caption, PDF p8)."
+   },
+   "tdk_blm_laminar": {
+    "origin": "author_computed",
+    "code": "TDK Dec-1984 (v2.4) with BLM, laminar boundary layer",
+    "locator": "TP-2725 PDF p7 (printed p5) Table III",
+    "predicted_mass_flow": {
+     "value": 0.5243,
+     "unit": "kg/s",
+     "printed_alt": 1.15595,
+     "printed_alt_unit": "lb/s",
+     "si": 0.5243,
+     "si_unit": "kg/s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_cstar": {
+     "value": 2373.03,
+     "unit": "m/s",
+     "printed_alt": 7785.52,
+     "printed_alt_unit": "ft/s",
+     "si": 2373.03,
+     "si_unit": "m/s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_vacuum_thrust": {
+     "value": 2452.14,
+     "unit": "N",
+     "printed_alt": 551.263,
+     "printed_alt_unit": "lb",
+     "si": 2452.14,
+     "si_unit": "N",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_vacuum_thrust_coefficient": {
+     "value": 1.9708,
+     "unit": "-",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_vacuum_thrust_coefficient_efficiency": {
+     "value": 93.98,
+     "unit": "percent",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "isp_ode": {
+     "value": 509.5,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK ODE module, 1-D equilibrium."
+    },
+    "isp_odk": {
+     "value": 494.77,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK ODK module, 1-D kinetics."
+    },
+    "isp_moc": {
+     "value": 491.734,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK MOC, 2-D inviscid nonequilibrium on actual contour."
+    },
+    "isp_tdk_blm_laminar": {
+     "value": 476.894,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "isp_tdk_blm_laminar_adjusted": {
+     "value": 452.57,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK/BLM Isp multiplied by measured eta_c* (energy-release adjustment, PDF p7 text)."
+    },
+    "isp_efficiency_adjusted": {
+     "value": 88.83,
+     "unit": "percent",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    }
+   }
+  },
+  {
+   "reading": 117,
+   "configuration": "full_1030",
+   "propellants": "GH2 / GO2 (both gaseous; TP-2725 PDF p5 'Test Hardware')",
+   "area_ratio": {
+    "value": 1030.0,
+    "unit": "-",
+    "origin": "measured_design_geometry",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Nominal exit area ratio as printed. Figure 3 coordinates give (40.6598/1.2700)^2 = 1025.0 at the exit; Table IV integrates to 1025.0."
+   },
+   "chamber_pressure_effective": {
+    "value": 2456.0,
+    "unit": "kN/m2",
+    "printed_alt": 356.2,
+    "printed_alt_unit": "psia",
+    "si": 2456000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Effective chamber pressure P_c,e: estimate of nozzle-throat total pressure; method in TP-2720 (ref. 3), not restated in TP-2725 (PDF p9 text)."
+   },
+   "mixture_ratio": {
+    "value": 3.19,
+    "unit": "O/F mass",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "fuel_injection_pressure": {
+    "value": 3160.0,
+    "unit": "kN/m2",
+    "printed_alt": 458.3,
+    "printed_alt_unit": "psia",
+    "si": 3160000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "fuel_injection_temperature": {
+    "value": 281.1,
+    "unit": "K",
+    "printed_alt": 506.0,
+    "printed_alt_unit": "R",
+    "si": 281.1,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "oxidizer_injection_pressure": {
+    "value": 2735.0,
+    "unit": "kN/m2",
+    "printed_alt": 396.7,
+    "printed_alt_unit": "psia",
+    "si": 2735000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "oxidizer_injection_temperature": {
+    "value": 275.1,
+    "unit": "K",
+    "printed_alt": 495.2,
+    "printed_alt_unit": "R",
+    "si": 275.1,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "propellant_mass_flow": {
+    "value": 0.5094,
+    "unit": "kg/s",
+    "printed_alt": 1.123,
+    "printed_alt_unit": "lb/s",
+    "si": 0.5094,
+    "si_unit": "kg/s",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_thrust": {
+    "value": 2364.0,
+    "unit": "N",
+    "printed_alt": 531.5,
+    "printed_alt_unit": "lb",
+    "si": 2364.0,
+    "si_unit": "N",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Measured thrust corrected to vacuum (correction method in TP-2720 ref. 3)."
+   },
+   "ambient_pressure": {
+    "value": 0.2461,
+    "unit": "kN/m2",
+    "printed_alt": 0.0357,
+    "printed_alt_unit": "psia",
+    "si": 246.10000000000002,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "cstar": {
+    "value": 2473.0,
+    "unit": "m/s",
+    "printed_alt": 8115.0,
+    "printed_alt_unit": "ft/s",
+    "si": 2473.0,
+    "si_unit": "m/s",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "cstar_efficiency": {
+    "value": 97.2,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to ODE (TDK ODE module) c*."
+   },
+   "vacuum_thrust_coefficient": {
+    "value": 1.892,
+    "unit": "-",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_thrust_coefficient_efficiency": {
+    "value": 98.4,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to one-dimensional equilibrium (ODE) C_F,V (Figure 7 caption, PDF p9)."
+   },
+   "vacuum_isp": {
+    "value": 473.4,
+    "unit": "s",
+    "si": 4642.46811,
+    "si_unit": "N*s/kg (x g0=9.80665)",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_isp_efficiency": {
+    "value": 94.9,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to ODE Isp (Figure 5 caption, PDF p8)."
+   },
+   "tdk_blm_laminar": {
+    "value": null,
+    "note": "TDK could not run to completion for O/F below 3.84 (PDF p7 text); no TDK result for this reading.",
+    "locator": "TP-2725 PDF p7 (printed p5) Table III"
+   }
+  },
+  {
+   "reading": 120,
+   "configuration": "full_1030",
+   "propellants": "GH2 / GO2 (both gaseous; TP-2725 PDF p5 'Test Hardware')",
+   "area_ratio": {
+    "value": 1030.0,
+    "unit": "-",
+    "origin": "measured_design_geometry",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Nominal exit area ratio as printed. Figure 3 coordinates give (40.6598/1.2700)^2 = 1025.0 at the exit; Table IV integrates to 1025.0."
+   },
+   "chamber_pressure_effective": {
+    "value": 2449.0,
+    "unit": "kN/m2",
+    "printed_alt": 355.2,
+    "printed_alt_unit": "psia",
+    "si": 2449000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Effective chamber pressure P_c,e: estimate of nozzle-throat total pressure; method in TP-2720 (ref. 3), not restated in TP-2725 (PDF p9 text)."
+   },
+   "mixture_ratio": {
+    "value": 4.3,
+    "unit": "O/F mass",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "fuel_injection_pressure": {
+    "value": 2950.0,
+    "unit": "kN/m2",
+    "printed_alt": 427.8,
+    "printed_alt_unit": "psia",
+    "si": 2950000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "fuel_injection_temperature": {
+    "value": 294.4,
+    "unit": "K",
+    "printed_alt": 529.9,
+    "printed_alt_unit": "R",
+    "si": 294.4,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "oxidizer_injection_pressure": {
+    "value": 2803.0,
+    "unit": "kN/m2",
+    "printed_alt": 406.6,
+    "printed_alt_unit": "psia",
+    "si": 2803000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "oxidizer_injection_temperature": {
+    "value": 287.5,
+    "unit": "K",
+    "printed_alt": 517.5,
+    "printed_alt_unit": "R",
+    "si": 287.5,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "propellant_mass_flow": {
+    "value": 0.5316,
+    "unit": "kg/s",
+    "printed_alt": 1.172,
+    "printed_alt_unit": "lb/s",
+    "si": 0.5316,
+    "si_unit": "kg/s",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_thrust": {
+    "value": 2429.0,
+    "unit": "N",
+    "printed_alt": 546.1,
+    "printed_alt_unit": "lb",
+    "si": 2429.0,
+    "si_unit": "N",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Measured thrust corrected to vacuum (correction method in TP-2720 ref. 3)."
+   },
+   "ambient_pressure": {
+    "value": 0.2544,
+    "unit": "kN/m2",
+    "printed_alt": 0.0369,
+    "printed_alt_unit": "psia",
+    "si": 254.4,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "cstar": {
+    "value": 2382.0,
+    "unit": "m/s",
+    "printed_alt": 7815.0,
+    "printed_alt_unit": "ft/s",
+    "si": 2382.0,
+    "si_unit": "m/s",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "cstar_efficiency": {
+    "value": 95.9,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to ODE (TDK ODE module) c*."
+   },
+   "vacuum_thrust_coefficient": {
+    "value": 1.923,
+    "unit": "-",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_thrust_coefficient_efficiency": {
+    "value": 96.0,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to one-dimensional equilibrium (ODE) C_F,V (Figure 7 caption, PDF p9)."
+   },
+   "vacuum_isp": {
+    "value": 466.1,
+    "unit": "s",
+    "si": 4570.879565,
+    "si_unit": "N*s/kg (x g0=9.80665)",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_isp_efficiency": {
+    "value": 91.8,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to ODE Isp (Figure 5 caption, PDF p8)."
+   },
+   "tdk_blm_laminar": {
+    "origin": "author_computed",
+    "code": "TDK Dec-1984 (v2.4) with BLM, laminar boundary layer",
+    "locator": "TP-2725 PDF p7 (printed p5) Table III",
+    "predicted_mass_flow": {
+     "value": 0.5027,
+     "unit": "kg/s",
+     "printed_alt": 1.10834,
+     "printed_alt_unit": "lb/s",
+     "si": 0.5027,
+     "si_unit": "kg/s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_cstar": {
+     "value": 2473.29,
+     "unit": "m/s",
+     "printed_alt": 8114.47,
+     "printed_alt_unit": "ft/s",
+     "si": 2473.29,
+     "si_unit": "m/s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_vacuum_thrust": {
+     "value": 2378.05,
+     "unit": "N",
+     "printed_alt": 534.607,
+     "printed_alt_unit": "lb",
+     "si": 2378.05,
+     "si_unit": "N",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_vacuum_thrust_coefficient": {
+     "value": 1.9125,
+     "unit": "-",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_vacuum_thrust_coefficient_efficiency": {
+     "value": 95.42,
+     "unit": "percent",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "isp_ode": {
+     "value": 507.8,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK ODE module, 1-D equilibrium."
+    },
+    "isp_odk": {
+     "value": 499.02,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK ODK module, 1-D kinetics."
+    },
+    "isp_moc": {
+     "value": 495.126,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK MOC, 2-D inviscid nonequilibrium on actual contour."
+    },
+    "isp_tdk_blm_laminar": {
+     "value": 482.347,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "isp_tdk_blm_laminar_adjusted": {
+     "value": 462.57,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK/BLM Isp multiplied by measured eta_c* (energy-release adjustment, PDF p7 text)."
+    },
+    "isp_efficiency_adjusted": {
+     "value": 91.09,
+     "unit": "percent",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    }
+   }
+  },
+  {
+   "reading": 121,
+   "configuration": "full_1030",
+   "propellants": "GH2 / GO2 (both gaseous; TP-2725 PDF p5 'Test Hardware')",
+   "area_ratio": {
+    "value": 1030.0,
+    "unit": "-",
+    "origin": "measured_design_geometry",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Nominal exit area ratio as printed. Figure 3 coordinates give (40.6598/1.2700)^2 = 1025.0 at the exit; Table IV integrates to 1025.0."
+   },
+   "chamber_pressure_effective": {
+    "value": 2482.0,
+    "unit": "kN/m2",
+    "printed_alt": 360.0,
+    "printed_alt_unit": "psia",
+    "si": 2482000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Effective chamber pressure P_c,e: estimate of nozzle-throat total pressure; method in TP-2720 (ref. 3), not restated in TP-2725 (PDF p9 text)."
+   },
+   "mixture_ratio": {
+    "value": 4.11,
+    "unit": "O/F mass",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "fuel_injection_pressure": {
+    "value": 3013.0,
+    "unit": "kN/m2",
+    "printed_alt": 437.0,
+    "printed_alt_unit": "psia",
+    "si": 3013000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "fuel_injection_temperature": {
+    "value": 295.0,
+    "unit": "K",
+    "printed_alt": 531.0,
+    "printed_alt_unit": "R",
+    "si": 295.0,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "oxidizer_injection_pressure": {
+    "value": 2832.0,
+    "unit": "kN/m2",
+    "printed_alt": 410.7,
+    "printed_alt_unit": "psia",
+    "si": 2832000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "oxidizer_injection_temperature": {
+    "value": 288.3,
+    "unit": "K",
+    "printed_alt": 518.9,
+    "printed_alt_unit": "R",
+    "si": 288.3,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "propellant_mass_flow": {
+    "value": 0.5293,
+    "unit": "kg/s",
+    "printed_alt": 1.167,
+    "printed_alt_unit": "lb/s",
+    "si": 0.5293,
+    "si_unit": "kg/s",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_thrust": {
+    "value": 2459.0,
+    "unit": "N",
+    "printed_alt": 552.9,
+    "printed_alt_unit": "lb",
+    "si": 2459.0,
+    "si_unit": "N",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Measured thrust corrected to vacuum (correction method in TP-2720 ref. 3)."
+   },
+   "ambient_pressure": {
+    "value": 0.2654,
+    "unit": "kN/m2",
+    "printed_alt": 0.0385,
+    "printed_alt_unit": "psia",
+    "si": 265.40000000000003,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "cstar": {
+    "value": 2403.0,
+    "unit": "m/s",
+    "printed_alt": 7885.0,
+    "printed_alt_unit": "ft/s",
+    "si": 2403.0,
+    "si_unit": "m/s",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "cstar_efficiency": {
+    "value": 96.2,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to ODE (TDK ODE module) c*."
+   },
+   "vacuum_thrust_coefficient": {
+    "value": 1.921,
+    "unit": "-",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_thrust_coefficient_efficiency": {
+    "value": 96.6,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to one-dimensional equilibrium (ODE) C_F,V (Figure 7 caption, PDF p9)."
+   },
+   "vacuum_isp": {
+    "value": 473.6,
+    "unit": "s",
+    "si": 4644.42944,
+    "si_unit": "N*s/kg (x g0=9.80665)",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_isp_efficiency": {
+    "value": 93.5,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to ODE Isp (Figure 5 caption, PDF p8)."
+   },
+   "tdk_blm_laminar": {
+    "origin": "author_computed",
+    "code": "TDK Dec-1984 (v2.4) with BLM, laminar boundary layer",
+    "locator": "TP-2725 PDF p7 (printed p5) Table III",
+    "predicted_mass_flow": {
+     "value": 0.5066,
+     "unit": "kg/s",
+     "printed_alt": 1.1169,
+     "printed_alt_unit": "lb/s",
+     "si": 0.5066,
+     "si_unit": "kg/s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_cstar": {
+     "value": 2487.25,
+     "unit": "m/s",
+     "printed_alt": 8160.27,
+     "printed_alt_unit": "ft/s",
+     "si": 2487.25,
+     "si_unit": "m/s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_vacuum_thrust": {
+     "value": 2399.67,
+     "unit": "N",
+     "printed_alt": 539.468,
+     "printed_alt_unit": "lb",
+     "si": 2399.67,
+     "si_unit": "N",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_vacuum_thrust_coefficient": {
+     "value": 1.9044,
+     "unit": "-",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_vacuum_thrust_coefficient_efficiency": {
+     "value": 95.75,
+     "unit": "percent",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "isp_ode": {
+     "value": 507.0,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK ODE module, 1-D equilibrium."
+    },
+    "isp_odk": {
+     "value": 499.21,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK ODK module, 1-D kinetics."
+    },
+    "isp_moc": {
+     "value": 495.287,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK MOC, 2-D inviscid nonequilibrium on actual contour."
+    },
+    "isp_tdk_blm_laminar": {
+     "value": 483.006,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "isp_tdk_blm_laminar_adjusted": {
+     "value": 464.65,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK/BLM Isp multiplied by measured eta_c* (energy-release adjustment, PDF p7 text)."
+    },
+    "isp_efficiency_adjusted": {
+     "value": 91.65,
+     "unit": "percent",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    }
+   }
+  },
+  {
+   "reading": 123,
+   "configuration": "full_1030",
+   "propellants": "GH2 / GO2 (both gaseous; TP-2725 PDF p5 'Test Hardware')",
+   "area_ratio": {
+    "value": 1030.0,
+    "unit": "-",
+    "origin": "measured_design_geometry",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Nominal exit area ratio as printed. Figure 3 coordinates give (40.6598/1.2700)^2 = 1025.0 at the exit; Table IV integrates to 1025.0."
+   },
+   "chamber_pressure_effective": {
+    "value": 2449.0,
+    "unit": "kN/m2",
+    "printed_alt": 355.2,
+    "printed_alt_unit": "psia",
+    "si": 2449000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Effective chamber pressure P_c,e: estimate of nozzle-throat total pressure; method in TP-2720 (ref. 3), not restated in TP-2725 (PDF p9 text)."
+   },
+   "mixture_ratio": {
+    "value": 3.19,
+    "unit": "O/F mass",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "fuel_injection_pressure": {
+    "value": 3152.0,
+    "unit": "kN/m2",
+    "printed_alt": 457.2,
+    "printed_alt_unit": "psia",
+    "si": 3152000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "fuel_injection_temperature": {
+    "value": 295.6,
+    "unit": "K",
+    "printed_alt": 532.0,
+    "printed_alt_unit": "R",
+    "si": 295.6,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "oxidizer_injection_pressure": {
+    "value": 2732.0,
+    "unit": "kN/m2",
+    "printed_alt": 396.2,
+    "printed_alt_unit": "psia",
+    "si": 2732000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "oxidizer_injection_temperature": {
+    "value": 289.4,
+    "unit": "K",
+    "printed_alt": 521.0,
+    "printed_alt_unit": "R",
+    "si": 289.4,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "propellant_mass_flow": {
+    "value": 0.5039,
+    "unit": "kg/s",
+    "printed_alt": 1.111,
+    "printed_alt_unit": "lb/s",
+    "si": 0.5039,
+    "si_unit": "kg/s",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_thrust": {
+    "value": 2377.0,
+    "unit": "N",
+    "printed_alt": 534.3,
+    "printed_alt_unit": "lb",
+    "si": 2377.0,
+    "si_unit": "N",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Measured thrust corrected to vacuum (correction method in TP-2720 ref. 3)."
+   },
+   "ambient_pressure": {
+    "value": 0.2592,
+    "unit": "kN/m2",
+    "printed_alt": 0.0376,
+    "printed_alt_unit": "psia",
+    "si": 259.2,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "cstar": {
+    "value": 2477.0,
+    "unit": "m/s",
+    "printed_alt": 8128.0,
+    "printed_alt_unit": "ft/s",
+    "si": 2477.0,
+    "si_unit": "m/s",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "cstar_efficiency": {
+    "value": 97.2,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to ODE (TDK ODE module) c*."
+   },
+   "vacuum_thrust_coefficient": {
+    "value": 1.881,
+    "unit": "-",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_thrust_coefficient_efficiency": {
+    "value": 97.7,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to one-dimensional equilibrium (ODE) C_F,V (Figure 7 caption, PDF p9)."
+   },
+   "vacuum_isp": {
+    "value": 481.1,
+    "unit": "s",
+    "si": 4717.979315,
+    "si_unit": "N*s/kg (x g0=9.80665)",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_isp_efficiency": {
+    "value": 96.2,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to ODE Isp (Figure 5 caption, PDF p8)."
+   },
+   "tdk_blm_laminar": {
+    "value": null,
+    "note": "TDK could not run to completion for O/F below 3.84 (PDF p7 text); no TDK result for this reading.",
+    "locator": "TP-2725 PDF p7 (printed p5) Table III"
+   }
+  },
+  {
+   "reading": 124,
+   "configuration": "full_1030",
+   "propellants": "GH2 / GO2 (both gaseous; TP-2725 PDF p5 'Test Hardware')",
+   "area_ratio": {
+    "value": 1030.0,
+    "unit": "-",
+    "origin": "measured_design_geometry",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Nominal exit area ratio as printed. Figure 3 coordinates give (40.6598/1.2700)^2 = 1025.0 at the exit; Table IV integrates to 1025.0."
+   },
+   "chamber_pressure_effective": {
+    "value": 2492.0,
+    "unit": "kN/m2",
+    "printed_alt": 361.4,
+    "printed_alt_unit": "psia",
+    "si": 2492000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Effective chamber pressure P_c,e: estimate of nozzle-throat total pressure; method in TP-2720 (ref. 3), not restated in TP-2725 (PDF p9 text)."
+   },
+   "mixture_ratio": {
+    "value": 2.78,
+    "unit": "O/F mass",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "fuel_injection_pressure": {
+    "value": 3328.0,
+    "unit": "kN/m2",
+    "printed_alt": 482.7,
+    "printed_alt_unit": "psia",
+    "si": 3328000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "fuel_injection_temperature": {
+    "value": 295.9,
+    "unit": "K",
+    "printed_alt": 532.6,
+    "printed_alt_unit": "R",
+    "si": 295.9,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "oxidizer_injection_pressure": {
+    "value": 2752.0,
+    "unit": "kN/m2",
+    "printed_alt": 399.1,
+    "printed_alt_unit": "psia",
+    "si": 2752000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "oxidizer_injection_temperature": {
+    "value": 289.5,
+    "unit": "K",
+    "printed_alt": 521.1,
+    "printed_alt_unit": "R",
+    "si": 289.5,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "propellant_mass_flow": {
+    "value": 0.5058,
+    "unit": "kg/s",
+    "printed_alt": 1.115,
+    "printed_alt_unit": "lb/s",
+    "si": 0.5058,
+    "si_unit": "kg/s",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_thrust": {
+    "value": 2336.0,
+    "unit": "N",
+    "printed_alt": 536.4,
+    "printed_alt_unit": "lb",
+    "si": 2336.0,
+    "si_unit": "N",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Measured thrust corrected to vacuum (correction method in TP-2720 ref. 3)."
+   },
+   "ambient_pressure": {
+    "value": 0.2441,
+    "unit": "kN/m2",
+    "printed_alt": 0.0354,
+    "printed_alt_unit": "psia",
+    "si": 244.10000000000002,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "cstar": {
+    "value": 2502.0,
+    "unit": "m/s",
+    "printed_alt": 8208.0,
+    "printed_alt_unit": "ft/s",
+    "si": 2502.0,
+    "si_unit": "m/s",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "cstar_efficiency": {
+    "value": 97.8,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to ODE (TDK ODE module) c*."
+   },
+   "vacuum_thrust_coefficient": {
+    "value": 1.857,
+    "unit": "-",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_thrust_coefficient_efficiency": {
+    "value": 97.8,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to one-dimensional equilibrium (ODE) C_F,V (Figure 7 caption, PDF p9)."
+   },
+   "vacuum_isp": {
+    "value": 481.3,
+    "unit": "s",
+    "si": 4719.940645,
+    "si_unit": "N*s/kg (x g0=9.80665)",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_isp_efficiency": {
+    "value": 97.3,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to ODE Isp (Figure 5 caption, PDF p8)."
+   },
+   "tdk_blm_laminar": {
+    "value": null,
+    "note": "TDK could not run to completion for O/F below 3.84 (PDF p7 text); no TDK result for this reading.",
+    "locator": "TP-2725 PDF p7 (printed p5) Table III"
+   }
+  },
+  {
+   "reading": 125,
+   "configuration": "full_1030",
+   "propellants": "GH2 / GO2 (both gaseous; TP-2725 PDF p5 'Test Hardware')",
+   "area_ratio": {
+    "value": 1030.0,
+    "unit": "-",
+    "origin": "measured_design_geometry",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Nominal exit area ratio as printed. Figure 3 coordinates give (40.6598/1.2700)^2 = 1025.0 at the exit; Table IV integrates to 1025.0."
+   },
+   "chamber_pressure_effective": {
+    "value": 2441.0,
+    "unit": "kN/m2",
+    "printed_alt": 354.0,
+    "printed_alt_unit": "psia",
+    "si": 2441000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Effective chamber pressure P_c,e: estimate of nozzle-throat total pressure; method in TP-2720 (ref. 3), not restated in TP-2725 (PDF p9 text)."
+   },
+   "mixture_ratio": {
+    "value": 3.74,
+    "unit": "O/F mass",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "fuel_injection_pressure": {
+    "value": 3028.0,
+    "unit": "kN/m2",
+    "printed_alt": 439.1,
+    "printed_alt_unit": "psia",
+    "si": 3028000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "fuel_injection_temperature": {
+    "value": 296.3,
+    "unit": "K",
+    "printed_alt": 533.3,
+    "printed_alt_unit": "R",
+    "si": 296.3,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "oxidizer_injection_pressure": {
+    "value": 2763.0,
+    "unit": "kN/m2",
+    "printed_alt": 400.7,
+    "printed_alt_unit": "psia",
+    "si": 2763000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "oxidizer_injection_temperature": {
+    "value": 289.2,
+    "unit": "K",
+    "printed_alt": 520.6,
+    "printed_alt_unit": "R",
+    "si": 289.2,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "propellant_mass_flow": {
+    "value": 0.5135,
+    "unit": "kg/s",
+    "printed_alt": 1.132,
+    "printed_alt_unit": "lb/s",
+    "si": 0.5135,
+    "si_unit": "kg/s",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_thrust": {
+    "value": 2406.0,
+    "unit": "N",
+    "printed_alt": 541.0,
+    "printed_alt_unit": "lb",
+    "si": 2406.0,
+    "si_unit": "N",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Measured thrust corrected to vacuum (correction method in TP-2720 ref. 3)."
+   },
+   "ambient_pressure": {
+    "value": 0.242,
+    "unit": "kN/m2",
+    "printed_alt": 0.0351,
+    "printed_alt_unit": "psia",
+    "si": 242.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "cstar": {
+    "value": 2433.0,
+    "unit": "m/s",
+    "printed_alt": 7984.0,
+    "printed_alt_unit": "ft/s",
+    "si": 2433.0,
+    "si_unit": "m/s",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "cstar_efficiency": {
+    "value": 96.5,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to ODE (TDK ODE module) c*."
+   },
+   "vacuum_thrust_coefficient": {
+    "value": 1.912,
+    "unit": "-",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_thrust_coefficient_efficiency": {
+    "value": 97.4,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to one-dimensional equilibrium (ODE) C_F,V (Figure 7 caption, PDF p9)."
+   },
+   "vacuum_isp": {
+    "value": 477.8,
+    "unit": "s",
+    "si": 4685.61737,
+    "si_unit": "N*s/kg (x g0=9.80665)",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_isp_efficiency": {
+    "value": 94.6,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to ODE Isp (Figure 5 caption, PDF p8)."
+   },
+   "tdk_blm_laminar": {
+    "value": null,
+    "note": "TDK could not run to completion for O/F below 3.84 (PDF p7 text); no TDK result for this reading.",
+    "locator": "TP-2725 PDF p7 (printed p5) Table III"
+   }
+  },
+  {
+   "reading": 136,
+   "configuration": "truncated_427.5",
+   "propellants": "GH2 / GO2 (both gaseous; TP-2725 PDF p5 'Test Hardware')",
+   "area_ratio": {
+    "value": 427.5,
+    "unit": "-",
+    "origin": "measured_design_geometry",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Nominal exit area ratio as printed. Figure 3 coordinates give (40.6598/1.2700)^2 = 1025.0 at the exit; Table IV integrates to 1025.0."
+   },
+   "chamber_pressure_effective": {
+    "value": 2383.0,
+    "unit": "kN/m2",
+    "printed_alt": 345.6,
+    "printed_alt_unit": "psia",
+    "si": 2383000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Effective chamber pressure P_c,e: estimate of nozzle-throat total pressure; method in TP-2720 (ref. 3), not restated in TP-2725 (PDF p9 text)."
+   },
+   "mixture_ratio": {
+    "value": 3.04,
+    "unit": "O/F mass",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "fuel_injection_pressure": {
+    "value": 3123.0,
+    "unit": "kN/m2",
+    "printed_alt": 452.9,
+    "printed_alt_unit": "psia",
+    "si": 3123000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "fuel_injection_temperature": {
+    "value": 292.1,
+    "unit": "K",
+    "printed_alt": 525.7,
+    "printed_alt_unit": "R",
+    "si": 292.1,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "oxidizer_injection_pressure": {
+    "value": 2648.0,
+    "unit": "kN/m2",
+    "printed_alt": 384.1,
+    "printed_alt_unit": "psia",
+    "si": 2648000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "oxidizer_injection_temperature": {
+    "value": 287.6,
+    "unit": "K",
+    "printed_alt": 517.7,
+    "printed_alt_unit": "R",
+    "si": 287.6,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "propellant_mass_flow": {
+    "value": 0.4917,
+    "unit": "kg/s",
+    "printed_alt": 1.084,
+    "printed_alt_unit": "lb/s",
+    "si": 0.4917,
+    "si_unit": "kg/s",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_thrust": {
+    "value": 2228.0,
+    "unit": "N",
+    "printed_alt": 500.9,
+    "printed_alt_unit": "lb",
+    "si": 2228.0,
+    "si_unit": "N",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Measured thrust corrected to vacuum (correction method in TP-2720 ref. 3)."
+   },
+   "ambient_pressure": {
+    "value": 0.3916,
+    "unit": "kN/m2",
+    "printed_alt": 0.0568,
+    "printed_alt_unit": "psia",
+    "si": 391.6,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "cstar": {
+    "value": 2487.0,
+    "unit": "m/s",
+    "printed_alt": 8158.0,
+    "printed_alt_unit": "ft/s",
+    "si": 2487.0,
+    "si_unit": "m/s",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "cstar_efficiency": {
+    "value": 97.4,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to ODE (TDK ODE module) c*."
+   },
+   "vacuum_thrust_coefficient": {
+    "value": 1.823,
+    "unit": "-",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_thrust_coefficient_efficiency": {
+    "value": 96.0,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to one-dimensional equilibrium (ODE) C_F,V (Figure 7 caption, PDF p9)."
+   },
+   "vacuum_isp": {
+    "value": 462.3,
+    "unit": "s",
+    "si": 4533.614294999999,
+    "si_unit": "N*s/kg (x g0=9.80665)",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_isp_efficiency": {
+    "value": 93.6,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to ODE Isp (Figure 5 caption, PDF p8)."
+   },
+   "tdk_blm_laminar": {
+    "value": null,
+    "note": "TDK could not run to completion for O/F below 3.84 (PDF p7 text); no TDK result for this reading.",
+    "locator": "TP-2725 PDF p7 (printed p5) Table III"
+   }
+  },
+  {
+   "reading": 137,
+   "configuration": "truncated_427.5",
+   "propellants": "GH2 / GO2 (both gaseous; TP-2725 PDF p5 'Test Hardware')",
+   "area_ratio": {
+    "value": 427.5,
+    "unit": "-",
+    "origin": "measured_design_geometry",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Nominal exit area ratio as printed. Figure 3 coordinates give (40.6598/1.2700)^2 = 1025.0 at the exit; Table IV integrates to 1025.0."
+   },
+   "chamber_pressure_effective": {
+    "value": 2457.0,
+    "unit": "kN/m2",
+    "printed_alt": 356.8,
+    "printed_alt_unit": "psia",
+    "si": 2457000.0,
+    "si_unit": "Pa",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Effective chamber pressure P_c,e: estimate of nozzle-throat total pressure; method in TP-2720 (ref. 3), not restated in TP-2725 (PDF p9 text)."
+   },
+   "mixture_ratio": {
+    "value": 4.29,
+    "unit": "O/F mass",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "fuel_injection_pressure": {
+    "value": 2965.0,
+    "unit": "kN/m2",
+    "printed_alt": 430.0,
+    "printed_alt_unit": "psia",
+    "si": 2965000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "fuel_injection_temperature": {
+    "value": 291.2,
+    "unit": "K",
+    "printed_alt": 524.2,
+    "printed_alt_unit": "R",
+    "si": 291.2,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "oxidizer_injection_pressure": {
+    "value": 2813.0,
+    "unit": "kN/m2",
+    "printed_alt": 408.0,
+    "printed_alt_unit": "psia",
+    "si": 2813000.0,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "oxidizer_injection_temperature": {
+    "value": 285.0,
+    "unit": "K",
+    "printed_alt": 531.0,
+    "printed_alt_unit": "R",
+    "si": 285.0,
+    "si_unit": "K",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "propellant_mass_flow": {
+    "value": 0.533,
+    "unit": "kg/s",
+    "printed_alt": 1.175,
+    "printed_alt_unit": "lb/s",
+    "si": 0.533,
+    "si_unit": "kg/s",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_thrust": {
+    "value": 2365.0,
+    "unit": "N",
+    "printed_alt": 531.6,
+    "printed_alt_unit": "lb",
+    "si": 2365.0,
+    "si_unit": "N",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Measured thrust corrected to vacuum (correction method in TP-2720 ref. 3)."
+   },
+   "ambient_pressure": {
+    "value": 0.3916,
+    "unit": "kN/m2",
+    "printed_alt": 0.0568,
+    "printed_alt_unit": "psia",
+    "si": 391.6,
+    "si_unit": "Pa",
+    "origin": "measured",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "cstar": {
+    "value": 2384.0,
+    "unit": "m/s",
+    "printed_alt": 7822.0,
+    "printed_alt_unit": "ft/s",
+    "si": 2384.0,
+    "si_unit": "m/s",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "cstar_efficiency": {
+    "value": 96.0,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to ODE (TDK ODE module) c*."
+   },
+   "vacuum_thrust_coefficient": {
+    "value": 1.877,
+    "unit": "-",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_thrust_coefficient_efficiency": {
+    "value": 94.8,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to one-dimensional equilibrium (ODE) C_F,V (Figure 7 caption, PDF p9)."
+   },
+   "vacuum_isp": {
+    "value": 452.6,
+    "unit": "s",
+    "si": 4438.48979,
+    "si_unit": "N*s/kg (x g0=9.80665)",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II"
+   },
+   "vacuum_isp_efficiency": {
+    "value": 90.2,
+    "unit": "percent",
+    "origin": "derived_by_author",
+    "locator": "TP-2725 PDF p6 (printed p4) Table II",
+    "note": "Relative to ODE Isp (Figure 5 caption, PDF p8)."
+   },
+   "tdk_blm_laminar": {
+    "origin": "author_computed",
+    "code": "TDK Dec-1984 (v2.4) with BLM, laminar boundary layer",
+    "locator": "TP-2725 PDF p7 (printed p5) Table III",
+    "predicted_mass_flow": {
+     "value": 0.5051,
+     "unit": "kg/s",
+     "printed_alt": 1.11352,
+     "printed_alt_unit": "lb/s",
+     "si": 0.5051,
+     "si_unit": "kg/s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_cstar": {
+     "value": 2473.41,
+     "unit": "m/s",
+     "printed_alt": 8114.85,
+     "printed_alt_unit": "ft/s",
+     "si": 2473.41,
+     "si_unit": "m/s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_vacuum_thrust": {
+     "value": 2332.3,
+     "unit": "N",
+     "printed_alt": 524.321,
+     "printed_alt_unit": "lb",
+     "si": 2332.3,
+     "si_unit": "N",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_vacuum_thrust_coefficient": {
+     "value": 1.8669,
+     "unit": "-",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "predicted_vacuum_thrust_coefficient_efficiency": {
+     "value": 94.23,
+     "unit": "percent",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "isp_ode": {
+     "value": 502.0,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK ODE module, 1-D equilibrium."
+    },
+    "isp_odk": {
+     "value": 494.19,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK ODK module, 1-D kinetics."
+    },
+    "isp_moc": {
+     "value": 480.215,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK MOC, 2-D inviscid nonequilibrium on actual contour."
+    },
+    "isp_tdk_blm_laminar": {
+     "value": 470.87,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    },
+    "isp_tdk_blm_laminar_adjusted": {
+     "value": 452.035,
+     "unit": "s",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III",
+     "note": "TDK/BLM Isp multiplied by measured eta_c* (energy-release adjustment, PDF p7 text)."
+    },
+    "isp_efficiency_adjusted": {
+     "value": 90.05,
+     "unit": "percent",
+     "origin": "author_computed",
+     "locator": "TP-2725 PDF p7 (printed p5) Table III"
+    }
+   }
+  }
+ ],
+ "wall_static_pressure": {
+  "reading": 112,
+  "locator": "TP-2725 PDF p23 (printed p21) Table IV",
+  "table_title_as_printed": "TABLE IV.-SAMPLE CALCULATION [Nozzle contour, 1000:1; area ratio, 1030; mixture ratio, 3.84.]",
+  "chamber_pressure_reference": "P_c,e of reading 112 (2482 kN/m2) -- inferred from O/F 3.84 and area ratio 1030 matching reading 112 only.",
+  "origin": "measured",
+  "note": "Only five tabulated wall-pressure points exist in TP-2725 (Table IV, extension region). Full distributions for readings 115 and 137 exist only as log-log plots (Figures 9 and 10, PDF p9-p10); they were NOT digitized because tabulated wall pressures exist (here and in TP-3576 Table III at the same tap area ratios).",
+  "points": [
+   {
+    "area_ratio": 388.01,
+    "pw_over_pce": 0.0002294,
+    "unit": "-",
+    "origin": "measured"
+   },
+   {
+    "area_ratio": 499.97,
+    "pw_over_pce": 0.0001648,
+    "unit": "-",
+    "origin": "measured"
+   },
+   {
+    "area_ratio": 635.04,
+    "pw_over_pce": 0.0001213,
+    "unit": "-",
+    "origin": "measured"
+   },
+   {
+    "area_ratio": 799.98,
+    "pw_over_pce": 8.61e-05,
+    "unit": "-",
+    "origin": "measured"
+   },
+   {
+    "area_ratio": 974.94,
+    "pw_over_pce": 7.32e-05,
+    "unit": "-",
+    "origin": "measured"
+   }
+  ],
+  "author_power_law_segments": {
+   "origin": "derived_by_author",
+   "form": "p_w/P_c,e = a * eps^b, integrated: dCF_V = int p_w/P_c,e d eps",
+   "rows": [
+    {
+     "integration_region": "427.50 to 499.97",
+     "a": 0.54749,
+     "b": -1.304734,
+     "dCF_V": 0.01186,
+     "extrapolated": false
+    },
+    {
+     "integration_region": "499.97 to 635.04",
+     "a": 0.47666,
+     "b": -1.282441,
+     "dCF_V": 0.01905,
+     "extrapolated": false
+    },
+    {
+     "integration_region": "635.04 to 799.98",
+     "a": 1.7719,
+     "b": -1.485888,
+     "dCF_V": 0.01682,
+     "extrapolated": false
+    },
+    {
+     "integration_region": "799.98 to 974.94",
+     "a": 0.02019,
+     "b": -0.816495,
+     "dCF_V": 0.01387,
+     "extrapolated": false
+    },
+    {
+     "integration_region": "974.94 to 1025.0",
+     "a": 0.02019,
+     "b": -0.816495,
+     "dCF_V": 0.00359,
+     "extrapolated": true
+    }
+   ],
+   "total_dCF_V": 0.06519
+  }
+ },
+ "derived_by_author_extension_gain": {
+  "locator": "TP-2725 PDF p10 text tables (repeated in Summary of Results, PDF p11)",
+  "experimental": [
+   {
+    "mixture_ratio": 3.04,
+    "inviscid_thrust_gain_N": 80.07,
+    "inviscid_thrust_gain_lb": 18.0,
+    "actual_thrust_gain_N": 69.21,
+    "actual_thrust_gain_lb": 15.56,
+    "drag_N": 10.86,
+    "drag_lb": 2.44,
+    "drag_percent_of_total_vacuum_thrust": 0.45,
+    "inviscid_gain_percent_of_total": 3.35,
+    "actual_gain_percent": 2.9,
+    "origin": "derived_by_author"
+   },
+   {
+    "mixture_ratio": 4.29,
+    "inviscid_thrust_gain_N": 82.69,
+    "inviscid_thrust_gain_lb": 18.59,
+    "actual_thrust_gain_N": 55.69,
+    "actual_thrust_gain_lb": 12.52,
+    "drag_N": 27.0,
+    "drag_lb": 6.07,
+    "drag_percent_of_total_vacuum_thrust": 1.11,
+    "inviscid_gain_percent_of_total": 3.4,
+    "actual_gain_percent": 2.29,
+    "origin": "derived_by_author"
+   }
+  ],
+  "tdk_predicted": [
+   {
+    "mixture_ratio": 4.29,
+    "inviscid_thrust_gain_N": 62.34,
+    "inviscid_thrust_gain_lb": 14.02,
+    "actual_thrust_gain_N": 45.75,
+    "actual_thrust_gain_lb": 10.29,
+    "drag_N": 16.59,
+    "drag_lb": 3.73,
+    "drag_percent_of_total_vacuum_thrust": 0.71,
+    "origin": "author_computed"
+   }
+  ],
+  "note": "Inviscid gain = pressure integral of measured wall pressures from eps 427.5 to 1030; actual gain = measured full minus truncated thrust (readings 136/137 vs full-contour readings). How full-contour thrust at O/F 3.04 was obtained (no full-contour reading at 3.04) is not stated."
+ },
+ "author_loss_breakdown_text": {
+  "locator": "TP-2725 PDF p8 and p9 text",
+  "origin": "author_computed",
+  "full_1030": {
+   "kinetic_loss_percent_of_max_isp": [
+    1.3,
+    2.89
+   ],
+   "divergence_loss_percent": [
+    0.6,
+    0.84
+   ],
+   "laminar_bl_loss_percent": [
+    2.3,
+    2.9
+   ],
+   "mixture_ratio_range": [
+    3.84,
+    5.49
+   ]
+  },
+  "truncated_427.5_reading_137": {
+   "kinetic_loss_percent": 1.6,
+   "divergence_loss_percent": 2.8,
+   "laminar_bl_loss_percent": 1.9,
+   "adjusted_tdk_isp_s": 452.04,
+   "experimental_isp_s": 452.6,
+   "turbulent_bl_isp_s": 441.28
+  },
+  "tdk_vs_experiment_summary": "Isp,V within 0.12-1.9 %; C_F,V within +/-1.3 %; wall pressure within ~+/-5 % except eps~12 and ~1000 where predictions are 15 % low (PDF p11)."
+ },
+ "absent_fields": {
+  "wall_static_pressure_other_readings": "Plotted only (Figs. 9, 10); not tabulated.",
+  "throat_reynolds_number": "Not tabulated in TP-2725 (TP-3576 PDF p3 quotes 3.11-4.14e5 for this campaign).",
+  "mass_flow_uncertainty": "Not stated (see TP-2720).",
+  "wall_temperatures": "Listed only inside the TDK input decks (Appendix A); not transcribed.",
+  "tdk_input_decks": "Appendix A (PDF p11-p22) not transcribed; RS/ZS arrays there are TDK inputs normalized by throat radius."
+ },
+ "transcription_notes": [
+  "Reading 124 vacuum thrust is printed as 2336 N and 536.4 lb. 536.4 lb = 2386.0 N. Isp check: 2386/(0.5058*9.80665) = 481.0 s vs printed 481.3 s, while 2336 N gives 470.9 s. The throat area implied by C_F (F/(P_c,e C_F)) is 5.156 cm2 with 2386 N, matching readings 120-125 (5.155-5.160 cm2), but 5.048 cm2 with 2336 N. INFERENCE: the N value is a typo for 2386. Value kept as printed; the comparison script uses the printed Isp, C_F and c*, which are consistent with 536.4 lb.",
+  "Throat area implied by the printed C_F (A = F_V/(P_c,e C_F,V), derived_by_us) clusters by reading group: about 5.088 cm2 for readings 112-117, 5.157 cm2 for 120-125, 5.128 cm2 for 136-137, versus the 5.067 cm2 geometric area (pi*1.27^2). INFERENCE: TP-2725's C_F uses a per-test-day (hot or measured) throat area defined in TP-2720.",
+  "Reading 137 oxidizer injection temperature is printed 285.0 K and 531.0 R. 285.0 K = 513.0 R. The R value equals reading 121's fuel temperature in R. INFERENCE: one of the two is a typo; the K value matches TDK Appendix A input for reading 137 ('G285.00' on PDF p21).",
+  "Figure 3 row 10 (x = 3.2062 cm): radius printed 4.2001 cm / 1.6536 in (self-consistent). TP-3576 Figure 6 prints 3.8572 cm / 1.5186 in for the same station. The 4.2001 value implies a wall slope of 51 deg between rows 9-10, steeper than the 39.41 deg attachment angle; 3.8572 gives 40 deg. INFERENCE: TP-2725's value is a typo; TP-3576 is likely correct. Both kept as printed in their own files.",
+  "Figure 3 row 34: TP-2725 prints 105.0371 cm / 41.3532 in (41.3532*2.54 = 105.037, self-consistent); TP-3576 prints 105.3071 cm (digit transposition there).",
+  "Exit area ratio: Table II says 1030; contour gives 1025.0 and Table IV integrates to 1025.0; TP-3576 calls the same contour 1025:1. Wall-pressure Table IV title says 'Nozzle contour, 1000:1'.",
+  "Abstract (PDF p3, p24) gives drag 10.85 N at O/F 3.04; body table (PDF p10) and Summary (PDF p11) give 10.86 N.",
+  "Definition check (derived_by_us): F_V/(P_c,e*pi*1.27^2 cm^2) for reading 112 = 1.926 vs printed C_F,V 1.917; P_c,e*A_t/mdot = 2388 m/s vs printed c* 2424 m/s; C_F*c*/g0 = 473.8 s vs printed Isp 468.9 s. So the printed C_F, c* and Isp are NOT mutually consistent through a single geometric throat area; c* and C_F definitions (hot throat area, discharge coefficient, etc.) are in TP-2720, not in this report. Isp = F_V/(mdot*g0) is consistent (469.0 s). Treat Isp as the least-processed observable.",
+  "Chamber diameter 5.2197 cm (2.055 in.) here; TP-3576 Figure 4 prints 5.22 (2.005), an inch typo there."
+ ]
+}

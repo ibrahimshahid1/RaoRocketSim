@@ -1,0 +1,1834 @@
+{
+ "header": {
+  "source_id": "ntrs_19950024435",
+  "citation": "Meyer, M. L., 'Electrically Heated Tube Investigation of Cooling Channel Geometry Effects', NASA TM-106985 / AIAA-95-2500, June 1995 (31st Joint Propulsion Conference).",
+  "file": "src/lrekit/data/raw/ntrs_19950024435/source.pdf",
+  "sha256": "27faeb942205ac5860c294c5a325aa6c99c63d70a49a0b1abb0ab67720b2f47b",
+  "pages": 16,
+  "page_convention": "PDF page index (1-based) with the printed page number in parentheses; PDF p.3 = printed p.1.",
+  "reviewer": "claude-agent-t2cool 2026-12-05",
+  "review_state": "TRANSCRIBED_AGENT_REVIEWED_NOT_OWNER_REVIEWED",
+  "linear_issue": "IBR-32 (ladder rung T2, coolant side)",
+  "origin_vocabulary": {
+   "measured": "instrument reading as plotted/tabulated by the author",
+   "author_computed": "computed by the author from measurements (e.g. bulk T from heat input)",
+   "derived_by_author": "experimental quantity reduced by the author through a model (h, Nu, ratios)",
+   "derived_by_us": "computed here from transcribed values; method in 'derived_by_us' block"
+  },
+  "digitization_method": "Pages rendered with pdftoppm -r 300 -gray (scan is 300 dpi CCITT). Axis frames are rotated 0.4-1.1 deg; an affine pixel->data map was least-squares fitted to the printed tick marks of each figure (max tick residual: Fig4 1.9 px, Fig7 1.6 px, Fig8 1.5 px, Fig9 2.1 px, Fig10 1.5 px). Marker centres from connected-component bounding boxes (isolated markers) or a ring/disc correlation filter (overlapping circles, Figs 8-10); every set overlaid on the page and checked visually. Triangle centres are bounding-box centres (centroid would be ~4.5 px lower). Overlapping clusters (Figs 7, 9) are recorded as centre ranges, not individual tests.",
+  "stated_uncertainty": {
+   "heat_balance": {
+    "value": "+-3% most tests, up to +-10% a few",
+    "printed_units": "%",
+    "si": null,
+    "si_units": null,
+    "origin": "measured",
+    "locator": "PDF p.6 (printed p.4), Analysis Procedure",
+    "uncertainty": null,
+    "note": "Electrical power vs coolant enthalpy gain; larger values attributed to exit mixer thermal lag, not heat loss."
+   },
+   "temperature": null,
+   "flow_rate": null,
+   "pressure": null,
+   "h_or_Nu": null,
+   "note": "No instrument uncertainty for temperature, flow, pressure or h/Nu is stated. The author states the 1-D wall-conduction reduction gives TS5 coefficients 'slightly high' (p.4) and that short walls ran ~100 K hotter than long walls in the straight entrance region."
+  }
+ },
+ "facility_and_method": {
+  "coolant": "gaseous nitrogen (all data)",
+  "locator": "PDF p.3/p.5/p.8 (printed p.1/3/6)",
+  "heating": "resistive, DC supply through brazed copper busses; symmetric heating",
+  "flow_measurement": "two venturis in series in run-tank dip tube (values not reported)",
+  "bulk_states": "mixing chambers before and after test section (values not reported)",
+  "data_record": "steady state, usually 10 samples at 1 s",
+  "reduction": "Thermocouple voltage-pickup correction (polarity reversal), inside wall temperature via iterative 1-D conduction with T-dependent conductivity and resistivity, local heat generation from measurements, bulk T from local heat input + GASP; h and bulk-property Nu. TS5: corner heat split equally between adjacent walls (higher effective generation on short walls).",
+  "author_models": {
+   "Table1_DittusBoelter": "Nu = 0.023 Re_b^0.8 Pr_b^0.4",
+   "Table1_Taylor": "Nu = 0.023 Re_b^0.8 Pr_b^0.8 (Tw/Tb)^-(0.57 - 1.59/(X/D))  [Pr exponent printed 0.8 in Table 1 (p.9), 0.4 in Fig 5 (p.12)]",
+   "Table1_SiederTate": "Nu = 0.027 Re_b^0.8 Pr_b^0.8 (mu_b/mu_w)^0.14  [Pr exponent printed 0.8 in Table 1]",
+   "modified_Taylor_fit": "Nu = 0.023 Re_b^0.8 Pr_b^0.4 (Tw/Tb)^-0.3 (regressed exponent, p.5, Figs 6, 7, 10)",
+   "Taylor_curvature_factor": "psi_c = [Re (r_h/R_c)^2]^(+-0.05), + concave, - convex (p.2, Fig 9)",
+   "locator": "PDF p.4 (printed p.2) theory; PDF p.9 (printed p.7) Table 1"
+  },
+  "tests_reduced": {
+   "TS1": 20,
+   "TS5_fig9": 5,
+   "locator": "PDF p.7 (printed p.5)"
+  }
+ },
+ "geometry": {
+  "TS1": {
+   "material": {
+    "value": "SS 304",
+    "printed_units": null,
+    "si": null,
+    "si_units": null,
+    "origin": "measured",
+    "locator": "PDF p.9 (printed p.7), Table 2",
+    "uncertainty": null
+   },
+   "inside_diameter": {
+    "value": 0.564,
+    "printed_units": "cm",
+    "si": 0.005639999999999999,
+    "si_units": "m",
+    "origin": "measured",
+    "locator": "Table 2",
+    "uncertainty": null
+   },
+   "outside_diameter": {
+    "value": 0.635,
+    "printed_units": "cm",
+    "si": 0.006350000000000001,
+    "si_units": "m",
+    "origin": "measured",
+    "locator": "Table 2",
+    "uncertainty": null
+   },
+   "wall_thickness": {
+    "value": 0.0355,
+    "printed_units": "cm",
+    "si": 0.00035499999999999996,
+    "si_units": "m",
+    "origin": "derived_by_us",
+    "locator": "Table 2 (OD-ID)/2",
+    "uncertainty": null
+   },
+   "hydraulic_diameter": {
+    "value": 0.564,
+    "printed_units": "cm",
+    "si": 0.005639999999999999,
+    "si_units": "m",
+    "origin": "derived_by_us",
+    "locator": "Table 2 (circular)",
+    "uncertainty": null
+   },
+   "aspect_ratio": {
+    "value": 1,
+    "printed_units": "-",
+    "si": 1,
+    "si_units": "-",
+    "origin": "derived_by_us",
+    "locator": "Table 2 (circular)",
+    "uncertainty": null
+   },
+   "heated_length": {
+    "value": 43.2,
+    "printed_units": "cm",
+    "si": 0.432,
+    "si_units": "m",
+    "origin": "measured",
+    "locator": "Table 2; '43 cm heated section' p.6",
+    "uncertainty": null
+   },
+   "unheated_entrance_length": {
+    "value": 15.2,
+    "printed_units": "cm",
+    "si": 0.152,
+    "si_units": "m",
+    "origin": "measured",
+    "locator": "PDF p.10 (printed p.8), Figure 2",
+    "uncertainty": null
+   },
+   "curvature": "none (straight)",
+   "thermocouple_stations_nominal_cm": {
+    "value": [
+     0.78,
+     2.54,
+     5.08,
+     10.16,
+     15.24,
+     20.32,
+     25.4,
+     30.48,
+     35.56,
+     40.64,
+     42.42
+    ],
+    "printed_units": "cm",
+    "si": [
+     0.0078,
+     0.0254,
+     0.0508,
+     0.1016,
+     0.1524,
+     0.2032,
+     0.254,
+     0.3048,
+     0.3556,
+     0.4064,
+     0.4242
+    ],
+    "si_units": "m",
+    "origin": "derived_by_us",
+    "locator": "Figure 2 spacing (0.78, 2.54, 5.08 cm marks)",
+    "uncertainty": null,
+    "note": "Position datum ambiguous: Fig 2 '0.78 cm' marks next to each bus; Fig 4 plots end stations at ~1.0 and ~42.2 cm."
+   },
+   "pressure_taps": "present (Fig 2 'PT'), no pressure data reported",
+   "roughness": null,
+   "roughness_note": "not stated"
+  },
+  "TS5": {
+   "material": {
+    "value": "Inconel 718",
+    "printed_units": null,
+    "si": null,
+    "si_units": null,
+    "origin": "measured",
+    "locator": "Table 2",
+    "uncertainty": null
+   },
+   "inside_dimensions": {
+    "value": [
+     0.127,
+     1.27
+    ],
+    "printed_units": "cm",
+    "si": [
+     0.00127,
+     0.012700000000000001
+    ],
+    "si_units": "m",
+    "origin": "measured",
+    "locator": "Table 2",
+    "uncertainty": null
+   },
+   "outside_dimensions": {
+    "value": [
+     0.381,
+     1.537
+    ],
+    "printed_units": "cm",
+    "si": [
+     0.00381,
+     0.01537
+    ],
+    "si_units": "m",
+    "origin": "measured",
+    "locator": "Table 2",
+    "uncertainty": null
+   },
+   "wall_thickness": {
+    "value": 0.127,
+    "printed_units": "cm",
+    "si": 0.00127,
+    "si_units": "m",
+    "origin": "measured",
+    "locator": "PDF p.6 (printed p.4)",
+    "uncertainty": null,
+    "note": "Table 2 implies 0.127 cm on the long walls and 0.1335 cm on the short walls."
+   },
+   "aspect_ratio": {
+    "value": 10,
+    "printed_units": "-",
+    "si": 10,
+    "si_units": "-",
+    "origin": "measured",
+    "locator": "PDF p.5 (printed p.3); Table 2",
+    "uncertainty": null
+   },
+   "hydraulic_diameter": {
+    "value": 0.2309,
+    "printed_units": "cm",
+    "si": 0.002309,
+    "si_units": "m",
+    "origin": "derived_by_us",
+    "locator": "4A/P from Table 2 inside dims",
+    "uncertainty": null
+   },
+   "heated_length": {
+    "value": 25.4,
+    "printed_units": "cm",
+    "si": 0.254,
+    "si_units": "m",
+    "origin": "measured",
+    "locator": "Table 2",
+    "uncertainty": null
+   },
+   "bend_angle": {
+    "value": 45,
+    "printed_units": "deg",
+    "si": 0.7854,
+    "si_units": "rad",
+    "origin": "measured",
+    "locator": "Table 2; Figure 3",
+    "uncertainty": null
+   },
+   "bend_mean_radius": {
+    "value": 13.7,
+    "printed_units": "cm",
+    "si": 0.137,
+    "si_units": "m",
+    "origin": "measured",
+    "locator": "Table 2; Figure 3 'Rc = 137 mm'",
+    "uncertainty": null
+   },
+   "Rc_over_Rh": {
+    "value": 120,
+    "printed_units": "-",
+    "si": 120,
+    "si_units": "-",
+    "origin": "measured",
+    "locator": "PDF p.5 (printed p.3)",
+    "uncertainty": null,
+    "note": "Consistent with R_h = D_h/2 (13.7/0.1155 = 118.7), not D_h/4 (237)."
+   },
+   "bend_plane": "plane of the larger (1.27 cm) dimension (p.3); concave/convex walls are the short walls",
+   "bend_start": {
+    "value": "50 hydraulic diameters downstream of first copper bus",
+    "printed_units": "D_h",
+    "si": 0.115,
+    "si_units": "m",
+    "origin": "measured",
+    "locator": "PDF p.5 (printed p.3)",
+    "uncertainty": null,
+    "note": "50 x 0.2309 = 11.5 cm; Fig 3 shows 115 mm; Fig 8 text '~Xi = 11 cm'; Fig 10 step starts 10.92 cm (concave) / 11.53 cm (convex)."
+   },
+   "figure3_dimensions_mm": {
+    "260": "upstream length (inferred: flange to first bus)",
+    "115": "first bus to curve start",
+    "29": "unlabelled, near exit bus",
+    "86": "unlabelled, exit bus",
+    "locator": "PDF p.11 (printed p.9), Figure 3"
+   },
+   "bend_exit_note": "Curve exit falls within copper-bus end effects; no post-bend recovery data (p.7).",
+   "roughness": null,
+   "roughness_note": "not stated (machined channel, EB-welded fourth side)"
+  }
+ },
+ "operating_conditions": {
+  "per_run": null,
+  "per_run_note": "Mass flow, inlet pressure, heat flux and power are NOT published per run. Only ranges (Table 3) and two reading numbers (RDG 169, RDG 285).",
+  "table3_ranges": {
+   "locator": "PDF p.9 (printed p.7), Table 3",
+   "TS1": {
+    "Re_b": [
+     400000,
+     1500000
+    ],
+    "Tw_over_Tb": [
+     1,
+     2
+    ],
+    "back_pressure_MPa": [
+     2.1,
+     4.8,
+     8.3
+    ],
+    "inlet_T_K": "~280",
+    "avg_heat_flux_MW_m2": [
+     0.3,
+     0.84,
+     1.7
+    ]
+   },
+   "TS5": {
+    "Re_b": [
+     250000,
+     900000
+    ],
+    "Tw_over_Tb": [
+     1,
+     2
+    ],
+    "back_pressure_MPa": [
+     2.1,
+     4.5,
+     6.9
+    ],
+    "inlet_T_K": "~280",
+    "avg_heat_flux_MW_m2": [
+     0.34,
+     0.74,
+     1.31
+    ]
+   },
+   "origin": "measured (ranges)"
+  },
+  "abstract": "q'' up to 1.7 MW/m^2; inlet T 280 K (500 R); inlet pressure up to 1.0e7 N/m^2 (1500 psia) (PDF p.3 and p.15)."
+ },
+ "observables": {
+  "TS1_RDG169_fig4": [
+   {
+    "station_index": 0,
+    "x_digitized_cm": 1.02,
+    "x_nominal_from_fig2_cm": 0.78,
+    "region": "bus_end_effect",
+    "Tw_outside": {
+     "value": 352.7,
+     "printed_units": "K",
+     "si": 352.7,
+     "si_units": "K",
+     "origin": "measured",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, open circles 'Tw'",
+     "uncertainty": {
+      "digitization_K": 1.0
+     },
+     "note": "Outside surface temperature (axis 'Outside Wall Temperature, K'); author corrected for thermocouple voltage pickup (p.3-4). Thermocouple uncertainty not stated."
+    },
+    "Tb": {
+     "value": 288.8,
+     "printed_units": "K (plotted as Tb + 100 K)",
+     "si": 288.8,
+     "si_units": "K",
+     "origin": "author_computed",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, open squares 'Tb + 100 K'",
+     "uncertainty": {
+      "digitization_K": 1.0
+     },
+     "note": "Bulk temperature calculated from local heat input and GASP properties (p.4), not measured at the station. Plotted offset +100 K removed."
+    },
+    "h_x": {
+     "value": 0.01585,
+     "printed_units": "MW/m^2/K",
+     "si": 15850.0,
+     "si_units": "W/m^2/K",
+     "origin": "derived_by_author",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, filled triangles 'h_x' (right axis)",
+     "uncertainty": {
+      "digitization_MW_m2K": 0.00025
+     },
+     "note": "Experimental coefficient from inside-wall temperature (1-D conduction with T-dependent k and resistivity, iterative; p.3-4), local heat generation and computed Tb. Digitization error includes ~0.0002 for bbox-centre vs triangle-centroid ambiguity."
+    }
+   },
+   {
+    "station_index": 1,
+    "x_digitized_cm": 2.59,
+    "x_nominal_from_fig2_cm": 2.54,
+    "region": "bus_end_effect",
+    "Tw_outside": {
+     "value": 396.9,
+     "printed_units": "K",
+     "si": 396.9,
+     "si_units": "K",
+     "origin": "measured",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, open circles 'Tw'",
+     "uncertainty": {
+      "digitization_K": 1.0
+     },
+     "note": "Outside surface temperature (axis 'Outside Wall Temperature, K'); author corrected for thermocouple voltage pickup (p.3-4). Thermocouple uncertainty not stated."
+    },
+    "Tb": {
+     "value": 290.7,
+     "printed_units": "K (plotted as Tb + 100 K)",
+     "si": 290.7,
+     "si_units": "K",
+     "origin": "author_computed",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, open squares 'Tb + 100 K'",
+     "uncertainty": {
+      "digitization_K": 1.0
+     },
+     "note": "Bulk temperature calculated from local heat input and GASP properties (p.4), not measured at the station. Plotted offset +100 K removed."
+    },
+    "h_x": {
+     "value": 0.0089,
+     "printed_units": "MW/m^2/K",
+     "si": 8900.0,
+     "si_units": "W/m^2/K",
+     "origin": "derived_by_author",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, filled triangles 'h_x' (right axis)",
+     "uncertainty": {
+      "digitization_MW_m2K": 0.00025
+     },
+     "note": "Experimental coefficient from inside-wall temperature (1-D conduction with T-dependent k and resistivity, iterative; p.3-4), local heat generation and computed Tb. Digitization error includes ~0.0002 for bbox-centre vs triangle-centroid ambiguity."
+    }
+   },
+   {
+    "station_index": 2,
+    "x_digitized_cm": 5.08,
+    "x_nominal_from_fig2_cm": 5.08,
+    "region": "central",
+    "Tw_outside": {
+     "value": 410.4,
+     "printed_units": "K",
+     "si": 410.4,
+     "si_units": "K",
+     "origin": "measured",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, open circles 'Tw'",
+     "uncertainty": {
+      "digitization_K": 1.0
+     },
+     "note": "Outside surface temperature (axis 'Outside Wall Temperature, K'); author corrected for thermocouple voltage pickup (p.3-4). Thermocouple uncertainty not stated."
+    },
+    "Tb": {
+     "value": 293.6,
+     "printed_units": "K (plotted as Tb + 100 K)",
+     "si": 293.6,
+     "si_units": "K",
+     "origin": "author_computed",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, open squares 'Tb + 100 K'",
+     "uncertainty": {
+      "digitization_K": 1.0
+     },
+     "note": "Bulk temperature calculated from local heat input and GASP properties (p.4), not measured at the station. Plotted offset +100 K removed."
+    },
+    "h_x": {
+     "value": 0.008,
+     "printed_units": "MW/m^2/K",
+     "si": 8000.0,
+     "si_units": "W/m^2/K",
+     "origin": "derived_by_author",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, filled triangles 'h_x' (right axis)",
+     "uncertainty": {
+      "digitization_MW_m2K": 0.00025
+     },
+     "note": "Experimental coefficient from inside-wall temperature (1-D conduction with T-dependent k and resistivity, iterative; p.3-4), local heat generation and computed Tb. Digitization error includes ~0.0002 for bbox-centre vs triangle-centroid ambiguity."
+    }
+   },
+   {
+    "station_index": 3,
+    "x_digitized_cm": 10.15,
+    "x_nominal_from_fig2_cm": 10.16,
+    "region": "central",
+    "Tw_outside": {
+     "value": 420.8,
+     "printed_units": "K",
+     "si": 420.8,
+     "si_units": "K",
+     "origin": "measured",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, open circles 'Tw'",
+     "uncertainty": {
+      "digitization_K": 1.0
+     },
+     "note": "Outside surface temperature (axis 'Outside Wall Temperature, K'); author corrected for thermocouple voltage pickup (p.3-4). Thermocouple uncertainty not stated."
+    },
+    "Tb": {
+     "value": 299.6,
+     "printed_units": "K (plotted as Tb + 100 K)",
+     "si": 299.6,
+     "si_units": "K",
+     "origin": "author_computed",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, open squares 'Tb + 100 K'",
+     "uncertainty": {
+      "digitization_K": 1.0
+     },
+     "note": "Bulk temperature calculated from local heat input and GASP properties (p.4), not measured at the station. Plotted offset +100 K removed."
+    },
+    "h_x": {
+     "value": 0.00767,
+     "printed_units": "MW/m^2/K",
+     "si": 7670.0,
+     "si_units": "W/m^2/K",
+     "origin": "derived_by_author",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, filled triangles 'h_x' (right axis)",
+     "uncertainty": {
+      "digitization_MW_m2K": 0.00025
+     },
+     "note": "Experimental coefficient from inside-wall temperature (1-D conduction with T-dependent k and resistivity, iterative; p.3-4), local heat generation and computed Tb. Digitization error includes ~0.0002 for bbox-centre vs triangle-centroid ambiguity."
+    }
+   },
+   {
+    "station_index": 4,
+    "x_digitized_cm": 15.19,
+    "x_nominal_from_fig2_cm": 15.24,
+    "region": "central",
+    "Tw_outside": {
+     "value": 428.7,
+     "printed_units": "K",
+     "si": 428.7,
+     "si_units": "K",
+     "origin": "measured",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, open circles 'Tw'",
+     "uncertainty": {
+      "digitization_K": 1.0
+     },
+     "note": "Outside surface temperature (axis 'Outside Wall Temperature, K'); author corrected for thermocouple voltage pickup (p.3-4). Thermocouple uncertainty not stated."
+    },
+    "Tb": {
+     "value": 305.5,
+     "printed_units": "K (plotted as Tb + 100 K)",
+     "si": 305.5,
+     "si_units": "K",
+     "origin": "author_computed",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, open squares 'Tb + 100 K'",
+     "uncertainty": {
+      "digitization_K": 1.0
+     },
+     "note": "Bulk temperature calculated from local heat input and GASP properties (p.4), not measured at the station. Plotted offset +100 K removed."
+    },
+    "h_x": {
+     "value": 0.00752,
+     "printed_units": "MW/m^2/K",
+     "si": 7520.0,
+     "si_units": "W/m^2/K",
+     "origin": "derived_by_author",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, filled triangles 'h_x' (right axis)",
+     "uncertainty": {
+      "digitization_MW_m2K": 0.00025
+     },
+     "note": "Experimental coefficient from inside-wall temperature (1-D conduction with T-dependent k and resistivity, iterative; p.3-4), local heat generation and computed Tb. Digitization error includes ~0.0002 for bbox-centre vs triangle-centroid ambiguity."
+    }
+   },
+   {
+    "station_index": 5,
+    "x_digitized_cm": 20.32,
+    "x_nominal_from_fig2_cm": 20.32,
+    "region": "central",
+    "Tw_outside": {
+     "value": 431.7,
+     "printed_units": "K",
+     "si": 431.7,
+     "si_units": "K",
+     "origin": "measured",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, open circles 'Tw'",
+     "uncertainty": {
+      "digitization_K": 1.0
+     },
+     "note": "Outside surface temperature (axis 'Outside Wall Temperature, K'); author corrected for thermocouple voltage pickup (p.3-4). Thermocouple uncertainty not stated."
+    },
+    "Tb": {
+     "value": 311.5,
+     "printed_units": "K (plotted as Tb + 100 K)",
+     "si": 311.5,
+     "si_units": "K",
+     "origin": "author_computed",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, open squares 'Tb + 100 K'",
+     "uncertainty": {
+      "digitization_K": 1.0
+     },
+     "note": "Bulk temperature calculated from local heat input and GASP properties (p.4), not measured at the station. Plotted offset +100 K removed."
+    },
+    "h_x": {
+     "value": 0.0077,
+     "printed_units": "MW/m^2/K",
+     "si": 7700.0,
+     "si_units": "W/m^2/K",
+     "origin": "derived_by_author",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, filled triangles 'h_x' (right axis)",
+     "uncertainty": {
+      "digitization_MW_m2K": 0.00025
+     },
+     "note": "Experimental coefficient from inside-wall temperature (1-D conduction with T-dependent k and resistivity, iterative; p.3-4), local heat generation and computed Tb. Digitization error includes ~0.0002 for bbox-centre vs triangle-centroid ambiguity."
+    }
+   },
+   {
+    "station_index": 6,
+    "x_digitized_cm": 25.37,
+    "x_nominal_from_fig2_cm": 25.4,
+    "region": "central",
+    "Tw_outside": {
+     "value": 437.4,
+     "printed_units": "K",
+     "si": 437.4,
+     "si_units": "K",
+     "origin": "measured",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, open circles 'Tw'",
+     "uncertainty": {
+      "digitization_K": 1.0
+     },
+     "note": "Outside surface temperature (axis 'Outside Wall Temperature, K'); author corrected for thermocouple voltage pickup (p.3-4). Thermocouple uncertainty not stated."
+    },
+    "Tb": {
+     "value": 317.4,
+     "printed_units": "K (plotted as Tb + 100 K)",
+     "si": 317.4,
+     "si_units": "K",
+     "origin": "author_computed",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, open squares 'Tb + 100 K'",
+     "uncertainty": {
+      "digitization_K": 1.0
+     },
+     "note": "Bulk temperature calculated from local heat input and GASP properties (p.4), not measured at the station. Plotted offset +100 K removed."
+    },
+    "h_x": {
+     "value": 0.00774,
+     "printed_units": "MW/m^2/K",
+     "si": 7740.0,
+     "si_units": "W/m^2/K",
+     "origin": "derived_by_author",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, filled triangles 'h_x' (right axis)",
+     "uncertainty": {
+      "digitization_MW_m2K": 0.00025
+     },
+     "note": "Experimental coefficient from inside-wall temperature (1-D conduction with T-dependent k and resistivity, iterative; p.3-4), local heat generation and computed Tb. Digitization error includes ~0.0002 for bbox-centre vs triangle-centroid ambiguity."
+    }
+   },
+   {
+    "station_index": 7,
+    "x_digitized_cm": 30.34,
+    "x_nominal_from_fig2_cm": 30.48,
+    "region": "central",
+    "Tw_outside": {
+     "value": 440.1,
+     "printed_units": "K",
+     "si": 440.1,
+     "si_units": "K",
+     "origin": "measured",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, open circles 'Tw'",
+     "uncertainty": {
+      "digitization_K": 1.0
+     },
+     "note": "Outside surface temperature (axis 'Outside Wall Temperature, K'); author corrected for thermocouple voltage pickup (p.3-4). Thermocouple uncertainty not stated."
+    },
+    "Tb": {
+     "value": 323.3,
+     "printed_units": "K (plotted as Tb + 100 K)",
+     "si": 323.3,
+     "si_units": "K",
+     "origin": "author_computed",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, open squares 'Tb + 100 K'",
+     "uncertainty": {
+      "digitization_K": 1.0
+     },
+     "note": "Bulk temperature calculated from local heat input and GASP properties (p.4), not measured at the station. Plotted offset +100 K removed."
+    },
+    "h_x": {
+     "value": 0.00792,
+     "printed_units": "MW/m^2/K",
+     "si": 7920.0,
+     "si_units": "W/m^2/K",
+     "origin": "derived_by_author",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, filled triangles 'h_x' (right axis)",
+     "uncertainty": {
+      "digitization_MW_m2K": 0.00025
+     },
+     "note": "Experimental coefficient from inside-wall temperature (1-D conduction with T-dependent k and resistivity, iterative; p.3-4), local heat generation and computed Tb. Digitization error includes ~0.0002 for bbox-centre vs triangle-centroid ambiguity."
+    }
+   },
+   {
+    "station_index": 8,
+    "x_digitized_cm": 35.54,
+    "x_nominal_from_fig2_cm": 35.56,
+    "region": "central",
+    "Tw_outside": {
+     "value": 442.3,
+     "printed_units": "K",
+     "si": 442.3,
+     "si_units": "K",
+     "origin": "measured",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, open circles 'Tw'",
+     "uncertainty": {
+      "digitization_K": 1.0
+     },
+     "note": "Outside surface temperature (axis 'Outside Wall Temperature, K'); author corrected for thermocouple voltage pickup (p.3-4). Thermocouple uncertainty not stated."
+    },
+    "Tb": {
+     "value": 329.6,
+     "printed_units": "K (plotted as Tb + 100 K)",
+     "si": 329.6,
+     "si_units": "K",
+     "origin": "author_computed",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, open squares 'Tb + 100 K'",
+     "uncertainty": {
+      "digitization_K": 1.0
+     },
+     "note": "Bulk temperature calculated from local heat input and GASP properties (p.4), not measured at the station. Plotted offset +100 K removed."
+    },
+    "h_x": {
+     "value": 0.00828,
+     "printed_units": "MW/m^2/K",
+     "si": 8280.0,
+     "si_units": "W/m^2/K",
+     "origin": "derived_by_author",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, filled triangles 'h_x' (right axis)",
+     "uncertainty": {
+      "digitization_MW_m2K": 0.00025
+     },
+     "note": "Experimental coefficient from inside-wall temperature (1-D conduction with T-dependent k and resistivity, iterative; p.3-4), local heat generation and computed Tb. Digitization error includes ~0.0002 for bbox-centre vs triangle-centroid ambiguity."
+    }
+   },
+   {
+    "station_index": 9,
+    "x_digitized_cm": 40.62,
+    "x_nominal_from_fig2_cm": 40.64,
+    "region": "bus_end_effect",
+    "Tw_outside": {
+     "value": 406.7,
+     "printed_units": "K",
+     "si": 406.7,
+     "si_units": "K",
+     "origin": "measured",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, open circles 'Tw'",
+     "uncertainty": {
+      "digitization_K": 1.0
+     },
+     "note": "Outside surface temperature (axis 'Outside Wall Temperature, K'); author corrected for thermocouple voltage pickup (p.3-4). Thermocouple uncertainty not stated."
+    },
+    "Tb": {
+     "value": 335.4,
+     "printed_units": "K (plotted as Tb + 100 K)",
+     "si": 335.4,
+     "si_units": "K",
+     "origin": "author_computed",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, open squares 'Tb + 100 K'",
+     "uncertainty": {
+      "digitization_K": 1.0
+     },
+     "note": "Bulk temperature calculated from local heat input and GASP properties (p.4), not measured at the station. Plotted offset +100 K removed."
+    },
+    "h_x": {
+     "value": 0.01393,
+     "printed_units": "MW/m^2/K",
+     "si": 13930.0,
+     "si_units": "W/m^2/K",
+     "origin": "derived_by_author",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, filled triangles 'h_x' (right axis)",
+     "uncertainty": {
+      "digitization_MW_m2K": 0.00025
+     },
+     "note": "Experimental coefficient from inside-wall temperature (1-D conduction with T-dependent k and resistivity, iterative; p.3-4), local heat generation and computed Tb. Digitization error includes ~0.0002 for bbox-centre vs triangle-centroid ambiguity."
+    }
+   },
+   {
+    "station_index": 10,
+    "x_digitized_cm": 42.2,
+    "x_nominal_from_fig2_cm": 42.42,
+    "region": "bus_end_effect",
+    "Tw_outside": {
+     "value": 380.4,
+     "printed_units": "K",
+     "si": 380.4,
+     "si_units": "K",
+     "origin": "measured",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, open circles 'Tw'",
+     "uncertainty": {
+      "digitization_K": 1.0
+     },
+     "note": "Outside surface temperature (axis 'Outside Wall Temperature, K'); author corrected for thermocouple voltage pickup (p.3-4). Thermocouple uncertainty not stated."
+    },
+    "Tb": {
+     "value": 338.5,
+     "printed_units": "K (plotted as Tb + 100 K)",
+     "si": 338.5,
+     "si_units": "K",
+     "origin": "author_computed",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, open squares 'Tb + 100 K'",
+     "uncertainty": {
+      "digitization_K": 1.0
+     },
+     "note": "Bulk temperature calculated from local heat input and GASP properties (p.4), not measured at the station. Plotted offset +100 K removed."
+    },
+    "h_x": {
+     "value": 0.02735,
+     "printed_units": "MW/m^2/K",
+     "si": 27350.0,
+     "si_units": "W/m^2/K",
+     "origin": "derived_by_author",
+     "locator": "PDF p.11 (printed p.9), Figure 4, RDG 169, filled triangles 'h_x' (right axis)",
+     "uncertainty": {
+      "digitization_MW_m2K": 0.00025
+     },
+     "note": "Experimental coefficient from inside-wall temperature (1-D conduction with T-dependent k and resistivity, iterative; p.3-4), local heat generation and computed Tb. Digitization error includes ~0.0002 for bbox-centre vs triangle-centroid ambiguity."
+    }
+   }
+  ],
+  "TS1_all20_fig7_ratio_to_modified_Taylor": [
+   {
+    "x_cm": 1.2,
+    "region": "bus_end_effect",
+    "ratio_min": {
+     "value": 1.8,
+     "printed_units": "-",
+     "si": 1.8,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.13 (printed p.11), Figure 7",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    },
+    "ratio_max": {
+     "value": 2.17,
+     "printed_units": "-",
+     "si": 2.17,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.13 (printed p.11), Figure 7",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    }
+   },
+   {
+    "x_cm": 2.41,
+    "region": "bus_end_effect",
+    "ratio_min": {
+     "value": 1.13,
+     "printed_units": "-",
+     "si": 1.13,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.13 (printed p.11), Figure 7",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    },
+    "ratio_max": {
+     "value": 1.27,
+     "printed_units": "-",
+     "si": 1.27,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.13 (printed p.11), Figure 7",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    }
+   },
+   {
+    "x_cm": 5.08,
+    "region": "central",
+    "ratio_min": {
+     "value": 1.0,
+     "printed_units": "-",
+     "si": 1.0,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.13 (printed p.11), Figure 7",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    },
+    "ratio_max": {
+     "value": 1.1,
+     "printed_units": "-",
+     "si": 1.1,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.13 (printed p.11), Figure 7",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    }
+   },
+   {
+    "x_cm": 10.01,
+    "region": "central",
+    "ratio_min": {
+     "value": 0.97,
+     "printed_units": "-",
+     "si": 0.97,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.13 (printed p.11), Figure 7",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    },
+    "ratio_max": {
+     "value": 1.06,
+     "printed_units": "-",
+     "si": 1.06,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.13 (printed p.11), Figure 7",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    }
+   },
+   {
+    "x_cm": 15.3,
+    "region": "central",
+    "ratio_min": {
+     "value": 0.96,
+     "printed_units": "-",
+     "si": 0.96,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.13 (printed p.11), Figure 7",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    },
+    "ratio_max": {
+     "value": 1.03,
+     "printed_units": "-",
+     "si": 1.03,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.13 (printed p.11), Figure 7",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    }
+   },
+   {
+    "x_cm": 20.33,
+    "region": "central",
+    "ratio_min": {
+     "value": 0.98,
+     "printed_units": "-",
+     "si": 0.98,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.13 (printed p.11), Figure 7",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    },
+    "ratio_max": {
+     "value": 1.04,
+     "printed_units": "-",
+     "si": 1.04,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.13 (printed p.11), Figure 7",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    }
+   },
+   {
+    "x_cm": 25.26,
+    "region": "central",
+    "ratio_min": {
+     "value": 0.97,
+     "printed_units": "-",
+     "si": 0.97,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.13 (printed p.11), Figure 7",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    },
+    "ratio_max": {
+     "value": 1.06,
+     "printed_units": "-",
+     "si": 1.06,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.13 (printed p.11), Figure 7",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    }
+   },
+   {
+    "x_cm": 30.44,
+    "region": "central",
+    "ratio_min": {
+     "value": 1.0,
+     "printed_units": "-",
+     "si": 1.0,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.13 (printed p.11), Figure 7",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    },
+    "ratio_max": {
+     "value": 1.06,
+     "printed_units": "-",
+     "si": 1.06,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.13 (printed p.11), Figure 7",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    }
+   },
+   {
+    "x_cm": 35.55,
+    "region": "central",
+    "ratio_min": {
+     "value": 1.02,
+     "printed_units": "-",
+     "si": 1.02,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.13 (printed p.11), Figure 7",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    },
+    "ratio_max": {
+     "value": 1.1,
+     "printed_units": "-",
+     "si": 1.1,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.13 (printed p.11), Figure 7",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    }
+   },
+   {
+    "x_cm": 40.66,
+    "region": "bus_end_effect",
+    "ratio_min": {
+     "value": 1.28,
+     "printed_units": "-",
+     "si": 1.28,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.13 (printed p.11), Figure 7",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    },
+    "ratio_max": {
+     "value": 2.08,
+     "printed_units": "-",
+     "si": 2.08,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.13 (printed p.11), Figure 7",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    }
+   },
+   {
+    "x_cm": 42.3,
+    "region": "bus_end_effect",
+    "ratio_min": {
+     "value": 2.0,
+     "printed_units": "-",
+     "si": 2.0,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.13 (printed p.11), Figure 7",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    },
+    "ratio_max": {
+     "value": 2.65,
+     "printed_units": "-",
+     "si": 2.65,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.13 (printed p.11), Figure 7",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    }
+   }
+  ],
+  "TS1_fig5_fig6": "Nu_calc vs Nu_exp scatter (Taylor; modified Taylor), Nu_exp 500-1800, central stations 5-35 cm. Not digitized point-by-point; author: Taylor 'consistently higher ... within 20%' (p.7), modified Taylor within +-10% (Fig 6). PDF p.12 (printed p.10).",
+  "TS5_RDG285_fig8": {
+   "concave_Tw_outside": [
+    {
+     "x_cm": 0.82,
+     "T": {
+      "value": 621.4,
+      "printed_units": "K",
+      "si": 621.4,
+      "si_units": "K",
+      "origin": "measured",
+      "locator": "PDF p.13 (printed p.11), Figure 8, RDG 285, open triangles 'Concave Wall'",
+      "uncertainty": {
+       "digitization_K": 1.5
+      }
+     }
+    },
+    {
+     "x_cm": 5.74,
+     "T": {
+      "value": 643.0,
+      "printed_units": "K",
+      "si": 643.0,
+      "si_units": "K",
+      "origin": "measured",
+      "locator": "PDF p.13 (printed p.11), Figure 8, RDG 285, open triangles 'Concave Wall'",
+      "uncertainty": {
+       "digitization_K": 1.5
+      }
+     }
+    },
+    {
+     "x_cm": 10.94,
+     "T": {
+      "value": 634.1,
+      "printed_units": "K",
+      "si": 634.1,
+      "si_units": "K",
+      "origin": "measured",
+      "locator": "PDF p.13 (printed p.11), Figure 8, RDG 285, open triangles 'Concave Wall'",
+      "uncertainty": {
+       "digitization_K": 1.5
+      }
+     }
+    },
+    {
+     "x_cm": 13.76,
+     "T": {
+      "value": 615.8,
+      "printed_units": "K",
+      "si": 615.8,
+      "si_units": "K",
+      "origin": "measured",
+      "locator": "PDF p.13 (printed p.11), Figure 8, RDG 285, open triangles 'Concave Wall'",
+      "uncertainty": {
+       "digitization_K": 1.5
+      }
+     }
+    },
+    {
+     "x_cm": 16.64,
+     "T": {
+      "value": 606.6,
+      "printed_units": "K",
+      "si": 606.6,
+      "si_units": "K",
+      "origin": "measured",
+      "locator": "PDF p.13 (printed p.11), Figure 8, RDG 285, open triangles 'Concave Wall'",
+      "uncertainty": {
+       "digitization_K": 1.5
+      }
+     }
+    },
+    {
+     "x_cm": 19.5,
+     "T": {
+      "value": 607.0,
+      "printed_units": "K",
+      "si": 607.0,
+      "si_units": "K",
+      "origin": "measured",
+      "locator": "PDF p.13 (printed p.11), Figure 8, RDG 285, open triangles 'Concave Wall'",
+      "uncertainty": {
+       "digitization_K": 1.5
+      }
+     }
+    }
+   ],
+   "convex_Tw_outside": [
+    {
+     "x_cm": 5.74,
+     "T": {
+      "value": 612.3,
+      "printed_units": "K",
+      "si": 612.3,
+      "si_units": "K",
+      "origin": "measured",
+      "locator": "PDF p.13 (printed p.11), Figure 8, RDG 285, open circles 'Convex Wall'",
+      "uncertainty": {
+       "digitization_K": 1.0
+      }
+     }
+    },
+    {
+     "x_cm": 11.55,
+     "T": {
+      "value": 649.6,
+      "printed_units": "K",
+      "si": 649.6,
+      "si_units": "K",
+      "origin": "measured",
+      "locator": "PDF p.13 (printed p.11), Figure 8, RDG 285, open circles 'Convex Wall'",
+      "uncertainty": {
+       "digitization_K": 1.0
+      }
+     }
+    },
+    {
+     "x_cm": 14.06,
+     "T": {
+      "value": 682.8,
+      "printed_units": "K",
+      "si": 682.8,
+      "si_units": "K",
+      "origin": "measured",
+      "locator": "PDF p.13 (printed p.11), Figure 8, RDG 285, open circles 'Convex Wall'",
+      "uncertainty": {
+       "digitization_K": 1.0
+      }
+     }
+    },
+    {
+     "x_cm": 16.64,
+     "T": {
+      "value": 686.4,
+      "printed_units": "K",
+      "si": 686.4,
+      "si_units": "K",
+      "origin": "measured",
+      "locator": "PDF p.13 (printed p.11), Figure 8, RDG 285, open circles 'Convex Wall'",
+      "uncertainty": {
+       "digitization_K": 1.0
+      }
+     }
+    },
+    {
+     "x_cm": 19.2,
+     "T": {
+      "value": 680.3,
+      "printed_units": "K",
+      "si": 680.3,
+      "si_units": "K",
+      "origin": "measured",
+      "locator": "PDF p.13 (printed p.11), Figure 8, RDG 285, open circles 'Convex Wall'",
+      "uncertainty": {
+       "digitization_K": 1.0
+      }
+     }
+    }
+   ],
+   "bulk_line_Tb_plus_325": {
+    "form": "Tb + 325 K = a + b*x  (x in cm)",
+    "a_K": 596.1,
+    "b_K_per_cm": 4.3,
+    "Tb_of_x": "Tb = 271.1 + 4.300*x  [K, x in cm]",
+    "cross_marker_x_cm": [
+     0.81,
+     5.74,
+     10.96,
+     13.71,
+     16.55,
+     19.33,
+     22.23,
+     24.23
+    ],
+    "origin": "author_computed",
+    "locator": "PDF p.13 (printed p.11), Figure 8, RDG 285, 'Bulk Temperature + 325 K' line with x markers",
+    "uncertainty": {
+     "digitization_K": 2.0
+    },
+    "note": "Straight line fitted by us to 197 clean columns of the printed line; the x markers sit on the line within ~2 K. Bulk temperature is computed by the author from local heat input (p.4)."
+   },
+   "curvature_annotation_cm": {
+    "start": 10.94,
+    "end": 23.1,
+    "origin": "author annotation",
+    "locator": "PDF p.13 (printed p.11), Figure 8, RDG 285, '<- CURVATURE ->' arrow"
+   },
+   "note": "Fig 8 wall temperatures are surface (outside) values; y-axis 'Surface Temperature, K'. Fig 10 has a convex point at 21.69 cm with no matching Fig 8 convex temperature."
+  },
+  "TS5_fig9_concave_ratio_to_modTaylor_times_Taylor_factor": [
+   {
+    "x_cm": 5.72,
+    "region": "straight",
+    "ratio_min": {
+     "value": 0.89,
+     "printed_units": "-",
+     "si": 0.89,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.14 (printed p.12), Figure 9",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    },
+    "ratio_max": {
+     "value": 0.98,
+     "printed_units": "-",
+     "si": 0.98,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.14 (printed p.12), Figure 9",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    },
+    "resolved_marker_centres": [
+     0.939
+    ]
+   },
+   {
+    "x_cm": 10.93,
+    "region": "curve_entrance",
+    "ratio_min": {
+     "value": 0.99,
+     "printed_units": "-",
+     "si": 0.99,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.14 (printed p.12), Figure 9",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    },
+    "ratio_max": {
+     "value": 1.08,
+     "printed_units": "-",
+     "si": 1.08,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.14 (printed p.12), Figure 9",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    },
+    "resolved_marker_centres": [
+     1.033
+    ]
+   },
+   {
+    "x_cm": 13.78,
+    "region": "in_bend",
+    "ratio_min": {
+     "value": 0.9,
+     "printed_units": "-",
+     "si": 0.9,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.14 (printed p.12), Figure 9",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    },
+    "ratio_max": {
+     "value": 1.04,
+     "printed_units": "-",
+     "si": 1.04,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.14 (printed p.12), Figure 9",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    },
+    "resolved_marker_centres": [
+     0.901,
+     0.964,
+     1.043
+    ]
+   },
+   {
+    "x_cm": 16.64,
+    "region": "in_bend",
+    "ratio_min": {
+     "value": 1.0,
+     "printed_units": "-",
+     "si": 1.0,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.14 (printed p.12), Figure 9",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    },
+    "ratio_max": {
+     "value": 1.14,
+     "printed_units": "-",
+     "si": 1.14,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.14 (printed p.12), Figure 9",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    },
+    "resolved_marker_centres": [
+     0.998,
+     1.067,
+     1.14
+    ]
+   },
+   {
+    "x_cm": 19.46,
+    "region": "in_bend",
+    "ratio_min": {
+     "value": 1.03,
+     "printed_units": "-",
+     "si": 1.03,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.14 (printed p.12), Figure 9",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    },
+    "ratio_max": {
+     "value": 1.19,
+     "printed_units": "-",
+     "si": 1.19,
+     "si_units": "-",
+     "origin": "derived_by_author",
+     "locator": "PDF p.14 (printed p.12), Figure 9",
+     "uncertainty": {
+      "digitization": 0.02
+     }
+    },
+    "resolved_marker_centres": [
+     1.036,
+     1.116,
+     1.192
+    ]
+   }
+  ],
+  "TS5_RDG285_fig10_curvature_factor": {
+   "concave": [
+    {
+     "x": {
+      "value": 0.327,
+      "printed_units": "in",
+      "si": 0.83,
+      "si_units": "cm",
+      "origin": "measured",
+      "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285",
+      "uncertainty": {
+       "digitization_in": 0.02
+      }
+     },
+     "psi_c": {
+      "value": 0.973,
+      "printed_units": "-",
+      "si": 0.973,
+      "si_units": "-",
+      "origin": "derived_by_author",
+      "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285, open circles",
+      "uncertainty": {
+       "digitization": 0.006
+      },
+      "note": "psi_c = Nu_x / Nu_calc, Nu_calc = 0.023 Re_b^0.8 Pr_b^0.4 (Tw/Tb)^-0.3 (straight-tube modified Taylor fit from TS1); experimental curvature factor."
+     }
+    },
+    {
+     "x": {
+      "value": 2.239,
+      "printed_units": "in",
+      "si": 5.69,
+      "si_units": "cm",
+      "origin": "measured",
+      "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285",
+      "uncertainty": {
+       "digitization_in": 0.02
+      }
+     },
+     "psi_c": {
+      "value": 0.947,
+      "printed_units": "-",
+      "si": 0.947,
+      "si_units": "-",
+      "origin": "derived_by_author",
+      "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285, open circles",
+      "uncertainty": {
+       "digitization": 0.006
+      },
+      "note": "psi_c = Nu_x / Nu_calc, Nu_calc = 0.023 Re_b^0.8 Pr_b^0.4 (Tw/Tb)^-0.3 (straight-tube modified Taylor fit from TS1); experimental curvature factor."
+     }
+    },
+    {
+     "x": {
+      "value": 4.275,
+      "printed_units": "in",
+      "si": 10.86,
+      "si_units": "cm",
+      "origin": "measured",
+      "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285",
+      "uncertainty": {
+       "digitization_in": 0.02
+      }
+     },
+     "psi_c": {
+      "value": 1.039,
+      "printed_units": "-",
+      "si": 1.039,
+      "si_units": "-",
+      "origin": "derived_by_author",
+      "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285, open circles",
+      "uncertainty": {
+       "digitization": 0.006
+      },
+      "note": "psi_c = Nu_x / Nu_calc, Nu_calc = 0.023 Re_b^0.8 Pr_b^0.4 (Tw/Tb)^-0.3 (straight-tube modified Taylor fit from TS1); experimental curvature factor."
+     }
+    },
+    {
+     "x": {
+      "value": 5.411,
+      "printed_units": "in",
+      "si": 13.74,
+      "si_units": "cm",
+      "origin": "measured",
+      "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285",
+      "uncertainty": {
+       "digitization_in": 0.02
+      }
+     },
+     "psi_c": {
+      "value": 1.17,
+      "printed_units": "-",
+      "si": 1.17,
+      "si_units": "-",
+      "origin": "derived_by_author",
+      "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285, open circles",
+      "uncertainty": {
+       "digitization": 0.006
+      },
+      "note": "psi_c = Nu_x / Nu_calc, Nu_calc = 0.023 Re_b^0.8 Pr_b^0.4 (Tw/Tb)^-0.3 (straight-tube modified Taylor fit from TS1); experimental curvature factor."
+     }
+    },
+    {
+     "x": {
+      "value": 6.555,
+      "printed_units": "in",
+      "si": 16.65,
+      "si_units": "cm",
+      "origin": "measured",
+      "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285",
+      "uncertainty": {
+       "digitization_in": 0.02
+      }
+     },
+     "psi_c": {
+      "value": 1.285,
+      "printed_units": "-",
+      "si": 1.285,
+      "si_units": "-",
+      "origin": "derived_by_author",
+      "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285, open circles",
+      "uncertainty": {
+       "digitization": 0.006
+      },
+      "note": "psi_c = Nu_x / Nu_calc, Nu_calc = 0.023 Re_b^0.8 Pr_b^0.4 (Tw/Tb)^-0.3 (straight-tube modified Taylor fit from TS1); experimental curvature factor."
+     }
+    },
+    {
+     "x": {
+      "value": 7.669,
+      "printed_units": "in",
+      "si": 19.48,
+      "si_units": "cm",
+      "origin": "measured",
+      "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285",
+      "uncertainty": {
+       "digitization_in": 0.02
+      }
+     },
+     "psi_c": {
+      "value": 1.353,
+      "printed_units": "-",
+      "si": 1.353,
+      "si_units": "-",
+      "origin": "derived_by_author",
+      "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285, open circles",
+      "uncertainty": {
+       "digitization": 0.006
+      },
+      "note": "psi_c = Nu_x / Nu_calc, Nu_calc = 0.023 Re_b^0.8 Pr_b^0.4 (Tw/Tb)^-0.3 (straight-tube modified Taylor fit from TS1); experimental curvature factor."
+     }
+    }
+   ],
+   "convex": [
+    {
+     "x": {
+      "value": 2.238,
+      "printed_units": "in",
+      "si": 5.68,
+      "si_units": "cm",
+      "origin": "measured",
+      "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285",
+      "uncertainty": {
+       "digitization_in": 0.02
+      }
+     },
+     "psi_c": {
+      "value": 1.064,
+      "printed_units": "-",
+      "si": 1.064,
+      "si_units": "-",
+      "origin": "derived_by_author",
+      "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285, filled circles",
+      "uncertainty": {
+       "digitization": 0.006
+      },
+      "note": "psi_c = Nu_x / Nu_calc, Nu_calc = 0.023 Re_b^0.8 Pr_b^0.4 (Tw/Tb)^-0.3 (straight-tube modified Taylor fit from TS1); experimental curvature factor."
+     }
+    },
+    {
+     "x": {
+      "value": 4.531,
+      "printed_units": "in",
+      "si": 11.51,
+      "si_units": "cm",
+      "origin": "measured",
+      "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285",
+      "uncertainty": {
+       "digitization_in": 0.02
+      }
+     },
+     "psi_c": {
+      "value": 0.987,
+      "printed_units": "-",
+      "si": 0.987,
+      "si_units": "-",
+      "origin": "derived_by_author",
+      "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285, filled circles",
+      "uncertainty": {
+       "digitization": 0.006
+      },
+      "note": "psi_c = Nu_x / Nu_calc, Nu_calc = 0.023 Re_b^0.8 Pr_b^0.4 (Tw/Tb)^-0.3 (straight-tube modified Taylor fit from TS1); experimental curvature factor."
+     }
+    },
+    {
+     "x": {
+      "value": 5.527,
+      "printed_units": "in",
+      "si": 14.04,
+      "si_units": "cm",
+      "origin": "measured",
+      "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285",
+      "uncertainty": {
+       "digitization_in": 0.02
+      }
+     },
+     "psi_c": {
+      "value": 0.904,
+      "printed_units": "-",
+      "si": 0.904,
+      "si_units": "-",
+      "origin": "derived_by_author",
+      "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285, filled circles",
+      "uncertainty": {
+       "digitization": 0.006
+      },
+      "note": "psi_c = Nu_x / Nu_calc, Nu_calc = 0.023 Re_b^0.8 Pr_b^0.4 (Tw/Tb)^-0.3 (straight-tube modified Taylor fit from TS1); experimental curvature factor."
+     }
+    },
+    {
+     "x": {
+      "value": 6.547,
+      "printed_units": "in",
+      "si": 16.63,
+      "si_units": "cm",
+      "origin": "measured",
+      "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285",
+      "uncertainty": {
+       "digitization_in": 0.02
+      }
+     },
+     "psi_c": {
+      "value": 0.918,
+      "printed_units": "-",
+      "si": 0.918,
+      "si_units": "-",
+      "origin": "derived_by_author",
+      "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285, filled circles",
+      "uncertainty": {
+       "digitization": 0.006
+      },
+      "note": "psi_c = Nu_x / Nu_calc, Nu_calc = 0.023 Re_b^0.8 Pr_b^0.4 (Tw/Tb)^-0.3 (straight-tube modified Taylor fit from TS1); experimental curvature factor."
+     }
+    },
+    {
+     "x": {
+      "value": 7.543,
+      "printed_units": "in",
+      "si": 19.16,
+      "si_units": "cm",
+      "origin": "measured",
+      "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285",
+      "uncertainty": {
+       "digitization_in": 0.02
+      }
+     },
+     "psi_c": {
+      "value": 0.967,
+      "printed_units": "-",
+      "si": 0.967,
+      "si_units": "-",
+      "origin": "derived_by_author",
+      "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285, filled circles",
+      "uncertainty": {
+       "digitization": 0.006
+      },
+      "note": "psi_c = Nu_x / Nu_calc, Nu_calc = 0.023 Re_b^0.8 Pr_b^0.4 (Tw/Tb)^-0.3 (straight-tube modified Taylor fit from TS1); experimental curvature factor."
+     }
+    },
+    {
+     "x": {
+      "value": 8.541,
+      "printed_units": "in",
+      "si": 21.69,
+      "si_units": "cm",
+      "origin": "measured",
+      "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285",
+      "uncertainty": {
+       "digitization_in": 0.02
+      }
+     },
+     "psi_c": {
+      "value": 0.914,
+      "printed_units": "-",
+      "si": 0.914,
+      "si_units": "-",
+      "origin": "derived_by_author",
+      "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285, filled circles",
+      "uncertainty": {
+       "digitization": 0.006
+      },
+      "note": "psi_c = Nu_x / Nu_calc, Nu_calc = 0.023 Re_b^0.8 Pr_b^0.4 (Tw/Tb)^-0.3 (straight-tube modified Taylor fit from TS1); experimental curvature factor."
+     }
+    }
+   ],
+   "taylor_step": {
+    "concave_level": {
+     "value": 1.205,
+     "printed_units": "-",
+     "si": 1.205,
+     "si_units": "-",
+     "origin": "author_computed",
+     "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285, solid 'TAYLOR' line",
+     "uncertainty": {
+      "digitization": 0.003
+     }
+    },
+    "convex_level": {
+     "value": 0.83,
+     "printed_units": "-",
+     "si": 0.83,
+     "si_units": "-",
+     "origin": "author_computed",
+     "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285, solid 'TAYLOR' line",
+     "uncertainty": {
+      "digitization": 0.003
+     }
+    },
+    "concave_extent": {
+     "value": [
+      4.3,
+      8.79
+     ],
+     "printed_units": "in",
+     "si": [
+      10.92,
+      22.33
+     ],
+     "si_units": "cm",
+     "origin": "author_computed",
+     "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285",
+     "uncertainty": {
+      "digitization_in": 0.02
+     }
+    },
+    "convex_extent": {
+     "value": [
+      4.54,
+      8.55
+     ],
+     "printed_units": "in",
+     "si": [
+      11.53,
+      21.72
+     ],
+     "si_units": "cm",
+     "origin": "author_computed",
+     "locator": "PDF p.14 (printed p.12), Figure 10, RDG 285",
+     "uncertainty": {
+      "digitization_in": 0.02
+     }
+    },
+    "note": "Concave extent 11.40 cm and convex 10.19 cm match (Rc +- 0.635 cm)*pi/4 = 11.26 / 10.26 cm, i.e. the 1.27 cm side lies in the bend plane and concave/convex are the 0.127 cm short walls (derived_by_us check). Kumakawa and Niino curves present but not digitized."
+   }
+  },
+  "pressure_drop": null,
+  "pressure_drop_note": "No pressure-drop or friction data are reported for either test section."
+ },
+ "derived_by_us": {
+  "RDG285_Re_from_Taylor_level": {
+   "method": "Taylor level psi_T = [Re (r_h/R_c)^2]^(+-0.05) inverted: Re (r_h/R_c)^2 = 1.205^20 = 41.7 (concave), 0.830^-20 = 41.6 (convex); Re = 41.6 * 120^2.",
+   "Re": 599000.0,
+   "uncertainty_rel": 0.06,
+   "origin": "derived_by_us"
+  },
+  "see_also": "tests/experiments/validation/nasa_hotfire/t2_cool_compare.py for G, q'' and wall-correction back-outs (results JSON)."
+ },
+ "ambiguities": [
+  "Table 1 prints Pr^0.8 for Taylor and Sieder-Tate; Fig 5 prints Pr^0.4 for Taylor; Sieder-Tate is usually Pr^(1/3). The Table 1 forms are not used in the comparison.",
+  "Per-run flow, pressure and power are absent; RDG 169 and RDG 285 pressures are unknown (one of the Table 3 back-pressure levels).",
+  "Fig 4 / Fig 8 wall temperatures are outside surface values; correlations need the inside wall.",
+  "Fig 10 shows a convex point at 21.69 cm that has no Fig 8 temperature.",
+  "Fig 8 'CURVATURE' arrow runs 10.94-23.1 cm, longer than the 10.76 cm mean arc; Fig 10 Taylor steps give 10.92-22.33 (concave) and 11.53-21.72 (convex).",
+  "Station datum (bus face vs bus centre) for x is not stated.",
+  "Fig 9 'five tests' show at most three resolvable markers per station (overlap).",
+  "Fig 9 at 10.93 cm (ratio ~1.03) is consistent with the curvature factor not applied at that station."
+ ]
+}

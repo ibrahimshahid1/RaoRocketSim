@@ -515,6 +515,44 @@ _MODELS = (
         validation_level="software_verified_not_cht_validated",
     ),
     ModelProvenance(
+        "thermal.bartz_derate", "thermal", "opt-in gas-side h_g multiplier",
+        "h_g = f(region, A/A*) * h_g,Bartz; preset bmg1965_air f = 0.727/0.571/0.639 "
+        "(convergent/throat/divergent), linear blend in A/A* 1.08-1.23 (conv) and 1.08-1.19 (div)",
+        "Back, Massier & Gier, JPL TR 32-415 (1965), Table B-3 measured h",
+        "heated air, no combustion, 45.8 mm throat, 30/15 deg cone, r_c/r* = 2; "
+        "A/A* <= 6.39 convergent, <= 2.41 divergent",
+        "opt_in_fitted_multiplier_non_conservative",
+        "in-sample fit of LREKit Bartz to runs 269/275/278; same-rig runs 262/298/311 "
+        "within +17 %/-12 % bias (tests/experiments/validation/nasa_hotfire/t2_options_check.py)",
+        notes=(
+            "Off by default (CoolingSpec.bartz_derate=None). Lowers predicted heat flux, "
+            "so it reduces wall-temperature margin; Bartz himself reports chamber "
+            "predictions 40-50 % of measured for RFNA-ammonia, so the preset has no "
+            "rocket-chamber support."
+        ),
+        local_source="src/lrekit/data/raw/ntrs_19650010083/source.pdf",
+        equation_ref="Table B-3; Fig. 15",
+        validation_level="calibrated_in_sample_subscale_air_only",
+    ),
+    ModelProvenance(
+        "thermal.gas_coolant", "thermal", "gas/supercritical coolant film coefficient",
+        "Nu = 0.023 Re_b^0.8 Pr_b^0.4 (T_w/T_b)^-n; n = 0.3 (gas_meyer1995), "
+        "0.57 - 1.59/(x/D) (gas_taylor, x/D >= 2), 0 (dittus_boelter)",
+        "Meyer, NASA TM-106985 (1995), modified-Taylor regression; Taylor form as quoted there",
+        "gaseous N2, Re_b 4e5-1.5e6, T_w/T_b 1-2, P 2.1-8.3 MPa, circular and AR-10 tubes",
+        "opt_in_published_regression",
+        "reproduces the author's GN2 fit to machine precision; Sieder-Tate over-predicts "
+        "the same data by 25-38 %",
+        notes=(
+            "Off by default (CoolingSpec.coolant_heat_transfer_model='sieder_tate'). "
+            "Not intended for subcooled liquids; hydrogen/methane use is extrapolation "
+            "from GN2. Meyer prints Pr^0.8 in Table 1 and Pr^0.4 in Fig. 5; Pr^0.4 is used."
+        ),
+        local_source="src/lrekit/data/raw/ntrs_19950024435/source.pdf",
+        equation_ref="p.5 and Table 1",
+        validation_level="published_regression_in_sample_gn2",
+    ),
+    ModelProvenance(
         "thermal.rectangular_laminar_nusselt", "thermal", "laminar film coefficient",
         "Shah-London all-walls-uniform-heat-flux rectangular-duct polynomial",
         "Shah and London rectangular-duct solution",

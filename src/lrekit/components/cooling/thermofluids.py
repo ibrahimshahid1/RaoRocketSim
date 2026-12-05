@@ -21,6 +21,7 @@ G_STANDARD = 9.80665
 _COOLPROP_NAMES = {
     "methane": "Methane",
     "hydrogen": "Hydrogen",
+    "nitrogen": "Nitrogen",
 }
 
 

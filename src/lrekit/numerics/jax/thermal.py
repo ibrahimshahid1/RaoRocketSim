@@ -42,9 +42,12 @@ def bartz_sigma(mach, gamma, wall_temperature, Tc, *, omega=0.6):
 
 
 def bartz_hg(mach, area_throat_over_area, *, Dt, Pc, c_star, cp, Pr, mu,
-             gamma, Tc, wall_temperature, throat_curvature_radius, omega=0.6):
+             gamma, Tc, wall_temperature, throat_curvature_radius, omega=0.6,
+             hg_multiplier=1.0):
     """Gas-side h_g [W/(m²·K)] — full Bartz correlation (jnp mirror of
-    physics.bartz_heat_transfer_coefficient)."""
+    physics.bartz_heat_transfer_coefficient).  ``hg_multiplier`` is the
+    opt-in derate (the value of
+    correlations.bartz_derate_factor at the station; 1.0 = plain Bartz)."""
     sigma = bartz_sigma(mach, gamma, wall_temperature, Tc, omega=omega)
     coeff = (
         0.026 / Dt ** 0.2
@@ -52,7 +55,8 @@ def bartz_hg(mach, area_throat_over_area, *, Dt, Pc, c_star, cp, Pr, mu,
         * (Pc / c_star) ** 0.8
         * (Dt / throat_curvature_radius) ** 0.1
     )
-    return coeff * jnp.clip(area_throat_over_area, 1e-9, 1.0) ** 0.9 * sigma
+    return (coeff * jnp.clip(area_throat_over_area, 1e-9, 1.0) ** 0.9 * sigma
+            * hg_multiplier)
 
 
 def recovery_temperature(mach, gamma, Tc, Pr):
@@ -73,6 +77,19 @@ def sieder_tate_hc(mass_flux, D_h, *, k, cp, mu_bulk, mu_wall):
     Pr = mu_bulk * cp / k
     Nu = (0.027 * Re ** 0.8 * Pr ** (1.0 / 3.0)
           * (mu_bulk / mu_wall) ** 0.14)
+    return Nu * k / D_h
+
+
+def gas_coolant_hc(mass_flux, D_h, *, k, cp, mu_bulk, T_bulk, T_wall,
+                   wall_exponent=0.3):
+    """Coolant-side h_c [W/(m²·K)] for a gaseous/supercritical coolant,
+    0.023 Re^0.8 Pr^0.4 (T_w/T_b)^-n (turbulent branch of
+    screens.gas_coolant_coefficient; n = 0.3 is Meyer 1995, 0 is
+    Dittus-Boelter)."""
+    Re = mass_flux * D_h / mu_bulk
+    Pr = mu_bulk * cp / k
+    Nu = (0.023 * Re ** 0.8 * Pr ** 0.4
+          * (T_wall / T_bulk) ** (-wall_exponent))
     return Nu * k / D_h
 
 

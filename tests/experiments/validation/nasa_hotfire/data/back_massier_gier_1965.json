@@ -1,0 +1,6459 @@
+{
+ "header": {
+  "source_id": "ntrs_19650010083",
+  "citation": "Back, L. H., Massier, P. F., and Gier, H. L., 'Convective Heat Transfer in a Convergent-Divergent Nozzle', JPL Technical Report No. 32-415 (rev. 1), Jet Propulsion Laboratory, 1965.",
+  "pdf_path": "src/lrekit/data/raw/ntrs_19650010083/source.pdf",
+  "sha256": "bf8d2961b2aecc53f08920e86a5b7dfc2d7efbde19d26599693fd48fffc6a198",
+  "pages": 62,
+  "independence_note": "Report version of Back, Massier & Gier, IJHMT 1964; not an independent experiment.",
+  "reviewer": "claude-agent-t2gas 2026-12-05",
+  "review_state": "TRANSCRIBED_AGENT_REVIEWED_NOT_OWNER_REVIEWED",
+  "transcription_method": "All table values read from 150-dpi page renders (pdftoppm) and cross-checked token-by-token against pdftotext -layout; tabulated h re-derived from q_w, T_w, T_e, T_t0 as a consistency check (see build script output). Fig. 3 table re-read at 300 dpi.",
+  "transcription_checks": {
+   "pdftotext_token_check": "All transcribed rows matched pdftotext tokens except two OCR garbles where the page image was used: Test 278 z/L 0.664 T_e printed 1090 (pdftotext 'lop0'); Test 269 z/L 0.664 T_w printed 837 (pdftotext '037').",
+   "h_rederivation": "h recomputed as q_w/(T_aw - T_w) with T_aw = T_e + 0.89 (T_t0 - T_e) reproduces the tabulated h within 3% at all convergent and throat stations; downstream deviations reach -3% (1500 R) and -5% (Test 311, 1030 R), smooth and one-signed, so they reflect the authors' recovery temperature (r = Pr^(1/3) with Gas Tables Pr) rather than digit errors."
+  },
+  "source_ambiguities": [
+   "Mass flow: Test 275 (253.7 psia, 9.165 lb/s) and duplicate Test 278 (250.7 psia, 8.641 lb/s) differ 6% in mdot for 1% in p_t; measured-flow c* = p_t A*/mdot spans 693-736 m/s across the 1500 R runs vs ideal 727 m/s.",
+   "Test 298 p_t: Table B-3 header 126 psia, Table B-1 125.8 psia.",
+   "z/L = 0.864 has two plugs (I17 at 275 deg, C16 at 320 deg); Table B-3 does not say which row is which.",
+   "Plugs I20 (z/L 0.573) and F45 (0.825) have damaged water-side thermocouples (Fig. 3 note c); the reported q_w uses the centre and gas-side thermocouples (PDF p.12), so these rows are kept, but I20 is the measured peak.",
+   "Plug H37 (z/L 0.541) data omitted by the authors (Fig. 3 note b).",
+   "r_c = 1.800 in is read from a drawing label on Fig. 5, not from a table.",
+   "Gas is methanol-combustion products in air, treated as air by the authors (gamma per Fig. 12 legend)."
+  ],
+  "unit_conversions": {
+   "BTU": "International Table BTU = 1055.05585262 J",
+   "in": "0.0254 m",
+   "lb": "0.45359237 kg",
+   "psi": "6894.757293168 Pa",
+   "R": "K = R*5/9",
+   "h": "1 BTU/(s in^2 F) = 2.94363e6 W/(m^2 K)"
+  }
+ },
+ "uncertainty": {
+  "stated": "Appendix A (PDF p.35, printed p.28): estimated maximum total error in reported h in the throat region at the higher stagnation pressures and temperatures is approximately +/-8% (+/-1% thermocouple location, +/-1.5% wall-thermocouple temperature, +/-5% in T_t0 - T_w difference, +/-0.5% miscellaneous); up to +/-21% where adjacent-thermocouple differences were smallest (low p_t and T_t0, near the inlet). Authors: maximum errors, actual accuracy probably much better. Duplicated tests reproducible within +/-2% (PDF p.17, printed p.10). Circumferential variation within a test is larger (Fig. 11). q_w from the gas-side/centre thermocouple pair agreed within 5% with coolant calorimetry (PDF p.12).",
+  "per_value": null,
+  "note": "No per-value uncertainty is tabulated; see Appendix A text for the error budget."
+ },
+ "gas": {
+  "description": "Compressed air heated by internal combustion of methanol, mixed before the nozzle; methanol/air weight ratio small enough that products are treated as air (PDF p.9, printed p.2). Viscosity, cp and Pr taken by the authors from Keenan & Kaye Gas Tables (Ref. 12) (PDF p.36, printed p.29).",
+  "gamma_by_Tt0": {
+   "1030 R": 1.38,
+   "1500 R": 1.345,
+   "2000 R": 1.328,
+   "origin": "author_computed",
+   "locator": "PDF p.19 (printed p.12), Fig. 12 legend"
+  },
+  "recovery_factor": "r = Pr^(1/3) at T_t0 (PDF p.12, printed p.5); differs little from r = 0.89"
+ },
+ "geometry": {
+  "throat_diameter": {
+   "value": 1.803,
+   "units_as_printed": "in",
+   "si": 0.045796199999999995,
+   "si_units": "m",
+   "origin": "measured",
+   "locator": "PDF p.9 (printed p.2), Sec. I text",
+   "note": "Consistent with A* = 2.552 in^2 (Fig. 3 footnote): D* = 1.8026 in (derived_by_us)."
+  },
+  "throat_radius_r_star": {
+   "value": 0.9015,
+   "units_as_printed": "in",
+   "si": 0.022898099999999998,
+   "si_units": "m",
+   "origin": "measured",
+   "locator": "PDF p.12 (printed p.5), Fig. 5 legend"
+  },
+  "throat_area_A_star": {
+   "value": 2.552,
+   "units_as_printed": "in^2",
+   "si": 0.00164644832,
+   "si_units": "m^2",
+   "origin": "measured",
+   "locator": "PDF p.10 (printed p.3), Fig. 3 table footnote a"
+  },
+  "throat_radius_of_curvature_rc": {
+   "value": 1.8,
+   "units_as_printed": "in",
+   "si": 0.04572,
+   "si_units": "m",
+   "origin": "measured",
+   "locator": "PDF p.12 (printed p.5), Fig. 5 drawing label r_c = 1.800 in",
+   "note": "Read from a drawing label, not a table; rc/r* = 1.997."
+  },
+  "inlet_blend_radius_ri": {
+   "value": 1.42,
+   "units_as_printed": "in",
+   "si": 0.036067999999999996,
+   "si_units": "m",
+   "origin": "measured",
+   "locator": "PDF p.12 (printed p.5), Fig. 5 drawing label r_i"
+  },
+  "nozzle_length_L": {
+   "value": 5.925,
+   "units_as_printed": "in",
+   "si": 0.150495,
+   "si_units": "m",
+   "origin": "measured",
+   "locator": "PDF p.10 (printed p.3), Fig. 3 table footnote a; also Fig. 5 legend"
+  },
+  "throat_location_z_over_L": {
+   "value": 0.603,
+   "units_as_printed": "-",
+   "si": 0.603,
+   "si_units": "-",
+   "origin": "measured",
+   "locator": "PDF p.10, Fig. 3 footnote a; PDF p.23 Fig. 15 label"
+  },
+  "convergent_half_angle": {
+   "value": 30,
+   "units_as_printed": "deg",
+   "si": 30.0,
+   "si_units": "deg",
+   "origin": "measured",
+   "locator": "PDF p.9 (printed p.2), Sec. I text"
+  },
+  "divergent_half_angle": {
+   "value": 15,
+   "units_as_printed": "deg",
+   "si": 15.0,
+   "si_units": "deg",
+   "origin": "measured",
+   "locator": "PDF p.9 (printed p.2), Sec. I text"
+  },
+  "contraction_area_ratio": {
+   "value": 7.75,
+   "units_as_printed": "-",
+   "si": 7.75,
+   "si_units": "-",
+   "origin": "measured",
+   "locator": "PDF p.9 (printed p.2), Sec. I text"
+  },
+  "expansion_area_ratio": {
+   "value": 2.68,
+   "units_as_printed": "-",
+   "si": 2.68,
+   "si_units": "-",
+   "origin": "measured",
+   "locator": "PDF p.9 (printed p.2), Sec. I text"
+  },
+  "approach_section_diameter": {
+   "value": 5.07,
+   "units_as_printed": "in",
+   "si": 0.128778,
+   "si_units": "m",
+   "origin": "measured",
+   "locator": "PDF p.9 (printed p.2), Sec. II text"
+  },
+  "wall_material": "type 502 stainless steel; water-cooled outer surface (PDF p.10, printed p.3)",
+  "contour_coordinates": null,
+  "contour_note": "No tabulated contour coordinates in the report. Fig. 5 (PDF p.12) shows the contour drawing only; station area ratios come from the Fig. 3 plug table."
+ },
+ "stations": [
+  {
+   "plug": "I24",
+   "z_over_L": 0.133,
+   "z_m": 0.020016,
+   "area_ratio_A_over_Astar": 6.39,
+   "area_ratio_fig12_3dp": 6.391,
+   "circumferential_angle_deg": 330,
+   "origin": "measured",
+   "locator": "PDF p.10 (printed p.3), Fig. 3 plug-position table",
+   "flags": [],
+   "section": "convergent"
+  },
+  {
+   "plug": "D25",
+   "z_over_L": 0.204,
+   "z_m": 0.030701,
+   "area_ratio_A_over_Astar": 5.05,
+   "area_ratio_fig12_3dp": null,
+   "circumferential_angle_deg": 30,
+   "origin": "measured",
+   "locator": "PDF p.10 (printed p.3), Fig. 3 plug-position table",
+   "flags": [],
+   "section": "convergent"
+  },
+  {
+   "plug": "D34",
+   "z_over_L": 0.276,
+   "z_m": 0.041537,
+   "area_ratio_A_over_Astar": 3.86,
+   "area_ratio_fig12_3dp": 3.857,
+   "circumferential_angle_deg": 150,
+   "origin": "measured",
+   "locator": "PDF p.10 (printed p.3), Fig. 3 plug-position table",
+   "flags": [],
+   "section": "convergent"
+  },
+  {
+   "plug": "I23",
+   "z_over_L": 0.336,
+   "z_m": 0.050566,
+   "area_ratio_A_over_Astar": 2.98,
+   "area_ratio_fig12_3dp": null,
+   "circumferential_angle_deg": 280,
+   "origin": "measured",
+   "locator": "PDF p.10 (printed p.3), Fig. 3 plug-position table",
+   "flags": [],
+   "section": "convergent"
+  },
+  {
+   "plug": "D26",
+   "z_over_L": 0.385,
+   "z_m": 0.057941,
+   "area_ratio_A_over_Astar": 2.37,
+   "area_ratio_fig12_3dp": 2.369,
+   "circumferential_angle_deg": 80,
+   "origin": "measured",
+   "locator": "PDF p.10 (printed p.3), Fig. 3 plug-position table",
+   "flags": [],
+   "section": "convergent"
+  },
+  {
+   "plug": "D35",
+   "z_over_L": 0.429,
+   "z_m": 0.064562,
+   "area_ratio_A_over_Astar": 1.88,
+   "area_ratio_fig12_3dp": null,
+   "circumferential_angle_deg": 200,
+   "origin": "measured",
+   "locator": "PDF p.10 (printed p.3), Fig. 3 plug-position table",
+   "flags": [],
+   "section": "convergent"
+  },
+  {
+   "plug": "I22",
+   "z_over_L": 0.469,
+   "z_m": 0.070582,
+   "area_ratio_A_over_Astar": 1.48,
+   "area_ratio_fig12_3dp": 1.481,
+   "circumferential_angle_deg": 315,
+   "origin": "measured",
+   "locator": "PDF p.10 (printed p.3), Fig. 3 plug-position table",
+   "flags": [],
+   "section": "convergent"
+  },
+  {
+   "plug": "D28",
+   "z_over_L": 0.512,
+   "z_m": 0.077053,
+   "area_ratio_A_over_Astar": 1.23,
+   "area_ratio_fig12_3dp": 1.231,
+   "circumferential_angle_deg": 45,
+   "origin": "measured",
+   "locator": "PDF p.10 (printed p.3), Fig. 3 plug-position table",
+   "flags": [],
+   "section": "convergent"
+  },
+  {
+   "plug": "H37",
+   "z_over_L": 0.541,
+   "z_m": 0.081418,
+   "area_ratio_A_over_Astar": 1.1,
+   "area_ratio_fig12_3dp": null,
+   "circumferential_angle_deg": 155,
+   "origin": "measured",
+   "locator": "PDF p.10 (printed p.3), Fig. 3 plug-position table",
+   "flags": [
+    "data_omitted_by_authors_questionable"
+   ],
+   "section": "convergent"
+  },
+  {
+   "plug": "I20",
+   "z_over_L": 0.573,
+   "z_m": 0.086234,
+   "area_ratio_A_over_Astar": 1.02,
+   "area_ratio_fig12_3dp": null,
+   "circumferential_angle_deg": 300,
+   "origin": "measured",
+   "locator": "PDF p.10 (printed p.3), Fig. 3 plug-position table",
+   "flags": [
+    "water_side_thermocouple_damaged"
+   ],
+   "section": "throat_region"
+  },
+  {
+   "plug": "D29",
+   "z_over_L": 0.603,
+   "z_m": 0.090748,
+   "area_ratio_A_over_Astar": 1.0,
+   "area_ratio_fig12_3dp": 1.0,
+   "circumferential_angle_deg": 60,
+   "origin": "measured",
+   "locator": "PDF p.10 (printed p.3), Fig. 3 plug-position table",
+   "flags": [],
+   "section": "throat_region"
+  },
+  {
+   "plug": "F42",
+   "z_over_L": 0.634,
+   "z_m": 0.095414,
+   "area_ratio_A_over_Astar": 1.02,
+   "area_ratio_fig12_3dp": null,
+   "circumferential_angle_deg": 180,
+   "origin": "measured",
+   "locator": "PDF p.10 (printed p.3), Fig. 3 plug-position table",
+   "flags": [],
+   "section": "throat_region"
+  },
+  {
+   "plug": "I19",
+   "z_over_L": 0.664,
+   "z_m": 0.099929,
+   "area_ratio_A_over_Astar": 1.08,
+   "area_ratio_fig12_3dp": 1.085,
+   "circumferential_angle_deg": 285,
+   "origin": "measured",
+   "locator": "PDF p.10 (printed p.3), Fig. 3 plug-position table",
+   "flags": [],
+   "section": "throat_region"
+  },
+  {
+   "plug": "D30",
+   "z_over_L": 0.693,
+   "z_m": 0.104293,
+   "area_ratio_A_over_Astar": 1.19,
+   "area_ratio_fig12_3dp": null,
+   "circumferential_angle_deg": 75,
+   "origin": "measured",
+   "locator": "PDF p.10 (printed p.3), Fig. 3 plug-position table",
+   "flags": [],
+   "section": "divergent"
+  },
+  {
+   "plug": "F43",
+   "z_over_L": 0.717,
+   "z_m": 0.107905,
+   "area_ratio_A_over_Astar": 1.28,
+   "area_ratio_fig12_3dp": 1.28,
+   "circumferential_angle_deg": 200,
+   "origin": "measured",
+   "locator": "PDF p.10 (printed p.3), Fig. 3 plug-position table",
+   "flags": [],
+   "section": "divergent"
+  },
+  {
+   "plug": "I18",
+   "z_over_L": 0.75,
+   "z_m": 0.112871,
+   "area_ratio_A_over_Astar": 1.41,
+   "area_ratio_fig12_3dp": null,
+   "circumferential_angle_deg": 320,
+   "origin": "measured",
+   "locator": "PDF p.10 (printed p.3), Fig. 3 plug-position table",
+   "flags": [],
+   "section": "divergent"
+  },
+  {
+   "plug": "D31",
+   "z_over_L": 0.782,
+   "z_m": 0.117687,
+   "area_ratio_A_over_Astar": 1.55,
+   "area_ratio_fig12_3dp": 1.554,
+   "circumferential_angle_deg": 40,
+   "origin": "measured",
+   "locator": "PDF p.10 (printed p.3), Fig. 3 plug-position table",
+   "flags": [],
+   "section": "divergent"
+  },
+  {
+   "plug": "F45",
+   "z_over_L": 0.825,
+   "z_m": 0.124158,
+   "area_ratio_A_over_Astar": 1.74,
+   "area_ratio_fig12_3dp": null,
+   "circumferential_angle_deg": 150,
+   "origin": "measured",
+   "locator": "PDF p.10 (printed p.3), Fig. 3 plug-position table",
+   "flags": [
+    "water_side_thermocouple_damaged"
+   ],
+   "section": "divergent"
+  },
+  {
+   "plug": "I17",
+   "z_over_L": 0.864,
+   "z_m": 0.130028,
+   "area_ratio_A_over_Astar": 1.94,
+   "area_ratio_fig12_3dp": null,
+   "circumferential_angle_deg": 275,
+   "origin": "measured",
+   "locator": "PDF p.10 (printed p.3), Fig. 3 plug-position table",
+   "flags": [],
+   "section": "divergent"
+  },
+  {
+   "plug": "C16",
+   "z_over_L": 0.864,
+   "z_m": 0.130028,
+   "area_ratio_A_over_Astar": 1.94,
+   "area_ratio_fig12_3dp": null,
+   "circumferential_angle_deg": 320,
+   "origin": "measured",
+   "locator": "PDF p.10 (printed p.3), Fig. 3 plug-position table",
+   "flags": [],
+   "section": "divergent"
+  },
+  {
+   "plug": "D33",
+   "z_over_L": 0.905,
+   "z_m": 0.136198,
+   "area_ratio_A_over_Astar": 2.14,
+   "area_ratio_fig12_3dp": 2.14,
+   "circumferential_angle_deg": 85,
+   "origin": "measured",
+   "locator": "PDF p.10 (printed p.3), Fig. 3 plug-position table",
+   "flags": [],
+   "section": "divergent"
+  },
+  {
+   "plug": "F46",
+   "z_over_L": 0.938,
+   "z_m": 0.141164,
+   "area_ratio_A_over_Astar": 2.41,
+   "area_ratio_fig12_3dp": null,
+   "circumferential_angle_deg": 205,
+   "origin": "measured",
+   "locator": "PDF p.10 (printed p.3), Fig. 3 plug-position table",
+   "flags": [],
+   "section": "divergent"
+  }
+ ],
+ "table_b1_summary_for_selected_runs": {
+  "275": {
+   "pt_psia": 253.7,
+   "Tt0_R": 1513
+  },
+  "278": {
+   "pt_psia": 250.7,
+   "Tt0_R": 1517
+  },
+  "262": {
+   "pt_psia": 75.2,
+   "Tt0_R": 1518
+  },
+  "269": {
+   "pt_psia": 100.2,
+   "Tt0_R": 1511
+  },
+  "311": {
+   "pt_psia": 253.7,
+   "Tt0_R": 1030
+  },
+  "298": {
+   "pt_psia": 125.8,
+   "Tt0_R": 2007
+  }
+ },
+ "runs_selected_note": "Six of the 40 tabulated tests are transcribed: all have the 18-in cooled approach length (the configuration of Figs. 11-15). 275 and 278 are the duplicate 254-psia, 1500 R tests plotted in Fig. 15; 262 (75 psia) is the second Fig. 15 panel; 269 (100 psia) is intermediate; 311 (254 psia, 1030 R) and 298 (126 psia, 2007 R) span T_t0. Low-pressure tests (<= 60 psia) with partly laminar or separated flow are not transcribed.",
+ "runs": {
+  "275": {
+   "test": "275",
+   "locator": "PDF p.59 (printed p.52), Table B-3, Test 275",
+   "cooled_approach_length": {
+    "value": 18,
+    "units_as_printed": "in",
+    "si": 0.4572,
+    "si_units": "m",
+    "origin": "measured",
+    "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+   },
+   "stagnation_pressure": {
+    "value": 253.7,
+    "units_as_printed": "psia",
+    "si": 1749199.9252767214,
+    "si_units": "Pa",
+    "origin": "measured",
+    "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+   },
+   "stagnation_temperature": {
+    "value": 1513,
+    "units_as_printed": "R",
+    "si": 840.56,
+    "si_units": "K",
+    "origin": "measured",
+    "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+   },
+   "mass_flow_rate": {
+    "value": 9.165,
+    "units_as_printed": "lb/s",
+    "si": 4.15717407105,
+    "si_units": "kg/s",
+    "origin": "measured",
+    "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+   },
+   "inlet_bl_thicknesses_1p25in_upstream": {
+    "theta_in": 0.038,
+    "delta_star_in": 0.038,
+    "phi_energy_in": 0.015,
+    "origin": "measured (probe traverse)",
+    "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+   },
+   "stations": [
+    {
+     "z_over_L": 0.133,
+     "plug_assumed": "I24",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.174,
+      "units": "BTU/(s in^2)",
+      "si": 284549.1,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 839,
+      "units": "R",
+      "si": 466.11,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1512,
+      "units": "R",
+      "si": 840.0,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000258,
+      "units": "BTU/(s in^2 F)",
+      "si": 759.45,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.447,
+      "units": "lb/(s in^2)",
+      "si": 314.27,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+    },
+    {
+     "z_over_L": 0.204,
+     "plug_assumed": "D25",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.202,
+      "units": "BTU/(s in^2)",
+      "si": 330338.6,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 872,
+      "units": "R",
+      "si": 484.44,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1510,
+      "units": "R",
+      "si": 838.89,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000315,
+      "units": "BTU/(s in^2 F)",
+      "si": 927.24,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.6,
+      "units": "lb/(s in^2)",
+      "si": 421.84,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+    },
+    {
+     "z_over_L": 0.276,
+     "plug_assumed": "D34",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.255,
+      "units": "BTU/(s in^2)",
+      "si": 417011.7,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 951,
+      "units": "R",
+      "si": 528.33,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1507,
+      "units": "R",
+      "si": 837.22,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000453,
+      "units": "BTU/(s in^2 F)",
+      "si": 1333.46,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.779,
+      "units": "lb/(s in^2)",
+      "si": 547.69,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+    },
+    {
+     "z_over_L": 0.336,
+     "plug_assumed": "I23",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.254,
+      "units": "BTU/(s in^2)",
+      "si": 415376.3,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1006,
+      "units": "R",
+      "si": 558.89,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1504,
+      "units": "R",
+      "si": 835.56,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000503,
+      "units": "BTU/(s in^2 F)",
+      "si": 1480.64,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.04,
+      "units": "lb/(s in^2)",
+      "si": 731.19,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+    },
+    {
+     "z_over_L": 0.385,
+     "plug_assumed": "D26",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.303,
+      "units": "BTU/(s in^2)",
+      "si": 495508.0,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 953,
+      "units": "R",
+      "si": 529.44,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1498,
+      "units": "R",
+      "si": 832.22,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000544,
+      "units": "BTU/(s in^2 F)",
+      "si": 1601.32,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.34,
+      "units": "lb/(s in^2)",
+      "si": 942.11,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+    },
+    {
+     "z_over_L": 0.429,
+     "plug_assumed": "D35",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.356,
+      "units": "BTU/(s in^2)",
+      "si": 582181.0,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1033,
+      "units": "R",
+      "si": 573.89,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1486,
+      "units": "R",
+      "si": 825.56,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000748,
+      "units": "BTU/(s in^2 F)",
+      "si": 2201.82,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.69,
+      "units": "lb/(s in^2)",
+      "si": 1188.19,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+    },
+    {
+     "z_over_L": 0.469,
+     "plug_assumed": "I22",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.388,
+      "units": "BTU/(s in^2)",
+      "si": 634511.9,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1066,
+      "units": "R",
+      "si": 592.22,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1456,
+      "units": "R",
+      "si": 808.89,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.00088,
+      "units": "BTU/(s in^2 F)",
+      "si": 2590.38,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 2.26,
+      "units": "lb/(s in^2)",
+      "si": 1588.94,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+    },
+    {
+     "z_over_L": 0.512,
+     "plug_assumed": "D28",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.402,
+      "units": "BTU/(s in^2)",
+      "si": 657406.6,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1068,
+      "units": "R",
+      "si": 593.33,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1406,
+      "units": "R",
+      "si": 781.11,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000924,
+      "units": "BTU/(s in^2 F)",
+      "si": 2719.9,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 2.92,
+      "units": "lb/(s in^2)",
+      "si": 2052.96,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+    },
+    {
+     "z_over_L": 0.541,
+     "plug_assumed": "H37",
+     "plug_note": null,
+     "q_w": null,
+     "T_w": null,
+     "T_e": {
+      "value": 1366,
+      "units": "R",
+      "si": 758.89,
+      "si_units": "K"
+     },
+     "h": null,
+     "rho_u_e": {
+      "value": 3.17,
+      "units": "lb/(s in^2)",
+      "si": 2228.73,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+    },
+    {
+     "z_over_L": 0.573,
+     "plug_assumed": "I20",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.427,
+      "units": "BTU/(s in^2)",
+      "si": 698290.1,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1088,
+      "units": "R",
+      "si": 604.44,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1297,
+      "units": "R",
+      "si": 720.56,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.00106,
+      "units": "BTU/(s in^2 F)",
+      "si": 3120.23,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 3.32,
+      "units": "lb/(s in^2)",
+      "si": 2334.19,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+    },
+    {
+     "z_over_L": 0.603,
+     "plug_assumed": "D29",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.35,
+      "units": "BTU/(s in^2)",
+      "si": 572368.9,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1014,
+      "units": "R",
+      "si": 563.33,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1227,
+      "units": "R",
+      "si": 681.67,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000744,
+      "units": "BTU/(s in^2 F)",
+      "si": 2190.05,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 3.28,
+      "units": "lb/(s in^2)",
+      "si": 2306.07,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+    },
+    {
+     "z_over_L": 0.634,
+     "plug_assumed": "F42",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.365,
+      "units": "BTU/(s in^2)",
+      "si": 596899.0,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1052,
+      "units": "R",
+      "si": 584.44,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1167,
+      "units": "R",
+      "si": 648.33,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000862,
+      "units": "BTU/(s in^2 F)",
+      "si": 2537.39,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 2.59,
+      "units": "lb/(s in^2)",
+      "si": 1820.95,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+    },
+    {
+     "z_over_L": 0.664,
+     "plug_assumed": "I19",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.357,
+      "units": "BTU/(s in^2)",
+      "si": 583816.3,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1018,
+      "units": "R",
+      "si": 565.56,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1087,
+      "units": "R",
+      "si": 603.89,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000796,
+      "units": "BTU/(s in^2 F)",
+      "si": 2343.11,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 2.48,
+      "units": "lb/(s in^2)",
+      "si": 1743.61,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+    },
+    {
+     "z_over_L": 0.693,
+     "plug_assumed": "D30",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.288,
+      "units": "BTU/(s in^2)",
+      "si": 470977.9,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 943,
+      "units": "R",
+      "si": 523.89,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1012,
+      "units": "R",
+      "si": 562.22,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000561,
+      "units": "BTU/(s in^2 F)",
+      "si": 1651.37,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 2.48,
+      "units": "lb/(s in^2)",
+      "si": 1743.61,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+    },
+    {
+     "z_over_L": 0.717,
+     "plug_assumed": "F43",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.342,
+      "units": "BTU/(s in^2)",
+      "si": 559286.2,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 989,
+      "units": "R",
+      "si": 549.44,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 987,
+      "units": "R",
+      "si": 548.33,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000741,
+      "units": "BTU/(s in^2 F)",
+      "si": 2181.22,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 2.39,
+      "units": "lb/(s in^2)",
+      "si": 1680.34,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+    },
+    {
+     "z_over_L": 0.75,
+     "plug_assumed": "I18",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.354,
+      "units": "BTU/(s in^2)",
+      "si": 578910.3,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 948,
+      "units": "R",
+      "si": 526.67,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 957,
+      "units": "R",
+      "si": 531.67,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000714,
+      "units": "BTU/(s in^2 F)",
+      "si": 2101.74,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 2.25,
+      "units": "lb/(s in^2)",
+      "si": 1581.91,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+    },
+    {
+     "z_over_L": 0.782,
+     "plug_assumed": "D31",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.292,
+      "units": "BTU/(s in^2)",
+      "si": 477519.2,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 934,
+      "units": "R",
+      "si": 518.89,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 928,
+      "units": "R",
+      "si": 515.56,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.00058,
+      "units": "BTU/(s in^2 F)",
+      "si": 1707.29,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 2.12,
+      "units": "lb/(s in^2)",
+      "si": 1490.51,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+    },
+    {
+     "z_over_L": 0.825,
+     "plug_assumed": "F45",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.313,
+      "units": "BTU/(s in^2)",
+      "si": 511861.4,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 923,
+      "units": "R",
+      "si": 512.78,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 898,
+      "units": "R",
+      "si": 498.89,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000617,
+      "units": "BTU/(s in^2 F)",
+      "si": 1816.21,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.95,
+      "units": "lb/(s in^2)",
+      "si": 1370.99,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+    },
+    {
+     "z_over_L": 0.864,
+     "plug_assumed": "I17",
+     "plug_note": "z/L=0.864 has two plugs (I17, C16); the table lists two rows without naming the plug; row order is assumed to follow Fig. 3 order (I17 then C16).",
+     "q_w": {
+      "value": 0.278,
+      "units": "BTU/(s in^2)",
+      "si": 454624.5,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 921,
+      "units": "R",
+      "si": 511.67,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 863,
+      "units": "R",
+      "si": 479.44,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000551,
+      "units": "BTU/(s in^2 F)",
+      "si": 1621.93,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.8,
+      "units": "lb/(s in^2)",
+      "si": 1265.53,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+    },
+    {
+     "z_over_L": 0.864,
+     "plug_assumed": "C16",
+     "plug_note": "z/L=0.864 has two plugs (I17, C16); the table lists two rows without naming the plug; row order is assumed to follow Fig. 3 order (I17 then C16).",
+     "q_w": {
+      "value": 0.323,
+      "units": "BTU/(s in^2)",
+      "si": 528214.8,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 900,
+      "units": "R",
+      "si": 500.0,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 863,
+      "units": "R",
+      "si": 479.44,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000615,
+      "units": "BTU/(s in^2 F)",
+      "si": 1810.32,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.8,
+      "units": "lb/(s in^2)",
+      "si": 1265.53,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+    },
+    {
+     "z_over_L": 0.905,
+     "plug_assumed": "D33",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.245,
+      "units": "BTU/(s in^2)",
+      "si": 400658.3,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 855,
+      "units": "R",
+      "si": 475.0,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 828,
+      "units": "R",
+      "si": 460.0,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000434,
+      "units": "BTU/(s in^2 F)",
+      "si": 1277.53,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.65,
+      "units": "lb/(s in^2)",
+      "si": 1160.06,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+    },
+    {
+     "z_over_L": 0.938,
+     "plug_assumed": "F46",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.276,
+      "units": "BTU/(s in^2)",
+      "si": 451353.8,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 823,
+      "units": "R",
+      "si": 457.22,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 803,
+      "units": "R",
+      "si": 446.11,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000467,
+      "units": "BTU/(s in^2 F)",
+      "si": 1374.67,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.51,
+      "units": "lb/(s in^2)",
+      "si": 1061.64,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.59 (printed p.52), Table B-3, Test 275"
+    }
+   ]
+  },
+  "278": {
+   "test": "278",
+   "locator": "PDF p.58 (printed p.51), Table B-3, Test 278",
+   "cooled_approach_length": {
+    "value": 18,
+    "units_as_printed": "in",
+    "si": 0.4572,
+    "si_units": "m",
+    "origin": "measured",
+    "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+   },
+   "stagnation_pressure": {
+    "value": 250.7,
+    "units_as_printed": "psia",
+    "si": 1728515.6533972174,
+    "si_units": "Pa",
+    "origin": "measured",
+    "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+   },
+   "stagnation_temperature": {
+    "value": 1517,
+    "units_as_printed": "R",
+    "si": 842.78,
+    "si_units": "K",
+    "origin": "measured",
+    "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+   },
+   "mass_flow_rate": {
+    "value": 8.641,
+    "units_as_printed": "lb/s",
+    "si": 3.91949166917,
+    "si_units": "kg/s",
+    "origin": "measured",
+    "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+   },
+   "inlet_bl_thicknesses_1p25in_upstream": {
+    "theta_in": 0.036,
+    "delta_star_in": 0.036,
+    "phi_energy_in": 0.016,
+    "origin": "measured (probe traverse)",
+    "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+   },
+   "stations": [
+    {
+     "z_over_L": 0.133,
+     "plug_assumed": "I24",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.169,
+      "units": "BTU/(s in^2)",
+      "si": 276372.4,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 840,
+      "units": "R",
+      "si": 466.67,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1516,
+      "units": "R",
+      "si": 842.22,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.00025,
+      "units": "BTU/(s in^2 F)",
+      "si": 735.9,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.442,
+      "units": "lb/(s in^2)",
+      "si": 310.76,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+    },
+    {
+     "z_over_L": 0.204,
+     "plug_assumed": "D25",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.204,
+      "units": "BTU/(s in^2)",
+      "si": 333609.3,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 871,
+      "units": "R",
+      "si": 483.89,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1514,
+      "units": "R",
+      "si": 841.11,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000315,
+      "units": "BTU/(s in^2 F)",
+      "si": 927.24,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.593,
+      "units": "lb/(s in^2)",
+      "si": 416.92,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+    },
+    {
+     "z_over_L": 0.276,
+     "plug_assumed": "D34",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.255,
+      "units": "BTU/(s in^2)",
+      "si": 417011.7,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 954,
+      "units": "R",
+      "si": 530.0,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1511,
+      "units": "R",
+      "si": 839.44,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000453,
+      "units": "BTU/(s in^2 F)",
+      "si": 1333.46,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.771,
+      "units": "lb/(s in^2)",
+      "si": 542.07,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+    },
+    {
+     "z_over_L": 0.336,
+     "plug_assumed": "I23",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.258,
+      "units": "BTU/(s in^2)",
+      "si": 421917.7,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1014,
+      "units": "R",
+      "si": 563.33,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1508,
+      "units": "R",
+      "si": 837.78,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000515,
+      "units": "BTU/(s in^2 F)",
+      "si": 1515.96,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.02,
+      "units": "lb/(s in^2)",
+      "si": 717.13,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+    },
+    {
+     "z_over_L": 0.385,
+     "plug_assumed": "D26",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.296,
+      "units": "BTU/(s in^2)",
+      "si": 484060.6,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 946,
+      "units": "R",
+      "si": 525.56,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1502,
+      "units": "R",
+      "si": 834.44,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.00052,
+      "units": "BTU/(s in^2 F)",
+      "si": 1530.68,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.33,
+      "units": "lb/(s in^2)",
+      "si": 935.08,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+    },
+    {
+     "z_over_L": 0.429,
+     "plug_assumed": "D35",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.376,
+      "units": "BTU/(s in^2)",
+      "si": 614887.8,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1035,
+      "units": "R",
+      "si": 575.0,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1490,
+      "units": "R",
+      "si": 827.78,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000787,
+      "units": "BTU/(s in^2 F)",
+      "si": 2316.62,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.67,
+      "units": "lb/(s in^2)",
+      "si": 1174.13,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+    },
+    {
+     "z_over_L": 0.469,
+     "plug_assumed": "I22",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.393,
+      "units": "BTU/(s in^2)",
+      "si": 642688.6,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1063,
+      "units": "R",
+      "si": 590.56,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1460,
+      "units": "R",
+      "si": 811.11,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000877,
+      "units": "BTU/(s in^2 F)",
+      "si": 2581.55,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 2.24,
+      "units": "lb/(s in^2)",
+      "si": 1574.88,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+    },
+    {
+     "z_over_L": 0.512,
+     "plug_assumed": "D28",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.419,
+      "units": "BTU/(s in^2)",
+      "si": 685207.4,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1065,
+      "units": "R",
+      "si": 591.67,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1410,
+      "units": "R",
+      "si": 783.33,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000932,
+      "units": "BTU/(s in^2 F)",
+      "si": 2743.45,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 2.88,
+      "units": "lb/(s in^2)",
+      "si": 2024.84,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+    },
+    {
+     "z_over_L": 0.541,
+     "plug_assumed": "H37",
+     "plug_note": null,
+     "q_w": null,
+     "T_w": null,
+     "T_e": {
+      "value": 1370,
+      "units": "R",
+      "si": 761.11,
+      "si_units": "K"
+     },
+     "h": null,
+     "rho_u_e": {
+      "value": 3.14,
+      "units": "lb/(s in^2)",
+      "si": 2207.64,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+    },
+    {
+     "z_over_L": 0.573,
+     "plug_assumed": "I20",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.435,
+      "units": "BTU/(s in^2)",
+      "si": 711372.8,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1085,
+      "units": "R",
+      "si": 602.78,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1300,
+      "units": "R",
+      "si": 722.22,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.00106,
+      "units": "BTU/(s in^2 F)",
+      "si": 3120.23,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 3.28,
+      "units": "lb/(s in^2)",
+      "si": 2306.07,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+    },
+    {
+     "z_over_L": 0.603,
+     "plug_assumed": "D29",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.354,
+      "units": "BTU/(s in^2)",
+      "si": 578910.3,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1004,
+      "units": "R",
+      "si": 557.78,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1230,
+      "units": "R",
+      "si": 683.33,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000732,
+      "units": "BTU/(s in^2 F)",
+      "si": 2154.72,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 3.25,
+      "units": "lb/(s in^2)",
+      "si": 2284.98,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+    },
+    {
+     "z_over_L": 0.634,
+     "plug_assumed": "F42",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.379,
+      "units": "BTU/(s in^2)",
+      "si": 619793.8,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1045,
+      "units": "R",
+      "si": 580.56,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1170,
+      "units": "R",
+      "si": 650.0,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000873,
+      "units": "BTU/(s in^2 F)",
+      "si": 2569.77,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 2.56,
+      "units": "lb/(s in^2)",
+      "si": 1799.86,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+    },
+    {
+     "z_over_L": 0.664,
+     "plug_assumed": "I19",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.366,
+      "units": "BTU/(s in^2)",
+      "si": 598534.4,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1017,
+      "units": "R",
+      "si": 565.0,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1090,
+      "units": "R",
+      "si": 605.56,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000808,
+      "units": "BTU/(s in^2 F)",
+      "si": 2378.44,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 2.45,
+      "units": "lb/(s in^2)",
+      "si": 1722.52,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+    },
+    {
+     "z_over_L": 0.693,
+     "plug_assumed": "D30",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.292,
+      "units": "BTU/(s in^2)",
+      "si": 477519.2,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 940,
+      "units": "R",
+      "si": 522.22,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1015,
+      "units": "R",
+      "si": 563.89,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000561,
+      "units": "BTU/(s in^2 F)",
+      "si": 1651.37,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 2.45,
+      "units": "lb/(s in^2)",
+      "si": 1722.52,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+    },
+    {
+     "z_over_L": 0.717,
+     "plug_assumed": "F43",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.347,
+      "units": "BTU/(s in^2)",
+      "si": 567462.9,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 985,
+      "units": "R",
+      "si": 547.22,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 990,
+      "units": "R",
+      "si": 550.0,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000738,
+      "units": "BTU/(s in^2 F)",
+      "si": 2172.39,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 2.36,
+      "units": "lb/(s in^2)",
+      "si": 1659.24,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+    },
+    {
+     "z_over_L": 0.75,
+     "plug_assumed": "I18",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.351,
+      "units": "BTU/(s in^2)",
+      "si": 574004.3,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 942,
+      "units": "R",
+      "si": 523.33,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 960,
+      "units": "R",
+      "si": 533.33,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000694,
+      "units": "BTU/(s in^2 F)",
+      "si": 2042.87,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 2.22,
+      "units": "lb/(s in^2)",
+      "si": 1560.81,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+    },
+    {
+     "z_over_L": 0.782,
+     "plug_assumed": "D31",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.287,
+      "units": "BTU/(s in^2)",
+      "si": 469342.5,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 925,
+      "units": "R",
+      "si": 513.89,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 930,
+      "units": "R",
+      "si": 516.67,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000556,
+      "units": "BTU/(s in^2 F)",
+      "si": 1636.65,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 2.1,
+      "units": "lb/(s in^2)",
+      "si": 1476.45,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+    },
+    {
+     "z_over_L": 0.825,
+     "plug_assumed": "F45",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.309,
+      "units": "BTU/(s in^2)",
+      "si": 505320.0,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 917,
+      "units": "R",
+      "si": 509.44,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 900,
+      "units": "R",
+      "si": 500.0,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000598,
+      "units": "BTU/(s in^2 F)",
+      "si": 1760.28,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.93,
+      "units": "lb/(s in^2)",
+      "si": 1356.92,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+    },
+    {
+     "z_over_L": 0.864,
+     "plug_assumed": "I17",
+     "plug_note": "z/L=0.864 has two plugs (I17, C16); the table lists two rows without naming the plug; row order is assumed to follow Fig. 3 order (I17 then C16).",
+     "q_w": {
+      "value": 0.273,
+      "units": "BTU/(s in^2)",
+      "si": 446447.8,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 916,
+      "units": "R",
+      "si": 508.89,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 865,
+      "units": "R",
+      "si": 480.56,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000531,
+      "units": "BTU/(s in^2 F)",
+      "si": 1563.06,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.78,
+      "units": "lb/(s in^2)",
+      "si": 1251.46,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+    },
+    {
+     "z_over_L": 0.864,
+     "plug_assumed": "C16",
+     "plug_note": "z/L=0.864 has two plugs (I17, C16); the table lists two rows without naming the plug; row order is assumed to follow Fig. 3 order (I17 then C16).",
+     "q_w": {
+      "value": 0.325,
+      "units": "BTU/(s in^2)",
+      "si": 531485.4,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 899,
+      "units": "R",
+      "si": 499.44,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 865,
+      "units": "R",
+      "si": 480.56,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000612,
+      "units": "BTU/(s in^2 F)",
+      "si": 1801.49,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.78,
+      "units": "lb/(s in^2)",
+      "si": 1251.46,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+    },
+    {
+     "z_over_L": 0.905,
+     "plug_assumed": "D33",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.231,
+      "units": "BTU/(s in^2)",
+      "si": 377763.5,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 847,
+      "units": "R",
+      "si": 470.56,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 830,
+      "units": "R",
+      "si": 461.11,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000401,
+      "units": "BTU/(s in^2 F)",
+      "si": 1180.39,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.63,
+      "units": "lb/(s in^2)",
+      "si": 1146.0,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+    },
+    {
+     "z_over_L": 0.938,
+     "plug_assumed": "F46",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.272,
+      "units": "BTU/(s in^2)",
+      "si": 444812.4,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 814,
+      "units": "R",
+      "si": 452.22,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 805,
+      "units": "R",
+      "si": 447.22,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000449,
+      "units": "BTU/(s in^2 F)",
+      "si": 1321.68,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.5,
+      "units": "lb/(s in^2)",
+      "si": 1054.6,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.58 (printed p.51), Table B-3, Test 278"
+    }
+   ]
+  },
+  "262": {
+   "test": "262",
+   "locator": "PDF p.55 (printed p.48), Table B-3, Test 262",
+   "cooled_approach_length": {
+    "value": 18,
+    "units_as_printed": "in",
+    "si": 0.4572,
+    "si_units": "m",
+    "origin": "measured",
+    "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+   },
+   "stagnation_pressure": {
+    "value": 75.2,
+    "units_as_printed": "psia",
+    "si": 518485.74844623357,
+    "si_units": "Pa",
+    "origin": "measured",
+    "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+   },
+   "stagnation_temperature": {
+    "value": 1518,
+    "units_as_printed": "R",
+    "si": 843.33,
+    "si_units": "K",
+    "origin": "measured",
+    "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+   },
+   "mass_flow_rate": {
+    "value": 2.557,
+    "units_as_printed": "lb/s",
+    "si": 1.15983569009,
+    "si_units": "kg/s",
+    "origin": "measured",
+    "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+   },
+   "inlet_bl_thicknesses_1p25in_upstream": {
+    "theta_in": 0.06,
+    "delta_star_in": 0.057,
+    "phi_energy_in": 0.031,
+    "origin": "measured (probe traverse)",
+    "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+   },
+   "stations": [
+    {
+     "z_over_L": 0.133,
+     "plug_assumed": "I24",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.0834,
+      "units": "BTU/(s in^2)",
+      "si": 136387.3,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 674,
+      "units": "R",
+      "si": 374.44,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1517,
+      "units": "R",
+      "si": 842.78,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 9.89e-05,
+      "units": "BTU/(s in^2 F)",
+      "si": 291.12,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.136,
+      "units": "lb/(s in^2)",
+      "si": 95.62,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+    },
+    {
+     "z_over_L": 0.204,
+     "plug_assumed": "D25",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.0864,
+      "units": "BTU/(s in^2)",
+      "si": 141293.4,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 674,
+      "units": "R",
+      "si": 374.44,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1515,
+      "units": "R",
+      "si": 841.67,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000103,
+      "units": "BTU/(s in^2 F)",
+      "si": 303.19,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.174,
+      "units": "lb/(s in^2)",
+      "si": 122.33,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+    },
+    {
+     "z_over_L": 0.276,
+     "plug_assumed": "D34",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.0801,
+      "units": "BTU/(s in^2)",
+      "si": 130990.7,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 682,
+      "units": "R",
+      "si": 378.89,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1512,
+      "units": "R",
+      "si": 840.0,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 9.59e-05,
+      "units": "BTU/(s in^2 F)",
+      "si": 282.29,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.229,
+      "units": "lb/(s in^2)",
+      "si": 161.0,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+    },
+    {
+     "z_over_L": 0.336,
+     "plug_assumed": "I23",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.102,
+      "units": "BTU/(s in^2)",
+      "si": 166804.7,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 719,
+      "units": "R",
+      "si": 399.44,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1509,
+      "units": "R",
+      "si": 838.33,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000128,
+      "units": "BTU/(s in^2 F)",
+      "si": 376.78,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.305,
+      "units": "lb/(s in^2)",
+      "si": 214.44,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+    },
+    {
+     "z_over_L": 0.385,
+     "plug_assumed": "D26",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.134,
+      "units": "BTU/(s in^2)",
+      "si": 219135.5,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 718,
+      "units": "R",
+      "si": 398.89,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1503,
+      "units": "R",
+      "si": 835.0,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000168,
+      "units": "BTU/(s in^2 F)",
+      "si": 494.53,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.396,
+      "units": "lb/(s in^2)",
+      "si": 278.42,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+    },
+    {
+     "z_over_L": 0.429,
+     "plug_assumed": "D35",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.151,
+      "units": "BTU/(s in^2)",
+      "si": 246936.3,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 734,
+      "units": "R",
+      "si": 407.78,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1490,
+      "units": "R",
+      "si": 827.78,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000194,
+      "units": "BTU/(s in^2 F)",
+      "si": 571.06,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.5,
+      "units": "lb/(s in^2)",
+      "si": 351.53,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+    },
+    {
+     "z_over_L": 0.469,
+     "plug_assumed": "I22",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.216,
+      "units": "BTU/(s in^2)",
+      "si": 353233.4,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 792,
+      "units": "R",
+      "si": 440.0,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1460,
+      "units": "R",
+      "si": 811.11,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000299,
+      "units": "BTU/(s in^2 F)",
+      "si": 880.14,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.666,
+      "units": "lb/(s in^2)",
+      "si": 468.24,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+    },
+    {
+     "z_over_L": 0.512,
+     "plug_assumed": "D28",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.22,
+      "units": "BTU/(s in^2)",
+      "si": 359774.8,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 823,
+      "units": "R",
+      "si": 457.22,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1410,
+      "units": "R",
+      "si": 783.33,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000321,
+      "units": "BTU/(s in^2 F)",
+      "si": 944.9,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.86,
+      "units": "lb/(s in^2)",
+      "si": 604.64,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+    },
+    {
+     "z_over_L": 0.541,
+     "plug_assumed": "H37",
+     "plug_note": null,
+     "q_w": null,
+     "T_w": null,
+     "T_e": {
+      "value": 1370,
+      "units": "R",
+      "si": 761.11,
+      "si_units": "K"
+     },
+     "h": null,
+     "rho_u_e": {
+      "value": 0.938,
+      "units": "lb/(s in^2)",
+      "si": 659.48,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+    },
+    {
+     "z_over_L": 0.573,
+     "plug_assumed": "I20",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.262,
+      "units": "BTU/(s in^2)",
+      "si": 428459.0,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 756,
+      "units": "R",
+      "si": 420.0,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1300,
+      "units": "R",
+      "si": 722.22,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000355,
+      "units": "BTU/(s in^2 F)",
+      "si": 1044.98,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.98,
+      "units": "lb/(s in^2)",
+      "si": 689.01,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+    },
+    {
+     "z_over_L": 0.603,
+     "plug_assumed": "D29",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.231,
+      "units": "BTU/(s in^2)",
+      "si": 377763.5,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 833,
+      "units": "R",
+      "si": 462.78,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1230,
+      "units": "R",
+      "si": 683.33,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000352,
+      "units": "BTU/(s in^2 F)",
+      "si": 1036.15,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.968,
+      "units": "lb/(s in^2)",
+      "si": 680.57,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+    },
+    {
+     "z_over_L": 0.634,
+     "plug_assumed": "F42",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.206,
+      "units": "BTU/(s in^2)",
+      "si": 336880.0,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 799,
+      "units": "R",
+      "si": 443.89,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1170,
+      "units": "R",
+      "si": 650.0,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000303,
+      "units": "BTU/(s in^2 F)",
+      "si": 891.91,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.764,
+      "units": "lb/(s in^2)",
+      "si": 537.15,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+    },
+    {
+     "z_over_L": 0.664,
+     "plug_assumed": "I19",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.2,
+      "units": "BTU/(s in^2)",
+      "si": 327068.0,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 783,
+      "units": "R",
+      "si": 435.0,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1090,
+      "units": "R",
+      "si": 605.56,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000291,
+      "units": "BTU/(s in^2 F)",
+      "si": 856.59,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.732,
+      "units": "lb/(s in^2)",
+      "si": 514.65,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+    },
+    {
+     "z_over_L": 0.693,
+     "plug_assumed": "D30",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.176,
+      "units": "BTU/(s in^2)",
+      "si": 287819.8,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 777,
+      "units": "R",
+      "si": 431.67,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1015,
+      "units": "R",
+      "si": 563.89,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000257,
+      "units": "BTU/(s in^2 F)",
+      "si": 756.51,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.732,
+      "units": "lb/(s in^2)",
+      "si": 514.65,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+    },
+    {
+     "z_over_L": 0.717,
+     "plug_assumed": "F43",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.169,
+      "units": "BTU/(s in^2)",
+      "si": 276372.4,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 754,
+      "units": "R",
+      "si": 418.89,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 990,
+      "units": "R",
+      "si": 550.0,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000241,
+      "units": "BTU/(s in^2 F)",
+      "si": 709.41,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.705,
+      "units": "lb/(s in^2)",
+      "si": 495.66,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+    },
+    {
+     "z_over_L": 0.75,
+     "plug_assumed": "I18",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.179,
+      "units": "BTU/(s in^2)",
+      "si": 292725.8,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 728,
+      "units": "R",
+      "si": 404.44,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 960,
+      "units": "R",
+      "si": 533.33,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000249,
+      "units": "BTU/(s in^2 F)",
+      "si": 732.96,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.663,
+      "units": "lb/(s in^2)",
+      "si": 466.14,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+    },
+    {
+     "z_over_L": 0.782,
+     "plug_assumed": "D31",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.154,
+      "units": "BTU/(s in^2)",
+      "si": 251842.3,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 731,
+      "units": "R",
+      "si": 406.11,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 930,
+      "units": "R",
+      "si": 516.67,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000216,
+      "units": "BTU/(s in^2 F)",
+      "si": 635.82,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.628,
+      "units": "lb/(s in^2)",
+      "si": 441.53,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+    },
+    {
+     "z_over_L": 0.825,
+     "plug_assumed": "F45",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.144,
+      "units": "BTU/(s in^2)",
+      "si": 235488.9,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 704,
+      "units": "R",
+      "si": 391.11,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 900,
+      "units": "R",
+      "si": 500.0,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000198,
+      "units": "BTU/(s in^2 F)",
+      "si": 582.84,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.576,
+      "units": "lb/(s in^2)",
+      "si": 404.97,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+    },
+    {
+     "z_over_L": 0.864,
+     "plug_assumed": "I17",
+     "plug_note": "z/L=0.864 has two plugs (I17, C16); the table lists two rows without naming the plug; row order is assumed to follow Fig. 3 order (I17 then C16).",
+     "q_w": {
+      "value": 0.134,
+      "units": "BTU/(s in^2)",
+      "si": 219135.5,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 707,
+      "units": "R",
+      "si": 392.78,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 865,
+      "units": "R",
+      "si": 480.56,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000186,
+      "units": "BTU/(s in^2 F)",
+      "si": 547.51,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.531,
+      "units": "lb/(s in^2)",
+      "si": 373.33,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+    },
+    {
+     "z_over_L": 0.864,
+     "plug_assumed": "C16",
+     "plug_note": "z/L=0.864 has two plugs (I17, C16); the table lists two rows without naming the plug; row order is assumed to follow Fig. 3 order (I17 then C16).",
+     "q_w": {
+      "value": 0.152,
+      "units": "BTU/(s in^2)",
+      "si": 248571.7,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 692,
+      "units": "R",
+      "si": 384.44,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 865,
+      "units": "R",
+      "si": 480.56,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000206,
+      "units": "BTU/(s in^2 F)",
+      "si": 606.38,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.531,
+      "units": "lb/(s in^2)",
+      "si": 373.33,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+    },
+    {
+     "z_over_L": 0.905,
+     "plug_assumed": "D33",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.12,
+      "units": "BTU/(s in^2)",
+      "si": 196240.8,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 682,
+      "units": "R",
+      "si": 378.89,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 830,
+      "units": "R",
+      "si": 461.11,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000161,
+      "units": "BTU/(s in^2 F)",
+      "si": 473.92,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.486,
+      "units": "lb/(s in^2)",
+      "si": 341.69,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+    },
+    {
+     "z_over_L": 0.938,
+     "plug_assumed": "F46",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.11,
+      "units": "BTU/(s in^2)",
+      "si": 179887.4,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 639,
+      "units": "R",
+      "si": 355.0,
+      "si_units": "K"
+     },
+     "T_e": null,
+     "h": null,
+     "rho_u_e": null,
+     "flow_separated": true,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 262"
+    }
+   ]
+  },
+  "269": {
+   "test": "269",
+   "locator": "PDF p.55 (printed p.48), Table B-3, Test 269",
+   "cooled_approach_length": {
+    "value": 18,
+    "units_as_printed": "in",
+    "si": 0.4572,
+    "si_units": "m",
+    "origin": "measured",
+    "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+   },
+   "stagnation_pressure": {
+    "value": 100.2,
+    "units_as_printed": "psia",
+    "si": 690854.6807754335,
+    "si_units": "Pa",
+    "origin": "measured",
+    "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+   },
+   "stagnation_temperature": {
+    "value": 1511,
+    "units_as_printed": "R",
+    "si": 839.44,
+    "si_units": "K",
+    "origin": "measured",
+    "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+   },
+   "mass_flow_rate": {
+    "value": 3.435,
+    "units_as_printed": "lb/s",
+    "si": 1.55808979095,
+    "si_units": "kg/s",
+    "origin": "measured",
+    "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+   },
+   "inlet_bl_thicknesses_1p25in_upstream": {
+    "theta_in": 0.066,
+    "delta_star_in": 0.055,
+    "phi_energy_in": 0.045,
+    "origin": "measured (probe traverse)",
+    "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+   },
+   "stations": [
+    {
+     "z_over_L": 0.133,
+     "plug_assumed": "I24",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.105,
+      "units": "BTU/(s in^2)",
+      "si": 171710.7,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 701,
+      "units": "R",
+      "si": 389.44,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1510,
+      "units": "R",
+      "si": 838.89,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000129,
+      "units": "BTU/(s in^2 F)",
+      "si": 379.73,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.183,
+      "units": "lb/(s in^2)",
+      "si": 128.66,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+    },
+    {
+     "z_over_L": 0.204,
+     "plug_assumed": "D25",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.1,
+      "units": "BTU/(s in^2)",
+      "si": 163534.0,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 693,
+      "units": "R",
+      "si": 385.0,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1509,
+      "units": "R",
+      "si": 838.33,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000123,
+      "units": "BTU/(s in^2 F)",
+      "si": 362.06,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.236,
+      "units": "lb/(s in^2)",
+      "si": 165.92,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+    },
+    {
+     "z_over_L": 0.276,
+     "plug_assumed": "D34",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.106,
+      "units": "BTU/(s in^2)",
+      "si": 173346.0,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 714,
+      "units": "R",
+      "si": 396.67,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1505,
+      "units": "R",
+      "si": 836.11,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000133,
+      "units": "BTU/(s in^2 F)",
+      "si": 391.5,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.312,
+      "units": "lb/(s in^2)",
+      "si": 219.36,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+    },
+    {
+     "z_over_L": 0.336,
+     "plug_assumed": "I23",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.126,
+      "units": "BTU/(s in^2)",
+      "si": 206052.8,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 780,
+      "units": "R",
+      "si": 433.33,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1503,
+      "units": "R",
+      "si": 835.0,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000173,
+      "units": "BTU/(s in^2 F)",
+      "si": 509.24,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.403,
+      "units": "lb/(s in^2)",
+      "si": 283.34,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+    },
+    {
+     "z_over_L": 0.385,
+     "plug_assumed": "D26",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.187,
+      "units": "BTU/(s in^2)",
+      "si": 305808.6,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 781,
+      "units": "R",
+      "si": 433.89,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1496,
+      "units": "R",
+      "si": 831.11,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000257,
+      "units": "BTU/(s in^2 F)",
+      "si": 756.51,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.521,
+      "units": "lb/(s in^2)",
+      "si": 366.3,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+    },
+    {
+     "z_over_L": 0.429,
+     "plug_assumed": "D35",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.204,
+      "units": "BTU/(s in^2)",
+      "si": 333609.3,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 799,
+      "units": "R",
+      "si": 443.89,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1485,
+      "units": "R",
+      "si": 825.0,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000288,
+      "units": "BTU/(s in^2 F)",
+      "si": 847.76,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.67,
+      "units": "lb/(s in^2)",
+      "si": 471.06,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+    },
+    {
+     "z_over_L": 0.469,
+     "plug_assumed": "I22",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.267,
+      "units": "BTU/(s in^2)",
+      "si": 436635.7,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 865,
+      "units": "R",
+      "si": 480.56,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1460,
+      "units": "R",
+      "si": 811.11,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000418,
+      "units": "BTU/(s in^2 F)",
+      "si": 1230.43,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.868,
+      "units": "lb/(s in^2)",
+      "si": 610.26,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+    },
+    {
+     "z_over_L": 0.512,
+     "plug_assumed": "D28",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.292,
+      "units": "BTU/(s in^2)",
+      "si": 477519.2,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 896,
+      "units": "R",
+      "si": 497.78,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1415,
+      "units": "R",
+      "si": 786.11,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000483,
+      "units": "BTU/(s in^2 F)",
+      "si": 1421.76,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.13,
+      "units": "lb/(s in^2)",
+      "si": 794.47,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+    },
+    {
+     "z_over_L": 0.541,
+     "plug_assumed": "H37",
+     "plug_note": null,
+     "q_w": null,
+     "T_w": null,
+     "T_e": {
+      "value": 1370,
+      "units": "R",
+      "si": 761.11,
+      "si_units": "K"
+     },
+     "h": null,
+     "rho_u_e": {
+      "value": 1.24,
+      "units": "lb/(s in^2)",
+      "si": 871.81,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+    },
+    {
+     "z_over_L": 0.573,
+     "plug_assumed": "I20",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.312,
+      "units": "BTU/(s in^2)",
+      "si": 510226.0,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 899,
+      "units": "R",
+      "si": 499.44,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1310,
+      "units": "R",
+      "si": 727.78,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000529,
+      "units": "BTU/(s in^2 F)",
+      "si": 1557.17,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.3,
+      "units": "lb/(s in^2)",
+      "si": 913.99,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+    },
+    {
+     "z_over_L": 0.603,
+     "plug_assumed": "D29",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.25,
+      "units": "BTU/(s in^2)",
+      "si": 408835.0,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 872,
+      "units": "R",
+      "si": 484.44,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1240,
+      "units": "R",
+      "si": 688.89,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.00041,
+      "units": "BTU/(s in^2 F)",
+      "si": 1206.88,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.28,
+      "units": "lb/(s in^2)",
+      "si": 899.93,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+    },
+    {
+     "z_over_L": 0.634,
+     "plug_assumed": "F42",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.241,
+      "units": "BTU/(s in^2)",
+      "si": 394116.9,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 845,
+      "units": "R",
+      "si": 469.44,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1160,
+      "units": "R",
+      "si": 644.44,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000384,
+      "units": "BTU/(s in^2 F)",
+      "si": 1130.35,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.22,
+      "units": "lb/(s in^2)",
+      "si": 857.74,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+    },
+    {
+     "z_over_L": 0.664,
+     "plug_assumed": "I19",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.243,
+      "units": "BTU/(s in^2)",
+      "si": 397387.6,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 837,
+      "units": "R",
+      "si": 465.0,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1080,
+      "units": "R",
+      "si": 600.0,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000387,
+      "units": "BTU/(s in^2 F)",
+      "si": 1139.18,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.1,
+      "units": "lb/(s in^2)",
+      "si": 773.38,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+    },
+    {
+     "z_over_L": 0.693,
+     "plug_assumed": "D30",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.205,
+      "units": "BTU/(s in^2)",
+      "si": 335244.7,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 814,
+      "units": "R",
+      "si": 452.22,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1000,
+      "units": "R",
+      "si": 555.56,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.00032,
+      "units": "BTU/(s in^2 F)",
+      "si": 941.96,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.965,
+      "units": "lb/(s in^2)",
+      "si": 678.46,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+    },
+    {
+     "z_over_L": 0.717,
+     "plug_assumed": "F43",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.207,
+      "units": "BTU/(s in^2)",
+      "si": 338515.3,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 794,
+      "units": "R",
+      "si": 441.11,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 985,
+      "units": "R",
+      "si": 547.22,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000316,
+      "units": "BTU/(s in^2 F)",
+      "si": 930.18,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.931,
+      "units": "lb/(s in^2)",
+      "si": 654.56,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+    },
+    {
+     "z_over_L": 0.75,
+     "plug_assumed": "I18",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.218,
+      "units": "BTU/(s in^2)",
+      "si": 356504.1,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 777,
+      "units": "R",
+      "si": 431.67,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 960,
+      "units": "R",
+      "si": 533.33,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000325,
+      "units": "BTU/(s in^2 F)",
+      "si": 956.67,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.875,
+      "units": "lb/(s in^2)",
+      "si": 615.19,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+    },
+    {
+     "z_over_L": 0.782,
+     "plug_assumed": "D31",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.185,
+      "units": "BTU/(s in^2)",
+      "si": 302537.9,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 769,
+      "units": "R",
+      "si": 427.22,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 925,
+      "units": "R",
+      "si": 513.89,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000277,
+      "units": "BTU/(s in^2 F)",
+      "si": 815.38,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.812,
+      "units": "lb/(s in^2)",
+      "si": 570.89,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+    },
+    {
+     "z_over_L": 0.825,
+     "plug_assumed": "F45",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.18,
+      "units": "BTU/(s in^2)",
+      "si": 294361.2,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 737,
+      "units": "R",
+      "si": 409.44,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 885,
+      "units": "R",
+      "si": 491.67,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000261,
+      "units": "BTU/(s in^2 F)",
+      "si": 768.28,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.743,
+      "units": "lb/(s in^2)",
+      "si": 522.38,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+    },
+    {
+     "z_over_L": 0.864,
+     "plug_assumed": "I17",
+     "plug_note": "z/L=0.864 has two plugs (I17, C16); the table lists two rows without naming the plug; row order is assumed to follow Fig. 3 order (I17 then C16).",
+     "q_w": {
+      "value": 0.166,
+      "units": "BTU/(s in^2)",
+      "si": 271466.4,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 746,
+      "units": "R",
+      "si": 414.44,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 855,
+      "units": "R",
+      "si": 475.0,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000245,
+      "units": "BTU/(s in^2 F)",
+      "si": 721.18,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.688,
+      "units": "lb/(s in^2)",
+      "si": 483.71,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+    },
+    {
+     "z_over_L": 0.864,
+     "plug_assumed": "C16",
+     "plug_note": "z/L=0.864 has two plugs (I17, C16); the table lists two rows without naming the plug; row order is assumed to follow Fig. 3 order (I17 then C16).",
+     "q_w": {
+      "value": 0.202,
+      "units": "BTU/(s in^2)",
+      "si": 330338.6,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 735,
+      "units": "R",
+      "si": 408.33,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 855,
+      "units": "R",
+      "si": 475.0,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000294,
+      "units": "BTU/(s in^2 F)",
+      "si": 865.42,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.688,
+      "units": "lb/(s in^2)",
+      "si": 483.71,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+    },
+    {
+     "z_over_L": 0.905,
+     "plug_assumed": "D33",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.154,
+      "units": "BTU/(s in^2)",
+      "si": 251842.3,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 718,
+      "units": "R",
+      "si": 398.89,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 815,
+      "units": "R",
+      "si": 452.78,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.00022,
+      "units": "BTU/(s in^2 F)",
+      "si": 647.59,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.625,
+      "units": "lb/(s in^2)",
+      "si": 439.42,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+    },
+    {
+     "z_over_L": 0.938,
+     "plug_assumed": "F46",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.14,
+      "units": "BTU/(s in^2)",
+      "si": 228947.6,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 670,
+      "units": "R",
+      "si": 372.22,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 785,
+      "units": "R",
+      "si": 436.11,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000188,
+      "units": "BTU/(s in^2 F)",
+      "si": 553.4,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.57,
+      "units": "lb/(s in^2)",
+      "si": 400.75,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.55 (printed p.48), Table B-3, Test 269"
+    }
+   ]
+  },
+  "311": {
+   "test": "311",
+   "locator": "PDF p.51 (printed p.44), Table B-3, Test 311",
+   "cooled_approach_length": {
+    "value": 18,
+    "units_as_printed": "in",
+    "si": 0.4572,
+    "si_units": "m",
+    "origin": "measured",
+    "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+   },
+   "stagnation_pressure": {
+    "value": 253.7,
+    "units_as_printed": "psia",
+    "si": 1749199.9252767214,
+    "si_units": "Pa",
+    "origin": "measured",
+    "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+   },
+   "stagnation_temperature": {
+    "value": 1030,
+    "units_as_printed": "R",
+    "si": 572.22,
+    "si_units": "K",
+    "origin": "measured",
+    "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+   },
+   "mass_flow_rate": {
+    "value": 10.411,
+    "units_as_printed": "lb/s",
+    "si": 4.72235016407,
+    "si_units": "kg/s",
+    "origin": "measured",
+    "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+   },
+   "inlet_bl_thicknesses_1p25in_upstream": {
+    "theta_in": 0.039,
+    "delta_star_in": 0.034,
+    "phi_energy_in": 0.031,
+    "origin": "measured (probe traverse)",
+    "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+   },
+   "stations": [
+    {
+     "z_over_L": 0.133,
+     "plug_assumed": "I24",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.0985,
+      "units": "BTU/(s in^2)",
+      "si": 161081.0,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 732,
+      "units": "R",
+      "si": 406.67,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1029,
+      "units": "R",
+      "si": 571.67,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.00033,
+      "units": "BTU/(s in^2 F)",
+      "si": 971.39,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.619,
+      "units": "lb/(s in^2)",
+      "si": 435.2,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+    },
+    {
+     "z_over_L": 0.204,
+     "plug_assumed": "D25",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.113,
+      "units": "BTU/(s in^2)",
+      "si": 184793.4,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 754,
+      "units": "R",
+      "si": 418.89,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1028,
+      "units": "R",
+      "si": 571.11,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000408,
+      "units": "BTU/(s in^2 F)",
+      "si": 1200.99,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.75,
+      "units": "lb/(s in^2)",
+      "si": 527.3,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+    },
+    {
+     "z_over_L": 0.276,
+     "plug_assumed": "D34",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.12,
+      "units": "BTU/(s in^2)",
+      "si": 196240.8,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 777,
+      "units": "R",
+      "si": 431.67,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1026,
+      "units": "R",
+      "si": 570.0,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000476,
+      "units": "BTU/(s in^2 F)",
+      "si": 1401.16,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.979,
+      "units": "lb/(s in^2)",
+      "si": 688.31,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+    },
+    {
+     "z_over_L": 0.336,
+     "plug_assumed": "I23",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.123,
+      "units": "BTU/(s in^2)",
+      "si": 201146.8,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 819,
+      "units": "R",
+      "si": 455.0,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1024,
+      "units": "R",
+      "si": 568.89,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000586,
+      "units": "BTU/(s in^2 F)",
+      "si": 1724.96,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.28,
+      "units": "lb/(s in^2)",
+      "si": 899.93,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+    },
+    {
+     "z_over_L": 0.385,
+     "plug_assumed": "D26",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.156,
+      "units": "BTU/(s in^2)",
+      "si": 255113.0,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 803,
+      "units": "R",
+      "si": 446.11,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1020,
+      "units": "R",
+      "si": 566.67,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000691,
+      "units": "BTU/(s in^2 F)",
+      "si": 2034.04,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.66,
+      "units": "lb/(s in^2)",
+      "si": 1167.1,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+    },
+    {
+     "z_over_L": 0.429,
+     "plug_assumed": "D35",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.188,
+      "units": "BTU/(s in^2)",
+      "si": 307443.9,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 816,
+      "units": "R",
+      "si": 453.33,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1012,
+      "units": "R",
+      "si": 562.22,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.00089,
+      "units": "BTU/(s in^2 F)",
+      "si": 2619.81,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 2.12,
+      "units": "lb/(s in^2)",
+      "si": 1490.51,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+    },
+    {
+     "z_over_L": 0.469,
+     "plug_assumed": "I22",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.187,
+      "units": "BTU/(s in^2)",
+      "si": 305808.6,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 834,
+      "units": "R",
+      "si": 463.33,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 996,
+      "units": "R",
+      "si": 553.33,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000971,
+      "units": "BTU/(s in^2 F)",
+      "si": 2858.25,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 2.73,
+      "units": "lb/(s in^2)",
+      "si": 1919.38,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+    },
+    {
+     "z_over_L": 0.512,
+     "plug_assumed": "D28",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.207,
+      "units": "BTU/(s in^2)",
+      "si": 338515.3,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 841,
+      "units": "R",
+      "si": 467.22,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 962,
+      "units": "R",
+      "si": 534.44,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.00114,
+      "units": "BTU/(s in^2 F)",
+      "si": 3355.72,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 3.55,
+      "units": "lb/(s in^2)",
+      "si": 2495.9,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+    },
+    {
+     "z_over_L": 0.541,
+     "plug_assumed": "H37",
+     "plug_note": null,
+     "q_w": null,
+     "T_w": null,
+     "T_e": {
+      "value": 932,
+      "units": "R",
+      "si": 517.78,
+      "si_units": "K"
+     },
+     "h": null,
+     "rho_u_e": {
+      "value": 3.89,
+      "units": "lb/(s in^2)",
+      "si": 2734.94,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+    },
+    {
+     "z_over_L": 0.573,
+     "plug_assumed": "I20",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.209,
+      "units": "BTU/(s in^2)",
+      "si": 341786.0,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 833,
+      "units": "R",
+      "si": 462.78,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 889,
+      "units": "R",
+      "si": 493.89,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.00115,
+      "units": "BTU/(s in^2 F)",
+      "si": 3385.15,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 4.08,
+      "units": "lb/(s in^2)",
+      "si": 2868.52,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+    },
+    {
+     "z_over_L": 0.603,
+     "plug_assumed": "D29",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.173,
+      "units": "BTU/(s in^2)",
+      "si": 282913.8,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 809,
+      "units": "R",
+      "si": 449.44,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 839,
+      "units": "R",
+      "si": 466.11,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000863,
+      "units": "BTU/(s in^2 F)",
+      "si": 2540.34,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 4.05,
+      "units": "lb/(s in^2)",
+      "si": 2847.43,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+    },
+    {
+     "z_over_L": 0.634,
+     "plug_assumed": "F42",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.172,
+      "units": "BTU/(s in^2)",
+      "si": 281278.5,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 802,
+      "units": "R",
+      "si": 445.56,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 777,
+      "units": "R",
+      "si": 431.67,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000851,
+      "units": "BTU/(s in^2 F)",
+      "si": 2505.01,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 3.76,
+      "units": "lb/(s in^2)",
+      "si": 2643.54,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+    },
+    {
+     "z_over_L": 0.664,
+     "plug_assumed": "I19",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.169,
+      "units": "BTU/(s in^2)",
+      "si": 276372.4,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 797,
+      "units": "R",
+      "si": 442.78,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 719,
+      "units": "R",
+      "si": 399.44,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000842,
+      "units": "BTU/(s in^2 F)",
+      "si": 2478.52,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 3.35,
+      "units": "lb/(s in^2)",
+      "si": 2355.28,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+    },
+    {
+     "z_over_L": 0.693,
+     "plug_assumed": "D30",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.141,
+      "units": "BTU/(s in^2)",
+      "si": 230582.9,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 771,
+      "units": "R",
+      "si": 428.33,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 682,
+      "units": "R",
+      "si": 378.89,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000643,
+      "units": "BTU/(s in^2 F)",
+      "si": 1892.74,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 3.04,
+      "units": "lb/(s in^2)",
+      "si": 2137.33,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+    },
+    {
+     "z_over_L": 0.717,
+     "plug_assumed": "F43",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.154,
+      "units": "BTU/(s in^2)",
+      "si": 251842.3,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 776,
+      "units": "R",
+      "si": 431.11,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 667,
+      "units": "R",
+      "si": 370.56,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.00073,
+      "units": "BTU/(s in^2 F)",
+      "si": 2148.84,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 2.92,
+      "units": "lb/(s in^2)",
+      "si": 2052.96,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+    },
+    {
+     "z_over_L": 0.75,
+     "plug_assumed": "I18",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.155,
+      "units": "BTU/(s in^2)",
+      "si": 253477.7,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 758,
+      "units": "R",
+      "si": 421.11,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 643,
+      "units": "R",
+      "si": 357.22,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000693,
+      "units": "BTU/(s in^2 F)",
+      "si": 2039.92,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 2.75,
+      "units": "lb/(s in^2)",
+      "si": 1933.44,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+    },
+    {
+     "z_over_L": 0.782,
+     "plug_assumed": "D31",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.13,
+      "units": "BTU/(s in^2)",
+      "si": 212594.2,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 752,
+      "units": "R",
+      "si": 417.78,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 626,
+      "units": "R",
+      "si": 347.78,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000577,
+      "units": "BTU/(s in^2 F)",
+      "si": 1698.46,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 2.57,
+      "units": "lb/(s in^2)",
+      "si": 1806.89,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+    },
+    {
+     "z_over_L": 0.825,
+     "plug_assumed": "F45",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.137,
+      "units": "BTU/(s in^2)",
+      "si": 224041.6,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 738,
+      "units": "R",
+      "si": 410.0,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 601,
+      "units": "R",
+      "si": 333.89,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000584,
+      "units": "BTU/(s in^2 F)",
+      "si": 1719.07,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 2.36,
+      "units": "lb/(s in^2)",
+      "si": 1659.24,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+    },
+    {
+     "z_over_L": 0.864,
+     "plug_assumed": "I17",
+     "plug_note": "z/L=0.864 has two plugs (I17, C16); the table lists two rows without naming the plug; row order is assumed to follow Fig. 3 order (I17 then C16).",
+     "q_w": {
+      "value": 0.13,
+      "units": "BTU/(s in^2)",
+      "si": 212594.2,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 749,
+      "units": "R",
+      "si": 416.11,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 578,
+      "units": "R",
+      "si": 321.11,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000593,
+      "units": "BTU/(s in^2 F)",
+      "si": 1745.56,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 2.17,
+      "units": "lb/(s in^2)",
+      "si": 1525.66,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+    },
+    {
+     "z_over_L": 0.864,
+     "plug_assumed": "C16",
+     "plug_note": "z/L=0.864 has two plugs (I17, C16); the table lists two rows without naming the plug; row order is assumed to follow Fig. 3 order (I17 then C16).",
+     "q_w": {
+      "value": 0.163,
+      "units": "BTU/(s in^2)",
+      "si": 266560.4,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 745,
+      "units": "R",
+      "si": 413.89,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 578,
+      "units": "R",
+      "si": 321.11,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000728,
+      "units": "BTU/(s in^2 F)",
+      "si": 2142.95,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 2.17,
+      "units": "lb/(s in^2)",
+      "si": 1525.66,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+    },
+    {
+     "z_over_L": 0.905,
+     "plug_assumed": "D33",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.115,
+      "units": "BTU/(s in^2)",
+      "si": 188064.1,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 718,
+      "units": "R",
+      "si": 398.89,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 553,
+      "units": "R",
+      "si": 307.22,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000464,
+      "units": "BTU/(s in^2 F)",
+      "si": 1365.84,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.99,
+      "units": "lb/(s in^2)",
+      "si": 1399.11,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+    },
+    {
+     "z_over_L": 0.938,
+     "plug_assumed": "F46",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.121,
+      "units": "BTU/(s in^2)",
+      "si": 197876.1,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 688,
+      "units": "R",
+      "si": 382.22,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 536,
+      "units": "R",
+      "si": 297.78,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000438,
+      "units": "BTU/(s in^2 F)",
+      "si": 1289.3,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.87,
+      "units": "lb/(s in^2)",
+      "si": 1314.74,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.51 (printed p.44), Table B-3, Test 311"
+    }
+   ]
+  },
+  "298": {
+   "test": "298",
+   "locator": "PDF p.61 (printed p.54), Table B-3, Test 298",
+   "cooled_approach_length": {
+    "value": 18,
+    "units_as_printed": "in",
+    "si": 0.4572,
+    "si_units": "m",
+    "origin": "measured",
+    "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+   },
+   "stagnation_pressure": {
+    "value": 126.0,
+    "units_as_printed": "psia",
+    "si": 868739.418939168,
+    "si_units": "Pa",
+    "origin": "measured",
+    "locator": "PDF p.61 (printed p.54), Table B-3, Test 298",
+    "note": "Table B-1 (PDF p.36) lists 125.8 psia; Table B-3 header prints 126.0."
+   },
+   "stagnation_temperature": {
+    "value": 2007,
+    "units_as_printed": "R",
+    "si": 1115.0,
+    "si_units": "K",
+    "origin": "measured",
+    "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+   },
+   "mass_flow_rate": {
+    "value": 3.635,
+    "units_as_printed": "lb/s",
+    "si": 1.64880826495,
+    "si_units": "kg/s",
+    "origin": "measured",
+    "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+   },
+   "inlet_bl_thicknesses_1p25in_upstream": {
+    "theta_in": 0.052,
+    "delta_star_in": 0.036,
+    "phi_energy_in": 0.04,
+    "origin": "measured (probe traverse)",
+    "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+   },
+   "stations": [
+    {
+     "z_over_L": 0.133,
+     "plug_assumed": "I24",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.184,
+      "units": "BTU/(s in^2)",
+      "si": 300902.5,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 850,
+      "units": "R",
+      "si": 472.22,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 2005,
+      "units": "R",
+      "si": 1113.89,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000159,
+      "units": "BTU/(s in^2 F)",
+      "si": 468.03,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.184,
+      "units": "lb/(s in^2)",
+      "si": 129.36,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+    },
+    {
+     "z_over_L": 0.204,
+     "plug_assumed": "D25",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.187,
+      "units": "BTU/(s in^2)",
+      "si": 305808.6,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 851,
+      "units": "R",
+      "si": 472.78,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 2003,
+      "units": "R",
+      "si": 1112.78,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000162,
+      "units": "BTU/(s in^2 F)",
+      "si": 476.87,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.248,
+      "units": "lb/(s in^2)",
+      "si": 174.36,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+    },
+    {
+     "z_over_L": 0.276,
+     "plug_assumed": "D34",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.206,
+      "units": "BTU/(s in^2)",
+      "si": 336880.0,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 872,
+      "units": "R",
+      "si": 484.44,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1999,
+      "units": "R",
+      "si": 1110.56,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000181,
+      "units": "BTU/(s in^2 F)",
+      "si": 532.79,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.326,
+      "units": "lb/(s in^2)",
+      "si": 229.2,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+    },
+    {
+     "z_over_L": 0.336,
+     "plug_assumed": "I23",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.226,
+      "units": "BTU/(s in^2)",
+      "si": 369586.8,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 953,
+      "units": "R",
+      "si": 529.44,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1995,
+      "units": "R",
+      "si": 1108.33,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000215,
+      "units": "BTU/(s in^2 F)",
+      "si": 632.88,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.424,
+      "units": "lb/(s in^2)",
+      "si": 298.1,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+    },
+    {
+     "z_over_L": 0.385,
+     "plug_assumed": "D26",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.32,
+      "units": "BTU/(s in^2)",
+      "si": 523308.7,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 968,
+      "units": "R",
+      "si": 537.78,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1985,
+      "units": "R",
+      "si": 1102.78,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000309,
+      "units": "BTU/(s in^2 F)",
+      "si": 909.58,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.552,
+      "units": "lb/(s in^2)",
+      "si": 388.09,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+    },
+    {
+     "z_over_L": 0.429,
+     "plug_assumed": "D35",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.382,
+      "units": "BTU/(s in^2)",
+      "si": 624699.8,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1032,
+      "units": "R",
+      "si": 573.33,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1970,
+      "units": "R",
+      "si": 1094.44,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000394,
+      "units": "BTU/(s in^2 F)",
+      "si": 1159.78,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.712,
+      "units": "lb/(s in^2)",
+      "si": 500.59,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+    },
+    {
+     "z_over_L": 0.469,
+     "plug_assumed": "I22",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.423,
+      "units": "BTU/(s in^2)",
+      "si": 691748.8,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1116,
+      "units": "R",
+      "si": 620.0,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1940,
+      "units": "R",
+      "si": 1077.78,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000479,
+      "units": "BTU/(s in^2 F)",
+      "si": 1409.99,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.917,
+      "units": "lb/(s in^2)",
+      "si": 644.71,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+    },
+    {
+     "z_over_L": 0.512,
+     "plug_assumed": "D28",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.458,
+      "units": "BTU/(s in^2)",
+      "si": 748985.6,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1156,
+      "units": "R",
+      "si": 642.22,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1880,
+      "units": "R",
+      "si": 1044.44,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000547,
+      "units": "BTU/(s in^2 F)",
+      "si": 1610.16,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.2,
+      "units": "lb/(s in^2)",
+      "si": 843.68,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+    },
+    {
+     "z_over_L": 0.541,
+     "plug_assumed": "H37",
+     "plug_note": null,
+     "q_w": null,
+     "T_w": null,
+     "T_e": {
+      "value": 1820,
+      "units": "R",
+      "si": 1011.11,
+      "si_units": "K"
+     },
+     "h": null,
+     "rho_u_e": {
+      "value": 1.3,
+      "units": "lb/(s in^2)",
+      "si": 913.99,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+    },
+    {
+     "z_over_L": 0.573,
+     "plug_assumed": "I20",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.491,
+      "units": "BTU/(s in^2)",
+      "si": 802951.9,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1166,
+      "units": "R",
+      "si": 647.78,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1735,
+      "units": "R",
+      "si": 963.89,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000605,
+      "units": "BTU/(s in^2 F)",
+      "si": 1780.89,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.37,
+      "units": "lb/(s in^2)",
+      "si": 963.21,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+    },
+    {
+     "z_over_L": 0.603,
+     "plug_assumed": "D29",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.424,
+      "units": "BTU/(s in^2)",
+      "si": 693384.1,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1118,
+      "units": "R",
+      "si": 621.11,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1640,
+      "units": "R",
+      "si": 911.11,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000498,
+      "units": "BTU/(s in^2 F)",
+      "si": 1465.92,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.36,
+      "units": "lb/(s in^2)",
+      "si": 956.17,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+    },
+    {
+     "z_over_L": 0.634,
+     "plug_assumed": "F42",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.411,
+      "units": "BTU/(s in^2)",
+      "si": 672124.7,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1111,
+      "units": "R",
+      "si": 617.22,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1525,
+      "units": "R",
+      "si": 847.22,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000485,
+      "units": "BTU/(s in^2 F)",
+      "si": 1427.65,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.26,
+      "units": "lb/(s in^2)",
+      "si": 885.87,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+    },
+    {
+     "z_over_L": 0.664,
+     "plug_assumed": "I19",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.409,
+      "units": "BTU/(s in^2)",
+      "si": 668854.0,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1082,
+      "units": "R",
+      "si": 601.11,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1415,
+      "units": "R",
+      "si": 786.11,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000473,
+      "units": "BTU/(s in^2 F)",
+      "si": 1392.33,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.15,
+      "units": "lb/(s in^2)",
+      "si": 808.53,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+    },
+    {
+     "z_over_L": 0.693,
+     "plug_assumed": "D30",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.347,
+      "units": "BTU/(s in^2)",
+      "si": 567462.9,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1027,
+      "units": "R",
+      "si": 570.56,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1340,
+      "units": "R",
+      "si": 744.44,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000382,
+      "units": "BTU/(s in^2 F)",
+      "si": 1124.46,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 1.02,
+      "units": "lb/(s in^2)",
+      "si": 717.13,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+    },
+    {
+     "z_over_L": 0.717,
+     "plug_assumed": "F43",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.375,
+      "units": "BTU/(s in^2)",
+      "si": 613252.4,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 1027,
+      "units": "R",
+      "si": 570.56,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1310,
+      "units": "R",
+      "si": 727.78,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000417,
+      "units": "BTU/(s in^2 F)",
+      "si": 1227.49,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.986,
+      "units": "lb/(s in^2)",
+      "si": 693.23,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+    },
+    {
+     "z_over_L": 0.75,
+     "plug_assumed": "I18",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.383,
+      "units": "BTU/(s in^2)",
+      "si": 626335.2,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 986,
+      "units": "R",
+      "si": 547.78,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1275,
+      "units": "R",
+      "si": 708.33,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000412,
+      "units": "BTU/(s in^2 F)",
+      "si": 1212.77,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.934,
+      "units": "lb/(s in^2)",
+      "si": 656.67,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+    },
+    {
+     "z_over_L": 0.782,
+     "plug_assumed": "D31",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.325,
+      "units": "BTU/(s in^2)",
+      "si": 531485.4,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 981,
+      "units": "R",
+      "si": 545.0,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1240,
+      "units": "R",
+      "si": 688.89,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.00035,
+      "units": "BTU/(s in^2 F)",
+      "si": 1030.26,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.878,
+      "units": "lb/(s in^2)",
+      "si": 617.3,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+    },
+    {
+     "z_over_L": 0.825,
+     "plug_assumed": "F45",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.319,
+      "units": "BTU/(s in^2)",
+      "si": 521673.4,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 932,
+      "units": "R",
+      "si": 517.78,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1185,
+      "units": "R",
+      "si": 658.33,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.00033,
+      "units": "BTU/(s in^2 F)",
+      "si": 971.39,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.806,
+      "units": "lb/(s in^2)",
+      "si": 566.67,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+    },
+    {
+     "z_over_L": 0.864,
+     "plug_assumed": "I17",
+     "plug_note": "z/L=0.864 has two plugs (I17, C16); the table lists two rows without naming the plug; row order is assumed to follow Fig. 3 order (I17 then C16).",
+     "q_w": {
+      "value": 0.304,
+      "units": "BTU/(s in^2)",
+      "si": 497143.3,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 959,
+      "units": "R",
+      "si": 532.78,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1140,
+      "units": "R",
+      "si": 633.33,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000325,
+      "units": "BTU/(s in^2 F)",
+      "si": 956.67,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.736,
+      "units": "lb/(s in^2)",
+      "si": 517.46,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+    },
+    {
+     "z_over_L": 0.864,
+     "plug_assumed": "C16",
+     "plug_note": "z/L=0.864 has two plugs (I17, C16); the table lists two rows without naming the plug; row order is assumed to follow Fig. 3 order (I17 then C16).",
+     "q_w": {
+      "value": 0.356,
+      "units": "BTU/(s in^2)",
+      "si": 582181.0,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 940,
+      "units": "R",
+      "si": 522.22,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1140,
+      "units": "R",
+      "si": 633.33,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000374,
+      "units": "BTU/(s in^2 F)",
+      "si": 1100.91,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.736,
+      "units": "lb/(s in^2)",
+      "si": 517.46,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+    },
+    {
+     "z_over_L": 0.905,
+     "plug_assumed": "D33",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.244,
+      "units": "BTU/(s in^2)",
+      "si": 399022.9,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 867,
+      "units": "R",
+      "si": 481.67,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1095,
+      "units": "R",
+      "si": 608.33,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.00024,
+      "units": "BTU/(s in^2 F)",
+      "si": 706.47,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.667,
+      "units": "lb/(s in^2)",
+      "si": 468.95,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+    },
+    {
+     "z_over_L": 0.938,
+     "plug_assumed": "F46",
+     "plug_note": null,
+     "q_w": {
+      "value": 0.259,
+      "units": "BTU/(s in^2)",
+      "si": 423553.0,
+      "si_units": "W/m^2"
+     },
+     "T_w": {
+      "value": 809,
+      "units": "R",
+      "si": 449.44,
+      "si_units": "K"
+     },
+     "T_e": {
+      "value": 1060,
+      "units": "R",
+      "si": 588.89,
+      "si_units": "K"
+     },
+     "h": {
+      "value": 0.000242,
+      "units": "BTU/(s in^2 F)",
+      "si": 712.35,
+      "si_units": "W/(m^2 K)"
+     },
+     "rho_u_e": {
+      "value": 0.618,
+      "units": "lb/(s in^2)",
+      "si": 434.5,
+      "si_units": "kg/(s m^2)"
+     },
+     "flow_separated": false,
+     "origins": {
+      "q_w": "measured (inferred from plug thermocouples by Eq. 1, PDF p.11)",
+      "T_w": "measured (gas-side wall, extrapolated from plug thermocouples)",
+      "T_e": "author_computed (isentropic from measured p/pt, PDF p.36)",
+      "h": "derived_by_author (Eq. 2, h = q_w/(T_aw - T_w), r = Pr^(1/3), PDF p.12)",
+      "rho_u_e": "author_computed (isentropic from measured p/pt)"
+     },
+     "locator": "PDF p.61 (printed p.54), Table B-3, Test 298"
+    }
+   ]
+  }
+ },
+ "author_bartz_curve_digitized": {
+  "description": "Curve E of Fig. 15 = 'simplified Eq. (12)' = Bartz (1957) simple equation (Ref. 22), with rho and mu at film temperature and Pr, cp at stagnation temperature, one-dimensional flow quantities.",
+  "locator": "PDF p.23 (printed p.16), Fig. 15; Eq. (12) printed on PDF p.24 (printed p.17)",
+  "method": "300-dpi render; gridlines located by pixel scan (y: 0.0016 at row 379, 0 at row 1124 upper panel; 0.0008 at row 1153, 0 at row 1526 lower panel; x: z/L 0 at col 98, 1.0 at col 1031.5); curve top edge found by scanning columns for dark pixels; value taken at line centre.",
+  "points": [
+   {
+    "panel": "pt = 254 psia (tests 275/278)",
+    "z_over_L": 0.597,
+    "h_BTU_s_in2_F": 0.00169,
+    "si": 4975.0,
+    "note": "peak"
+   },
+   {
+    "panel": "pt = 254 psia (tests 275/278)",
+    "z_over_L": 1.0,
+    "h_BTU_s_in2_F": 0.0007,
+    "si": 2061.0,
+    "note": "curve end near E label"
+   },
+   {
+    "panel": "pt = 75.2 psia (test 262)",
+    "z_over_L": 0.6,
+    "h_BTU_s_in2_F": 0.00066,
+    "si": 1943.0,
+    "note": "peak"
+   }
+  ],
+  "origin": "author_computed (digitized by us)",
+  "digitization_error_estimate": "+/-0.00001 BTU/(s in^2 F) in h (line width ~4 px = 0.0000086); +/-0.005 in z/L",
+  "author_statement": "'The prediction from Eq. (12) exceeds the data by as much as 80% in the throat region.' (PDF p.24, printed p.17)"
+ }
+}

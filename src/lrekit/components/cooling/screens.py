@@ -18,6 +18,7 @@ from lrekit.core.gas_dynamics import (
     isentropic_temperature_ratio,
     mach_from_area_ratio,
 )
+from lrekit.components.cooling.correlations import bartz_derate_factor
 from lrekit.components.cooling.profile import helix_passage_lengths, normal_offset_contour
 from lrekit.components.nozzle.separation import check_separation
 from lrekit.components.cooling.thermofluids import (
@@ -242,6 +243,7 @@ def bartz_heat_flux(
     mu: float | None = None,
     throat_curvature_radius: float | None = None,
     omega: float = 0.6,
+    derate: Any = None,
 ) -> dict:
     """Gas-side heat-flux distribution from the full Bartz (1957)
     correlation along a nozzle contour.
@@ -260,6 +262,11 @@ def bartz_heat_flux(
     CEA/measured values.  ``throat_curvature_radius`` defaults to the
     contour's downstream throat-arc radius ``Rd`` (Bartz's r_c; the
     (Dt/r_c)^0.1 term is weak, so the choice is second-order).
+
+    ``derate`` (opt-in, default none) multiplies h_g by a per-region
+    factor; see :func:`lrekit.components.cooling.correlations.resolve_bartz_derate`
+    for the accepted forms.  The un-derated coefficient is returned as
+    ``h_g_bartz`` and the multiplier as ``h_g_derate_factor``.
 
     Backward-compatible keys (``q``, ``q_max``, ``x_q_max``,
     ``throat_q``, ``adiabatic_wall_temperature``) are preserved for the
@@ -298,6 +305,11 @@ def bartz_heat_flux(
         mu=mu_v, gamma=gamma, Tc=Tc, wall_temperature=wall_temperature,
         throat_curvature_radius=rc, omega=omega,
     )
+    h_g_bartz = h_g
+    derate_factor, derate_info = bartz_derate_factor(
+        derate, (y / Rt) ** 2, np.arange(len(x)) >= throat_idx)
+    if derate_info is not None:
+        h_g = h_g_bartz * derate_factor
 
     # Adiabatic-wall (recovery) temperature, turbulent r = Pr^(1/3).
     r_factor = Pr_v ** (1.0 / 3.0)
@@ -313,6 +325,9 @@ def bartz_heat_flux(
         "convective_heat_flux": q,
         "radiative_heat_flux": np.zeros_like(q),
         "h_g": h_g,
+        "h_g_bartz": h_g_bartz,
+        "h_g_derate_factor": derate_factor,
+        "gas_side_derate": derate_info,
         "mach": mach,
         "recovery_temperature": Taw,
         "static_temperature": T_static,
@@ -352,6 +367,9 @@ COOLANT_PROPERTIES: dict[str, dict[str, float]] = {
     "kerosene": {"rho": 810.0, "mu_ref": 1.6e-3, "T_ref": 300.0, "andrade_B": 1200.0, "k": 0.12, "cp": 2010.0, "coolant_wall_temperature_limit": 700.0},
     "ethanol":  {"rho": 789.0, "mu_ref": 1.1e-3, "T_ref": 300.0, "andrade_B": 1600.0, "k": 0.17, "cp": 2440.0},
     "methane":  {"rho": 423.0, "mu_ref": 1.1e-4, "T_ref": 110.0, "andrade_B": 400.0,  "k": 0.19, "cp": 3450.0},
+    # Gaseous N2 near 300 K / 5 MPa (NIST); a placeholder only: gas density
+    # scales with pressure, so the CoolProp backend is used when installed.
+    "nitrogen": {"rho": 56.0,  "mu_ref": 1.85e-5, "T_ref": 300.0, "andrade_B": 0.0,  "k": 0.027, "cp": 1100.0},
     "water":    {"rho": 1000.0, "mu_ref": 8.9e-4, "T_ref": 300.0, "andrade_B": 1900.0, "k": 0.61, "cp": 4186.0},
     "lh2":      {"rho": 71.0,  "mu_ref": 1.3e-5, "T_ref": 25.0,  "andrade_B": 60.0,   "k": 0.10, "cp": 9800.0},
     "hydrogen": {"rho": 71.0,  "mu_ref": 1.3e-5, "T_ref": 25.0,  "andrade_B": 60.0,   "k": 0.10, "cp": 9800.0},
@@ -500,6 +518,89 @@ def sieder_tate_coefficient(
         )
     Nu = np.where(Re < 2300.0, Nu_laminar, Nu_turbulent)
     return Nu * k / np.maximum(D_h, 1e-12)
+
+
+# Gas-coolant wall-temperature exponents (Dittus-Boelter form with a
+# (T_w/T_b)^-n property correction).  Meyer, NASA TM-106985 (1995), p.5,
+# regressed n = 0.3 on heated gaseous-nitrogen tube data (Re_b 4e5-1.5e6,
+# T_w/T_b 1-2, P 2.1-8.3 MPa).  Taylor's form, as quoted in Meyer Table 1 /
+# Fig. 5, is n = 0.57 - 1.59/(x/D) with x measured from the heated-channel
+# entrance; Meyer prints Pr^0.8 in Table 1 and Pr^0.4 in Fig. 5, and the
+# Pr^0.4 form is used here.
+GAS_COOLANT_MODELS = {
+    "sieder_tate": "Sieder-Tate 0.027 Re^0.8 Pr^(1/3) (mu_b/mu_w)^0.14 (liquid default)",
+    "dittus_boelter": "0.023 Re^0.8 Pr^0.4, no wall-temperature correction",
+    "gas_meyer1995": "0.023 Re^0.8 Pr^0.4 (T_w/T_b)^-0.3 (Meyer NASA TM-106985, GN2)",
+    "gas_taylor": "0.023 Re^0.8 Pr^0.4 (T_w/T_b)^-(0.57 - 1.59/(x/D)) (Taylor, via Meyer)",
+}
+MEYER1995_WALL_EXPONENT = 0.3
+TAYLOR_MIN_X_OVER_D = 2.0
+
+
+def resolve_coolant_heat_transfer_model(name: str | None) -> str:
+    """Validate a ``coolant_heat_transfer_model`` name (default Sieder-Tate)."""
+    key = str(name or "sieder_tate").strip().lower()
+    if key not in GAS_COOLANT_MODELS:
+        raise ValueError(
+            f"unknown coolant_heat_transfer_model {name!r}; known: "
+            f"{sorted(GAS_COOLANT_MODELS)}")
+    return key
+
+
+def gas_coolant_coefficient(
+    mass_flux, D_h, props: dict, *, mu_bulk, T_bulk, T_wall,
+    model: str = "gas_meyer1995", x_over_D=None,
+    rectangular_aspect_ratio=None,
+):
+    """Coolant-side film coefficient h_c [W/(m^2 K)] for a gaseous or
+    supercritical coolant::
+
+        Nu = 0.023 Re_b^0.8 Pr_b^0.4 (T_w/T_b)^(-n)
+
+    with bulk properties.  ``model`` sets n: ``"gas_meyer1995"`` n = 0.3,
+    ``"gas_taylor"`` n = 0.57 - 1.59/(x/D) (``x_over_D`` required; it is held
+    at >= 2 so the entrance term cannot run away), ``"dittus_boelter"`` n = 0.
+    ``T_wall`` is the coolant-side wall temperature.  Below Re 2300 the same
+    laminar branch as :func:`sieder_tate_coefficient` is used.
+
+    For gases mu rises with T, so Sieder-Tate's (mu_b/mu_w)^0.14 hardly
+    corrects for a hot wall; against Meyer's GN2 tube data it over-predicts
+    Nu by 25-38 % (IBR-32 T2 coolant comparison), while the n = 0.3 form is
+    the author's own regression of the same data, so agreement there is
+    calibration, not independent validation.
+    """
+    model = resolve_coolant_heat_transfer_model(model)
+    if model == "sieder_tate":
+        raise ValueError("use sieder_tate_coefficient for the Sieder-Tate model")
+    G = np.asarray(mass_flux, dtype=float)
+    D = np.asarray(D_h, dtype=float)
+    k = np.asarray(props["k"], dtype=float)
+    cp = np.asarray(props["cp"], dtype=float)
+    mu_b = np.asarray(mu_bulk, dtype=float)
+    Tb = np.maximum(np.asarray(T_bulk, dtype=float), 1e-9)
+    Tw = np.maximum(np.asarray(T_wall, dtype=float), 1e-9)
+    Re = G * D / np.maximum(mu_b, 1e-12)
+    Pr = mu_b * cp / np.maximum(k, 1e-12)
+    if model == "gas_meyer1995":
+        n = MEYER1995_WALL_EXPONENT
+    elif model == "gas_taylor":
+        if x_over_D is None:
+            raise ValueError("gas_taylor needs x_over_D (distance from the channel entrance / D_h)")
+        xd = np.maximum(np.asarray(x_over_D, dtype=float), TAYLOR_MIN_X_OVER_D)
+        n = 0.57 - 1.59 / xd
+    else:
+        n = 0.0
+    Nu_turbulent = (
+        0.023 * np.power(np.maximum(Re, 1.0), 0.8)
+        * np.power(np.maximum(Pr, 1e-6), 0.4)
+        * np.power(Tw / Tb, -n)
+    )
+    if rectangular_aspect_ratio is None:
+        Nu_laminar = 4.36
+    else:
+        Nu_laminar = rectangular_duct_laminar_nusselt(rectangular_aspect_ratio)
+    Nu = np.where(Re < 2300.0, Nu_laminar, Nu_turbulent)
+    return Nu * k / np.maximum(D, 1e-12)
 
 
 def fin_efficiency(h_c, k_wall: float, land_width, channel_height) -> Any:
@@ -672,6 +773,9 @@ def regenerative_cooling_analysis(
     k_wall = max(float(getattr(material, "conductivity", 15.0) or 15.0), 1e-9)
     cprops = resolve_coolant_properties(cooling)
     coolant_name = canonical_coolant_name(getattr(cooling, "coolant", None))
+    ht_model = resolve_coolant_heat_transfer_model(
+        getattr(cooling, "coolant_heat_transfer_model", None))
+    gas_derate = getattr(cooling, "bartz_derate", None)
     property_backend = str(
         getattr(cooling, "coolant_property_backend", "auto") or "auto"
     ).lower()
@@ -679,7 +783,7 @@ def regenerative_cooling_analysis(
         property_backend == "coolprop"
         or (
             property_backend == "auto"
-            and coolant_name in {"methane", "hydrogen"}
+            and coolant_name in {"methane", "hydrogen", "nitrogen"}
         )
     )
     real_fluid_status = "constant_property_screen"
@@ -804,16 +908,26 @@ def regenerative_cooling_analysis(
     q_rad = np.zeros_like(x)
     radiation_status = "not_included"
     radiation_detail: dict[str, Any] | None = None
+    # Gas-coolant models use T_w/T_b, so they carry the relaxed coolant-side
+    # wall temperature between passes.  Sieder-Tate keeps its historical
+    # provisional wall temperature for mu_w (results unchanged).
+    T_wc_iter: np.ndarray | None = None
+    # Distance from the channel entrance along the coolant path (Taylor's
+    # entrance term), at station midpoints.
+    s_from_inlet = np.cumsum(ds_path[order])[inv] - 0.5 * ds_path
+    x_over_D = s_from_inlet / np.maximum(D_h, 1e-12)
 
     for _ in range(max(n_iter, 1)):
         # Gas side, self-consistent σ at the current wall temperature.
         hf = bartz_heat_flux(contour, Pc, prop, wall_temperature=T_wg,
-                             omega=omega)
+                             omega=omega, derate=gas_derate)
         h_g = np.asarray(hf["h_g"], dtype=float)
         Taw = np.asarray(hf["recovery_temperature"], dtype=float)
 
         # Coolant side (Sieder-Tate); wall-side coolant temp for μ_w.
         T_wc = T_c + (Taw - T_c) * 0.3          # provisional, refined below
+        if ht_model != "sieder_tate" and T_wc_iter is not None:
+            T_wc = T_wc_iter
         real_state = (
             real_fluid_coolant_state(
                 coolant_name, T_c, p_property, backend=property_backend
@@ -859,14 +973,27 @@ def regenerative_cooling_analysis(
         rectangular_aspect_ratio = (
             np.minimum(w_arr, h_arr) / np.maximum(w_arr, h_arr)
         )
-        h_c_straight = sieder_tate_coefficient(
-            G,
-            D_h,
-            film_props,
-            mu_bulk=mu_b,
-            mu_wall=mu_w,
-            rectangular_aspect_ratio=rectangular_aspect_ratio,
-        )
+        if ht_model == "sieder_tate":
+            h_c_straight = sieder_tate_coefficient(
+                G,
+                D_h,
+                film_props,
+                mu_bulk=mu_b,
+                mu_wall=mu_w,
+                rectangular_aspect_ratio=rectangular_aspect_ratio,
+            )
+        else:
+            h_c_straight = gas_coolant_coefficient(
+                G,
+                D_h,
+                film_props,
+                mu_bulk=mu_b,
+                T_bulk=T_c,
+                T_wall=T_wc,
+                model=ht_model,
+                x_over_D=x_over_D,
+                rectangular_aspect_ratio=rectangular_aspect_ratio,
+            )
         # Level-1 geometry: optional exploratory curvature multiplier, then
         # the literature-standard fin (land) area correction.
         Re_cool = G * D_h / np.maximum(mu_b, 1e-12)
@@ -963,6 +1090,7 @@ def regenerative_cooling_analysis(
         T_wg_new = T_c + q * R_cool_wall
         q_conv = np.maximum(h_g * (Taw - T_wg_new), 0.0)
         T_wc = T_c + q / np.maximum(h_c, 1e-9)
+        T_wc_iter = T_wc if T_wc_iter is None else 0.5 * T_wc_iter + 0.5 * T_wc
 
         # March the coolant bulk temperature along the flow path.  Heat
         # picked up per station = q · (wall arc-length area dA_wall).
@@ -991,6 +1119,23 @@ def regenerative_cooling_analysis(
         T_wg = 0.5 * T_wg + 0.5 * T_wg_new
         T_c = 0.5 * T_c + 0.5 * T_c_marched
 
+    derate_info = hf.get("gas_side_derate")
+    if derate_info is not None:
+        if derate_info.get("conservatism") == "NON_CONSERVATIVE":
+            warnings.append(
+                f"Gas-side h_g is derated ({derate_info['model']}); this lowers "
+                "predicted heat flux and wall temperature and is non-conservative "
+                "unless the engine's own data support it.")
+        if derate_info.get("stations_outside_fitted_area_ratio_range"):
+            warnings.append(
+                f"{derate_info['stations_outside_fitted_area_ratio_range']} stations "
+                "lie outside the area-ratio range the Bartz derate was fitted on; "
+                "the end-of-range multiplier is held there.")
+    if ht_model != "sieder_tate":
+        msg = (f"Coolant-side h_c uses {ht_model} ({GAS_COOLANT_MODELS[ht_model]}); "
+               "it is a gas/supercritical correlation and is not intended for "
+               "subcooled liquids.")
+        warnings.append(msg)
     coolant_out = float(T_c[order[-1]])
     peak_T_wg = float(np.max(T_wg))
     max_wall = float(getattr(cooling, "max_wall_temperature", 950.0) or 950.0)
@@ -1310,8 +1455,15 @@ def regenerative_cooling_analysis(
             radiation_detail.get("model") if radiation_detail else None
         ),
         "gas_radiation_detail": radiation_detail,
-        "coolant_heat_transfer_correlation":
-            "sieder_tate_turbulent_with_shah_london_rectangular_laminar_branch",
+        "coolant_heat_transfer_correlation": (
+            "sieder_tate_turbulent_with_shah_london_rectangular_laminar_branch"
+            if ht_model == "sieder_tate"
+            else f"{ht_model}_turbulent_with_shah_london_rectangular_laminar_branch"
+        ),
+        "coolant_heat_transfer_model": ht_model,
+        "gas_side_derate": hf.get("gas_side_derate"),
+        "h_g_bartz": np.asarray(hf["h_g_bartz"], dtype=float),
+        "h_g_derate_factor": np.asarray(hf["h_g_derate_factor"], dtype=float),
         "warnings": warnings,
     }
 
@@ -1436,7 +1588,8 @@ def regenerative_cooling_2d(
 
     Taw = np.asarray(heat_flux["recovery_temperature"], dtype=float)
     hf = bartz_heat_flux(contour, Pc, prop,
-                         wall_temperature=np.asarray(base["gas_side_wall_temperature"]))
+                         wall_temperature=np.asarray(base["gas_side_wall_temperature"]),
+                         derate=getattr(cooling, "bartz_derate", None))
     h_g = np.asarray(hf["h_g"], dtype=float)
     h_c_film = np.asarray(base["h_c_film"], dtype=float)   # true film, not fin-effective
     T_c = np.asarray(base["coolant_temperature"], dtype=float)
@@ -1524,7 +1677,8 @@ def wall_cross_section_field(
             "wall_cross_section_field needs channel_height/width/count > 0")
 
     Taw = np.asarray(heat_flux["recovery_temperature"], dtype=float)
-    hf = bartz_heat_flux(contour, Pc, prop, wall_temperature=T_wg)
+    hf = bartz_heat_flux(contour, Pc, prop, wall_temperature=T_wg,
+                         derate=getattr(cooling, "bartz_derate", None))
     h_g = np.asarray(hf["h_g"], dtype=float)
     h_c_film = np.asarray(cooling_result["h_c_film"], dtype=float)
     T_c = np.asarray(cooling_result["coolant_temperature"], dtype=float)
@@ -1660,7 +1814,8 @@ def regenerative_cooling_3d(
     Taw_g = np.asarray(heat_flux["recovery_temperature"], dtype=float)[xs_idx]
     # Gas-side h_g at the base wall temperature, on the coarse grid.
     hf_g = bartz_heat_flux(contour, Pc, prop,
-                           wall_temperature=np.asarray(base["gas_side_wall_temperature"]))
+                           wall_temperature=np.asarray(base["gas_side_wall_temperature"]),
+                           derate=getattr(cooling, "bartz_derate", None))
     h_g_g = np.asarray(hf_g["h_g"], dtype=float)[xs_idx]
     h_c_g = np.asarray(base["h_c_film"], dtype=float)[xs_idx]
     dx = np.gradient(xg)
