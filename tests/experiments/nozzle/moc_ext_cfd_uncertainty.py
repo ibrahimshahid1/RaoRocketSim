@@ -611,6 +611,210 @@ def stationarity_check(t_flow_s, mdot_in_raw, mdot_out_raw, t_cf_s, cf_vac, *, t
     return out
 
 
+# --------------------------------------------------------------------------- stationarity report v2 (REPORT-ONLY)
+# Proposed AFTER CFD data (opus_c_fix F5; owner decisions D-stat-1, D-stat-2).  The pre-registered gates above
+# (PREREGISTERED_POLICY_REV2, STATIONARITY, stationarity_check) are NOT changed and stay binding; this report is
+# always returned next to their result.  Thresholds marked POLICY are project choices, not sourced.
+V2_SWIRL_POLICY = {"block_ratio_max": 1.25, "n_blocks": 10, "no_monotone_rise_last": 5, "rms_over_u_exit_max": 1e-3,
+                   "maxmag_over_u_exit_max": 3e-3, "inlet_uz_abs_max_m_s": 1e-6, "label": "POLICY",
+                   # FINAL_PLAN F5 states the 1.25 limit on block means of volAverage(magSqr(U_z)) ("mean_sq"); its
+                   # V2/V3 text states it on the vol-rms ("rms"); 1.25 on mean_sq = 1.118 on rms.  Both ratios are
+                   # always reported; the gate uses ratio_basis until the owner settles D-swirl-ratio.
+                   "ratio_basis": "mean_sq", "ratio_basis_status": "PENDING owner D-swirl-ratio (FINAL_PLAN F5 text)"}
+SWIRL_RATIO_BASES = ("mean_sq", "rms")
+
+
+def swirl_input(swirl_series_out):
+    """Adapter: moc_ext_cfd_extract.swirl_series output -> the stationarity_report_v2 swirl argument
+    (t_s, mean_sq, max) plus the inlet U_z samples (or None)."""
+    sw = swirl_series_out
+    if sw.get("status") != AVAILABLE:
+        return None, None
+    a = {"t_s": sw["swirlMeanSqr"]["t_s"], "mean_sq": sw["swirlMeanSqr"]["value"]}
+    if "swirlMax" in sw:
+        a["max"] = _np().interp(a["t_s"], sw["swirlMax"]["t_s"], sw["swirlMax"]["value"]) \
+            if len(sw["swirlMax"]["t_s"]) != len(a["t_s"]) else sw["swirlMax"]["value"]
+    inlet = sw.get("inletU") or {}
+    return a, inlet.get("U_z")
+V2_SOURCES = {
+    "correlated_SE": "Bergmann 2022 eq 5, PDF p.3 (LES statistics; an extrapolation to this explicit Euler run)",
+    "MSER": "Bergmann 2022 eqs 1-2, PDF p.2 (used as a start detector only)",
+    "celik_relative": "Celik 2008 PDF p.4 (iteration error at least one order below the discretisation error)",
+    "ittc_half_range": "ITTC 7.5-03-01-01 PDF p.6 (U_I = (S_U - S_L)/2)"}
+
+
+def _np():
+    import numpy as np
+    return np
+
+
+def correlated_se(y):
+    """Standard error of the mean with the integral autocorrelation time tau = 1 + 2 sum rho_k (sum to the first
+    non-positive rho_k): SE = std(y) sqrt(tau/N) (form of Bergmann 2022 eq 5, PDF p.3)."""
+    np = _np()
+    y = np.asarray(y, dtype=float)
+    n = len(y)
+    if n < 4:
+        return None, None
+    d = y - y.mean()
+    var = float(np.dot(d, d) / n)
+    if var == 0.0:
+        return 0.0, 1.0
+    m = 1 << (2 * n - 1).bit_length()
+    f = np.fft.rfft(d, m)
+    ac = np.fft.irfft(f * np.conj(f), m)[:n] / (var * n)
+    tau = 1.0
+    for k in range(1, n // 2):
+        if ac[k] <= 0.0:
+            break
+        tau += 2.0 * float(ac[k])
+    return math.sqrt(var * tau / n), tau
+
+
+def mser_start(y, max_fraction=0.5):
+    """MSER truncation d* = argmin_{d <= max_fraction N} sum_{i>=d}(y_i - mean_d)^2/(N - d)^2 (Bergmann 2022 eqs
+    1-2, PDF p.2)."""
+    np = _np()
+    y = np.asarray(y, dtype=float)
+    n = len(y)
+    if n < 4:
+        return None
+    rev = y[::-1]
+    c1 = np.cumsum(rev)[::-1]
+    c2 = np.cumsum(rev * rev)[::-1]
+    cnt = np.arange(n, 0, -1, dtype=float)
+    ss = c2 - c1 * c1 / cnt
+    stat = ss / cnt ** 2
+    dmax = max(1, int(max_fraction * n))
+    return int(np.argmin(stat[:dmax]))
+
+
+def _blocks(t, y, t0, t1, n):
+    np = _np()
+    t, y = np.asarray(t, float), np.asarray(y, float)
+    edges = np.linspace(t0, t1, n + 1)
+    out = []
+    for a, b in zip(edges[:-1], edges[1:]):
+        m = (t >= a) & ((t < b) if b < t1 else (t <= b))
+        out.append(float(y[m].mean()) if m.any() else float("nan"))
+    return out
+
+
+def stationarity_report_v2(per_step, *, t_ft_s, e21=None, u_exit_m_s=None, swirl=None, inlet_uz=None,
+                           original_cf=None, n_blocks=10) -> dict:
+    """REPORT-ONLY amended stationarity diagnostics over the last flow-through window, returned with the unchanged
+    pre-registered stationarity_check result ('original').
+
+    per_step: dict with t_s, cf_wall, cf_out, mdot_in_raw, mdot_out_raw (moc_ext_cfd_extract.cf_series).
+    swirl: dict with t_s, mean_sq (volAverage magSqr Uz) and optional max (maxMag Uz) series.
+    inlet_uz: inlet areaAverage U_z samples.  original_cf: (t_s, cf_vac) at the surface-output times for the
+    original cf_drift (default: the per-step CF_out, labelled as a proxy).  e21: relative fine-grid GCI difference
+    (Celik relative tests when known)."""
+    np = _np()
+    out = {"report_only": True, "owner_decisions": ["D-stat-1", "D-stat-2"], "sources": V2_SOURCES,
+           "note": ("post-data proposal; the binding gates are the original ones (policy text 'may be tightened, "
+                    "never enlarged'); agreement of <CF_wall> and <CF_out> follows from discrete conservation and "
+                    "is not an independent check of CF_out")}
+    t = np.asarray(per_step["t_s"], float)
+    cfw, cfo = np.asarray(per_step["cf_wall"], float), np.asarray(per_step["cf_out"], float)
+    mi, mo = np.asarray(per_step["mdot_in_raw"], float), np.asarray(per_step["mdot_out_raw"], float)
+    tc, cv = (t, cfo) if original_cf is None else (np.asarray(original_cf[0], float), np.asarray(original_cf[1], float))
+    out["original"] = stationarity_check(t, mi, mo, tc, cv, t_ft_s=t_ft_s)
+    out["original_cf_input"] = "per-step CF_out (proxy for the surface-output C_F,vac)" if original_cf is None else \
+        "surface-output C_F,vac"
+    t_end = float(t[-1])
+    t0 = t_end - float(t_ft_s)
+    if t[0] > t0:
+        out.update(status=UNAVAILABLE, reason="history does not cover the last flow-through window")
+        return out
+    w = t >= t0
+    gates = {}
+    cf_end = cfw[w][-1]
+    drift = float(np.max(np.abs(cfw[w] - cf_end)) / abs(cf_end))
+    blocks_cfw = _blocks(t, cfw, t0, t_end, n_blocks)
+    gates["cf_wall_drift"] = dict(value=drift, max=STATIONARITY_V2_CF_DRIFT, ok=drift <= STATIONARITY_V2_CF_DRIFT,
+                                  block_means=blocks_cfw,
+                                  block_range_rel=float((max(blocks_cfw) - min(blocks_cfw)) / abs(np.mean(blocks_cfw))))
+    se, tau = correlated_se(cfo[w])
+    diff = float(abs(cfw[w].mean() - cfo[w].mean()))
+    gates["identity"] = dict(mean_cf_wall=float(cfw[w].mean()), mean_cf_out=float(cfo[w].mean()), abs_diff=diff,
+                             se_corr_cf_out=se, tau_samples=tau, ok=bool(se is not None and diff <= 2.0 * se + 1e-15))
+    wm = float(abs(mi[w].mean() + mo[w].mean()) / abs(mo[w].mean()))
+    bi, bo = _blocks(t, mi, t0, t_end, n_blocks), _blocks(t, mo, t0, t_end, n_blocks)
+    bimb = [abs(a + b) / abs(b) for a, b in zip(bi, bo)]
+    bdrift = float((max(bi) - min(bi)) / abs(np.mean(bi)))
+    gates["mass"] = dict(window_mean_imbalance=wm, block_imbalance_max=float(max(bimb)), mdot_in_block_means=bi,
+                         mdot_in_block_range_rel=bdrift, max=STATIONARITY_V2_MASS, ok=wm <= STATIONARITY_V2_MASS)
+    se_m, _ = correlated_se(mi[w])
+    if e21 is not None and math.isfinite(e21) and e21 != 0.0:
+        lim = 0.1 * abs(float(e21))
+        rel = dict(window_mean_imbalance=wm, se_mdot_rel=float(se_m / abs(mi[w].mean())) if se_m is not None else None,
+                   mdot_block_drift=bdrift, cf_wall_drift=drift)
+        gates["celik_relative"] = dict(limit=lim, values=rel, ok=all(v is not None and v <= lim for v in rel.values()))
+    else:
+        gates["celik_relative"] = dict(status=UNAVAILABLE, reason="e21 not known", ok=None)
+    gates["ittc_half_range"] = dict(cf_out=float((cfo[w].max() - cfo[w].min()) / 2.0),
+                                    mdot_out=float((mo[w].max() - mo[w].min()) / 2.0), ok=None, role="reported")
+    if swirl is not None:
+        ts, msq = np.asarray(swirl["t_s"], float), np.asarray(swirl["mean_sq"], float)
+        bs = _blocks(ts, msq, t0, t_end, n_blocks)
+        last5 = bs[-V2_SWIRL_POLICY["no_monotone_rise_last"]:]
+        mono = all(b > a for a, b in zip(last5[:-1], last5[1:]))
+        r_msq = bs[-1] / bs[0] if bs[0] > 0 else float("inf")
+        r_rms = math.sqrt(r_msq) if math.isfinite(r_msq) else float("inf")
+        basis = V2_SWIRL_POLICY["ratio_basis"]
+        if basis not in SWIRL_RATIO_BASES:
+            raise ValueError(f"ratio_basis {basis!r} not in {SWIRL_RATIO_BASES}")
+        ratio = r_msq if basis == "mean_sq" else r_rms
+        # least-squares growth of ln(block mean_sq) over the window, per flow-through time (robust to one block)
+        tb = t0 + (np.arange(len(bs)) + 0.5) * (t_end - t0) / len(bs)
+        pos = np.asarray(bs) > 0
+        growth = float(math.exp(np.polyfit(tb[pos] / float(t_ft_s), np.log(np.asarray(bs)[pos]), 1)[0])) \
+            if pos.sum() >= 3 else None
+        g = dict(block_mean_sq=bs, last_over_first=float(ratio), last_over_first_mean_sq=float(r_msq),
+                 last_over_first_rms=float(r_rms), ratio_basis=basis,
+                 ratio_basis_status=V2_SWIRL_POLICY["ratio_basis_status"],
+                 mean_sq_growth_per_t_ft=growth, monotone_rise_last5=bool(mono),
+                 rms_last_block=float(math.sqrt(max(bs[-1], 0.0))))
+        ok = ratio <= V2_SWIRL_POLICY["block_ratio_max"] and not mono
+        flat_both = (r_msq <= V2_SWIRL_POLICY["block_ratio_max"] and not mono)
+        g["saturation"] = ("flat over the last T_ft on both ratio definitions" if flat_both else
+                           "bounded, saturation not established")
+        if "max" in swirl:
+            bmax = _blocks(ts, np.asarray(swirl["max"], float), t0, t_end, n_blocks)
+            g["block_mean_maxmag"] = bmax
+        if u_exit_m_s:
+            ok = ok and g["rms_last_block"] <= V2_SWIRL_POLICY["rms_over_u_exit_max"] * u_exit_m_s
+            if "max" in swirl:
+                ok = ok and max(g["block_mean_maxmag"]) <= V2_SWIRL_POLICY["maxmag_over_u_exit_max"] * u_exit_m_s
+        if inlet_uz is not None:
+            uz = float(np.max(np.abs(np.asarray(inlet_uz, float))))
+            g["inlet_uz_abs_max"] = uz
+            ok = ok and uz <= V2_SWIRL_POLICY["inlet_uz_abs_max_m_s"]
+        g.update(policy=V2_SWIRL_POLICY, ok=bool(ok))
+        gates["swirl"] = g
+    else:
+        gates["swirl"] = dict(status=UNAVAILABLE, reason="no swirl monitor", ok=None)
+    k = 1 if len(t) <= 4000 else len(t) // 4000
+    tt, yy = t[::k], cfw[::k]
+    d = mser_start(yy)
+    if d is not None:
+        t_d = float(tt[d])
+        gates["mser"] = dict(t_start_s=t_d, window_starts_after=bool(t0 >= t_d),
+                             record_long_enough=bool((t_end - t[0]) >= 2.0 * (t_d - t[0])), role="start detector only",
+                             ok=bool(t0 >= t_d and (t_end - t[0]) >= 2.0 * (t_d - t[0])))
+    binding = [v["ok"] for key, v in gates.items() if key in ("cf_wall_drift", "identity", "mass", "swirl", "mser")
+               and v.get("ok") is not None]
+    if gates["celik_relative"]["ok"] is not None:
+        binding.append(gates["celik_relative"]["ok"])
+    out.update(window_s=[t0, t_end], gates=gates, status=PASS if binding and all(binding) else FAIL)
+    return out
+
+
+STATIONARITY_V2_CF_DRIFT = 1e-5   # POLICY (same number as the original cf_drift, applied to CF_wall per step)
+STATIONARITY_V2_MASS = 1e-5       # POLICY (window-mean form; L1fix3 MEASURED 1.2e-6)
+
+
 # --------------------------------------------------------------------------- ledger and classifier
 def _evidence(u, policy=PREREGISTERED_POLICY_REV2):
     if u is None:

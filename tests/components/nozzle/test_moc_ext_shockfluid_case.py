@@ -112,8 +112,8 @@ def _l1(built, level="L1_coarse", factor=1, spec=None):
     return w.build_package(src, p, level, factor, X, R, sec, geo, nx1, spec)
 
 
-def test_v1_template_and_out_default():
-    assert w.TEMPLATE_VERSION == 1 and w.MANIFEST_SCHEMA == "raosim.moc_ext.e13.case_manifest.v1"
+def test_v2_template_and_out_default():
+    assert w.TEMPLATE_VERSION == 2 and w.MANIFEST_SCHEMA == "raosim.moc_ext.e13.case_manifest.v2"
     rev2 = os.path.join(ROOT, "builds", "moc_extensions_plan_2026-11-21", "rev2", "opus_b_B1")
     assert os.path.commonpath([w.OUT_DEFAULT, rev2]) == rev2
     with pytest.raises(SystemExit):
@@ -198,6 +198,10 @@ def test_allrun_and_slurm_fail_fast(built):
     files, man, mesh = _l1(built)
     allrun, slurm = files["Allrun"], files["run_slurm.sbatch"]
     assert "runApplication blockMesh || {" in allrun and "exit 3" in allrun
+    for script in (allrun, files["Allclean"]):
+        assert 'cd "$(dirname "$0")" || exit 1' in script and "${0%/*}" not in script
+        for bashism in ("[[", "function ", "source ", "==", "$((", "<(", "&>"):
+            assert bashism not in script, bashism
     assert allrun.index("runApplication blockMesh") < allrun.index("runApplication checkMesh") < \
         allrun.index("runApplication foamRun")
     for pat in (w.CHECKMESH_OK_ERE, w.CHECKMESH_FAILED_ERE, w.END_ERE):
@@ -255,3 +259,263 @@ def test_flow_through_ratio_nozzleB_reported():
     ft = w.flow_through(X, R, src["Rt"] * p["rt_m"], w.Q1D(gas, p["p0_pa"], p["T0_k"]))
     print("Nozzle-B integral flow-through / (L/U_exit) =", ft["ratio_integral_over_L_Ue"])
     assert math.isfinite(ft["ratio_integral_over_L_Ue"]) and ft["integral_s"] > 0
+
+
+# --------------------------------------------------------------------------- template v2 (opus_c_fix F1-F6)
+def _parsed(files, path):
+    txt, _ = w.strip_internal_list(files[path])
+    return w.parse_foam(txt)
+
+
+def test_v2_inlet_u_direction_mixed_zz(built):
+    files, man, mesh = _l1(built)
+    inlet = _parsed(files, "0/U")["boundaryField"]["inlet"]
+    assert inlet["type"] == ["directionMixed"]
+    assert inlet["valueFraction"] == ["uniform", ["0", "0", "0", "0", "0", "1"]]
+    assert inlet["refValue"] == ["uniform", ["0", "0", "0"]] and inlet["refGradient"] == ["uniform", ["0", "0", "0"]]
+    assert man["static_checks"]["bc_required_entries_present"]
+    assert "directionMixed" in man["boundary_conditions"]["inlet"] and "zeroGradient" not in files["0/U"].split(
+        "inlet")[1].split("}")[0]
+    for bad in ("pressureDirectedInletOutletVelocity", "pressureInletOutletVelocity"):
+        assert bad not in files["0/U"]
+    row = [e for e in man["entry_evidence"] if "directionMixed" in e["entry"]]
+    assert row and row[0]["status"] == "UNVERIFIED" and "directionMixedFvPatchField.C:54-56" in row[0]["evidence"]
+    bad = dict(files)
+    bad["0/U"] = bad["0/U"].replace("valueFraction   uniform (0 0 0 0 0 1);", "")
+    args = (mesh["V"], mesh["Bk"], w.faces_of(len(mesh["X"]) - 1), mesh["nx"], mesh["nr"], mesh["half"],
+            mesh["X"], mesh["R"])
+    assert not w.static_checks(bad, *args)["bc_required_entries_present"]
+
+
+def test_v2_maxco_pimple_no_fvconstraints(built):
+    for mode in ("production", "dryrun", "dryrun_probe"):
+        files, man, mesh = _l1(built, spec=dict(run_mode=mode))
+        assert "maxCo           0.2;" in files["system/controlDict"]
+        assert re.search(r"^PIMPLE\n\{\}$", files["system/fvSolution"], re.M)
+        assert "nOuterCorrectors" not in files["system/fvSolution"]
+        assert not any(k.endswith("fvConstraints") for k in files)
+        assert not any("limitTemperature" in t or "limitPressure" in t for k, t in files.items() if k != w.MANIFEST_NAME)
+        mn = man["mesh_and_numerics"]
+        assert mn["maxCo"] == 0.2 and "EMPIRICAL" in mn["maxCo_basis"] and "1/8" in mn["maxCo_basis"]
+        assert "HALF the classical CFL" in mn["courant_definition"]
+    p, src, X, R, sec, geo, nx1 = built
+    files, man, _ = w.build_package(src, dict(p, max_co=0.15), "L1_coarse", 1, X, R, sec, geo, nx1)
+    assert "maxCo           0.15;" in files["system/controlDict"] and man["mesh_and_numerics"]["maxCo"] == 0.15
+
+
+def test_v2_timestep_estimate_shockfluid_half_cfl(built):
+    p, src, X, R, sec, geo, nx1 = built
+    half = 0.5 * math.radians(p["wedge_total_deg"])
+    pp = dict(p, bc_gamma=p["gamma"])
+    a = w.timestep_estimate(X, R, nx1, p["coarse_nr"], half, pp, 1.0, 1.0, 0.2)
+    b = w.timestep_estimate(X, R, nx1, p["coarse_nr"], half, pp, 1.0, 1.0, 0.5)
+    for key in ("meridional", "with_wedge_faces"):
+        assert a[key]["dt_min_s"] == pytest.approx(0.4 * b[key]["dt_min_s"], rel=1e-14)
+        assert a[key]["limiting_cell"] == b[key]["limiting_cell"]
+    assert a["with_wedge_faces"]["dt_min_s"] <= a["meridional"]["dt_min_s"]
+    assert "half the classical CFL" in a["method"] and a["max_co"] == 0.2
+    # one subsonic cell by hand: Co/dt = 0.5(|u|+c)/dx + 0.25 c s_r/V (+ 0.5 c dx dr/V on the wedge faces)
+    Xs, Rs = np.array([-0.2, -0.1]), np.array([1.2, 1.1])
+    est = w.timestep_estimate(Xs, Rs, np.array([1]), 1, half, pp, 1.0, 1.0, 0.2)
+    g, Rg = p["gamma"], w.R_UNIVERSAL / p["mol_weight"]
+    rm = 1.15
+    M = w.mach_from_area_ratio(rm ** 2, g, supersonic=False)
+    T = p["T0_k"] / (1 + 0.5 * (g - 1) * M * M)
+    c = math.sqrt(g * Rg * T)
+    dx, dr = 0.1, rm
+    V = dx * 0.5 * dr * dr * math.sin(2 * half)
+    s_r = dx * 2 * math.sin(half) * dr
+    val = 0.5 * (M * c + c) / dx + 0.25 * c * s_r / V
+    assert est["meridional"]["dt_min_s"] == pytest.approx(0.2 / val, rel=1e-12)
+    assert est["with_wedge_faces"]["dt_min_s"] == pytest.approx(0.2 / (val + 0.5 * c * dx * dr / V), rel=1e-12)
+
+
+def _internal(files, path, vector=False):
+    txt = files[path]
+    m = w.INTERNAL_LIST_RE.search(txt)
+    rows = m.group(3).strip("\n").split("\n")
+    if vector:
+        return np.array([[float(v) for v in r.strip("()").split()] for r in rows])
+    return np.array([float(r) for r in rows])
+
+
+def test_v2_q1d_initial_fields(built):
+    for level, factor in (("L1_coarse", 1), ("L2_medium", 2)):
+        files, man, mesh = _l1(built, level, factor)
+        n = man["static_checks"]["n_cells"]
+        p, T, U = _internal(files, "0/p"), _internal(files, "0/T"), _internal(files, "0/U", True)
+        assert len(p) == len(T) == len(U) == n
+        assert man["static_checks"]["internal_field_lists_ok"]
+        assert man["static_checks"]["internal_field_lists"]["0/U"] == ["vector", n, n]
+        assert np.all(U[:, 2] == 0.0)
+        p0, T0 = built[0]["p0_pa"], built[0]["T0_k"]
+        assert T.max() <= T0 and p.max() <= p0 and T.min() > 0 and p.min() > 0
+        nx, nr = mesh["nx"], int(mesh["nr"])
+        assert np.all(nx == factor)
+        # one axial cell per block x factor: rows j are contiguous per block (cell = offset_k + i + nx_k j)
+        rows = np.zeros((nr, int(nx.sum())))
+        off, col = 0, 0
+        for k, nk in enumerate(nx):
+            blk = p[off:off + nk * nr].reshape(nr, nk)
+            rows[:, col:col + nk] = blk
+            off += nk * nr
+            col += nk
+        assert np.all(np.diff(rows, axis=1) <= 1e-9 * p0), "p not monotone along radial rows"
+        ic = man["initial_conditions"]
+        assert ic["kind"] == "q1d_isentropic" and ic["T_max_k"] <= T0
+        g = built[0]["gamma"]
+        assert np.allclose(p / p0, (T / T0) ** (g / (g - 1)), rtol=1e-8)
+        outp = _parsed(files, "0/p")["boundaryField"]["outlet"]["value"]
+        outU = _parsed(files, "0/U")["boundaryField"]["outlet"]["value"]
+        assert outp[0] == "nonuniform" and int(outp[2]) == nr and int(outU[2]) == nr
+        assert float(outp[3][0]) < 0.2 * p0 and man["static_checks"]["nonuniform_list_lengths_ok"]
+
+
+def test_v2_cell_centres_order_matches_block_layout(built):
+    p, src, X, R, sec, geo, nx1 = built
+    half = 0.5 * math.radians(p["wedge_total_deg"])
+    V, Bk = w.vertices_of(X, R, half), w.blocks_of(len(X) - 1)
+    nx = 2 * nx1
+    C = w.cell_centres(V, Bk, nx, 3)
+    assert C.shape == (int(nx.sum()) * 3, 3)
+    first = C[:2 * 3]
+    # block 0: i fastest -> (i0 j0), (i1 j0), (i0 j1), ...
+    assert first[1, 0] > first[0, 0] and first[2, 1] > first[0, 1] and first[2, 0] == pytest.approx(first[0, 0])
+    assert np.all(np.abs(C[:, 2]) < 1e-12)
+    # the prism next to the axis: centroid of the triangle (2/3 of the radial height), not the vertex mean
+    Vn = np.asarray(V)
+    cp_ = w.cell_points(Vn[list(Bk[0])], 1, 1)
+    cen = w.polyhedron_centroid(cp_)[0, 0]
+    assert cen[1] == pytest.approx(2.0 / 3.0 * np.mean([R[0], R[1]]) * math.cos(half), rel=2e-2)
+
+
+def test_v2_monitor_function_objects(built):
+    for mode in ("production", "dryrun", "dryrun_probe"):
+        files, man, mesh = _l1(built, spec=dict(run_mode=mode))
+        fn = files["system/functions"]
+        fos = w.function_objects(w.parse_foam(fn))
+        names = [fo["name"] for fo in fos]
+        for nm in w.MONITOR_NAMES:
+            assert nm in names, nm
+        assert names.index("exU") < names.index("pEx") < names.index("wallFxProbe")
+        assert names.index("UzComponents") < names.index("UzSqr") < names.index("swirlMax")
+        assert "readFields" not in fn and "0/ex" not in files
+        vfv = [fo for fo in fos if fo.get("template") == "volFieldValue"]
+        assert len(vfv) == 3 and all(fo["dict"]["cellZone"] == ["all"] for fo in vfv)
+        assert man["static_checks"]["volFieldValue_cellZone_all"] and man["static_checks"]["function_templates_known"]
+        assert "forces" not in fn.lower()
+        out = {o["name"] for o in man["outputs"]}
+        assert set(w.MONITOR_NAMES) <= out
+        d = {fo["name"]: fo["dict"] for fo in fos if fo["kind"] == "dict"}
+        assert d["swirlMax"]["executeInterval"] == d["UzComponents"]["executeInterval"] == d["swirlMax"]["writeInterval"]
+        assert d["wallFxProbe"]["writeInterval"] == ["1"] and d["inletJ"]["weightField"] == ["phi"]
+    bad = dict(files)
+    bad["system/functions"] = bad["system/functions"].replace("    cellZone        all;\n", "", 1)
+    args = (mesh["V"], mesh["Bk"], w.faces_of(len(mesh["X"]) - 1), mesh["nx"], mesh["nr"], mesh["half"],
+            mesh["X"], mesh["R"])
+    res = w.static_checks(bad, *args)
+    assert not res["volFieldValue_cellZone_all"] and not res["all_pass"]
+
+
+def test_v2_numerics_decisions_record(built):
+    files, man, mesh = _l1(built)
+    nd = man["numerics_decisions"]
+    for k in ("courant_definition", "maxCo", "maxCo_basis", "kt_knp_bound", "inlet_velocity", "initial_conditions",
+              "outer_correctors", "fv_constraints", "patch_group_warning", "cfd_moc_gap", "stationarity", "cost"):
+        assert nd[k], k
+    assert "INFERENCE" in nd["patch_group_warning"] and "OPEN" in nd["cfd_moc_gap"]
+    assert "declined" in nd["initial_conditions"]
+    assert isinstance(man["boundary_conditions"]["inlet_flow_angle_reference_deg"], float)
+
+
+# --------------------------------------------------------------------------- fix-up pass (review MAJOR-1, MAJOR-3)
+def test_fixup_inlet_angle_reference_is_area_average(built):
+    p, src, X, R, sec, geo, nx1 = built
+    for level, factor in (("L1_coarse", 1), ("L2_medium", 2)):
+        files, man, mesh = _l1(built, level, factor)
+        bc = man["boundary_conditions"]
+        U = _internal(files, "0/U", True)
+        nx, nr, half = mesh["nx"], int(mesh["nr"]), mesh["half"]
+        _, Si = w.end_faces(np.asarray(X, float), np.asarray(R, float), nr, half, "inlet")
+        a = np.linalg.norm(Si, axis=1)
+        col = U[w.inlet_column_cells(nx, nr)]
+        # the IC inlet column (what directionMixed extrapolates, i.e. the first inletU areaAverage row)
+        ic_ang = math.degrees(math.atan2((a * col[:, 1]).sum(), (a * col[:, 0]).sum()))
+        assert bc["inlet_flow_angle_ic_area_average_deg"] == pytest.approx(ic_ang, abs=1e-6)  # 10-digit 0/U
+        # the reference is the same statistic, at the face centres
+        assert bc["inlet_flow_angle_reference_deg"] == pytest.approx(ic_ang, abs=0.5)
+        assert "sum |Sf|" in bc["inlet_flow_angle_reference_rule"]
+        # the unweighted face mean is a different statistic and is kept only under its own name
+        assert bc["inlet_flow_angle_face_mean_deg"] > bc["inlet_flow_angle_reference_deg"]
+        assert "0.1 deg" in bc["inlet_flow_angle_revisit_trigger"]
+        # the inlet column cells sit next to the inlet patch: minimal x in each radial row
+        C = w.cell_centres(mesh["V"], mesh["Bk"], nx, nr)
+        assert np.allclose(C[w.inlet_column_cells(nx, nr), 0], C[:, 0].min())
+
+
+def test_fixup_slurm_time_from_step_estimate_and_chaining(built):
+    files, man, mesh = _l1(built)
+    sl = man["run_controls"]["slurm"]
+    assert f"#SBATCH --time={sl['job_time_hms']}" in files["run_slurm.sbatch"]
+    assert "--time=24:00:00" not in files["run_slurm.sbatch"] or sl["job_time_s"] == 86400
+    assert "runTimeModifiable yes;" in files["system/controlDict"]
+    # MEASURED-throughput estimates of review MAJOR-3: nozzleB L3 ~31 h, top L3 ~83 h on 16 ranks
+    for cells, steps, ranks, h, jobs in ((497408, 1.83e6, 16, 31.0, 3), (679680, 3.58e6, 16, 83.0, 8),
+                                         (31456, 0.5e6, 6, 1.4, 1)):
+        pl = w.slurm_plan(cells, steps, ranks)
+        assert pl["estimated_run_s"] / 3600 == pytest.approx(h, rel=0.05)
+        assert pl["job_time_s"] <= 24 * 3600 and pl["expected_jobs"] == jobs
+        usable = pl["expected_jobs"] * (pl["job_time_s"] - pl["stop_margin_s"])
+        assert usable >= w.SLURM_BASIS["safety_factor"] * pl["estimated_run_s"]
+        assert pl["max_jobs"] > pl["expected_jobs"]
+    s = files["run_slurm.sbatch"]
+    assert s.index("if [ -d processor0 ]") < s.index("blockMesh >") < s.index("decomposePar >")
+    assert "set_stop_at writeNow" in s and "$RESUBMIT run_slurm.sbatch" in s
+    assert s.index("$LAUNCH foamRun -parallel") < s.index("reconstructPar >")
+
+
+def _fake_bin(d, name, body):
+    path = d / name
+    path.write_text("#!/bin/bash\n" + body)
+    path.chmod(0o755)
+
+
+def test_fixup_slurm_chained_restart_logic(built, tmp_path):
+    """Run the rendered sbatch with fake OpenFOAM tools: job 1 is stopped by the writeNow watcher and resubmits,
+    job 2 restarts from processor0/<latest> without blockMesh/decomposePar and finishes (reconstructPar)."""
+    files, man, mesh = _l1(built)
+    case = tmp_path / "case"
+    (case / "system").mkdir(parents=True)
+    (case / "system" / "controlDict").write_text(files["system/controlDict"])
+    (case / "run_slurm.sbatch").write_text(files["run_slurm.sbatch"])
+    bin_ = tmp_path / "bin"
+    bin_.mkdir()
+    for tool in ("blockMesh", "decomposePar", "checkMesh"):
+        _fake_bin(bin_, tool, f'echo "{tool} $*" >> calls.log\n'
+                  + ('mkdir -p processor0/0\n' if tool == "decomposePar" else "")
+                  + ('printf "Mesh OK.\\n\\nEnd\\n"\n' if tool == "checkMesh" else 'echo End\n'))
+    _fake_bin(bin_, "reconstructPar", 'echo "reconstructPar" >> calls.log\n')
+    # fake solver: 'work' units persist across jobs; 1 unit per 0.1 s; stops on writeNow, finishes at 40 units
+    _fake_bin(bin_, "fakerun", '''shift 0
+echo "foamRun $*" >> calls.log
+n=$(cat work 2>/dev/null || echo 0)
+while [ "$n" -lt 40 ]; do
+  sleep 0.1; n=$((n+1)); echo $n > work
+  if grep -q '^stopAt          writeNow;' system/controlDict; then mkdir -p processor0/$n; echo "Time = $n"; echo End; exit 0; fi
+done
+mkdir -p processor0/$n; echo End
+''')
+    env = dict(os.environ, PATH=f"{bin_}:{os.environ['PATH']}", WM_PROJECT_VERSION="13", RAOSIM_LAUNCHER="fakerun",
+               RAOSIM_RESUBMIT="bash", RAOSIM_JOB_S="3", RAOSIM_MARGIN_S="1")
+    env.pop("SLURM_SUBMIT_DIR", None)
+    r = subprocess.run(["bash", "run_slurm.sbatch"], cwd=case, env=env, capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    calls = (case / "calls.log").read_text().splitlines()
+    assert calls.count("blockMesh ") == 1 and sum(c.startswith("decomposePar") for c in calls) == 1
+    assert sum(c.startswith("foamRun") for c in calls) >= 2 and calls[-1] == "reconstructPar"
+    assert "restart: processor0/ exists" in r.stdout
+    assert int((case / ".raosim_job").read_text()) >= 2
+    # stopAt is restored, and the controlDict is byte-identical to the rendered one
+    assert (case / "system" / "controlDict").read_text() == files["system/controlDict"]
+    assert sorted(int(d.name) for d in (case / "processor0").iterdir())[-1] == 40
+    assert "=== job 2 start" in (case / "log.foamRun").read_text()

@@ -1,4 +1,5 @@
-"""Revision-2 CFD case families (work package B1), built on the E13 writer v1 (template version 1).
+"""Revision-2 CFD case families (work package B1), built on the E13 writer (template version 2 since the
+opus_c_fix CFD0 failure fixes: directionMixed inlet U, maxCo 0.2, Q1D initial fields, per-step monitors).
 
 Families: nozzleB_fullconv, nozzleB_matched (supersonic inflow plane from a moc_inflow_plane.v1 file),
 top_fullconv, top_matched (only with a TOP plane file of status PASS), janaf_fullconv (NASA-7 frozen set,
@@ -451,7 +452,7 @@ def _synthetic_nozzleB_plane(src, p, inputs):
     return load_inflow_plane(path, allow_synthetic=True, case="nozzleB")
 
 
-def resolve_nozzleB_plane(choice, src, p, d6_dir=B3_D6_DIR, inputs=INPUTS):
+def resolve_nozzleB_plane(choice, src, p, d6_dir=B3_D6_DIR, inputs=None):
     """nozzleB_matched inflow plane.  'auto': the B3 R2-D6 L* file when result.json reports Nozzle-B PASS, with L*
     = (128, 0.03125) if that level passes, else (64, 0.0625) (CFD1A_RULE); otherwise the synthetic plane and the
     real-data matched case UNAVAILABLE.  'synthetic' forces the synthetic plane; any other value is a file path."""
@@ -485,6 +486,8 @@ def resolve_nozzleB_plane(choice, src, p, d6_dir=B3_D6_DIR, inputs=INPUTS):
             raise ValueError(f"{npz}: sha256 differs from the R2-D6 result record")
         return plane, dict(info, status="AVAILABLE", selection="auto: R2-D6 L* file", L_star=dict(
             n_start=want[0], dtheta_kernel_deg=want[1]), sha256_matches_d6_record=name in rec)
+    if not inputs:
+        raise ValueError("inputs (generated-inputs directory) is required; never the recorded opus_b_B1/inputs")
     plane = _synthetic_nozzleB_plane(src, p, inputs)
     reason = ("synthetic plane forced (--nozzleB-plane synthetic)" if choice == "synthetic" else
               f"R2-D6 Nozzle-B status {st}; the synthetic plane is used and the real-data matched case is UNAVAILABLE")
@@ -622,7 +625,9 @@ def family_plans(ctx, families=FAMILIES):
                 plans.append(dict(family="nozzleB_matched", variant="", lv=lv, p=nb_p, src=src,
                                   wall_key=("nozzleB_matched", xs), wall_fn=nb_match, plane=plane,
                                   spec=dict(start_line_identity=sl, contour_source=nb_cs)))
-    inputs = ctx.get("inputs") or INPUTS
+    inputs = ctx.get("inputs")
+    if not inputs:
+        raise ValueError("ctx['inputs'] is required (generated-inputs directory; never the recorded opus_b_B1/inputs)")
     ds = ctx.get("ds", 2.0e-5)
     if "top_fullconv" in families or "top_matched" in families:
         x, r, labels, th, meta = top_contour_arrays()
@@ -697,6 +702,8 @@ def family_plans(ctx, families=FAMILIES):
                                       spec=dict(start_line_identity=ksl, contour_source=kcs, source_contour=kcs)))
     for pl in plans:
         pl["case_id"] = _case_id(pl["family"], pl["variant"], pl["lv"]["case_suffix"])
+        if pl["family"] in FAMILY_MAX_CO:  # applied here so the case set and the dry-run set agree (review MINOR-3)
+            pl["max_co"] = FAMILY_MAX_CO[pl["family"]]
     return plans, unavailable
 
 
@@ -704,6 +711,8 @@ def build_case(plan, walls, run_mode="production", extra_spec=None):
     lv = plan["lv"]
     p = dict(plan["p"], turn_limit_deg=lv["turn_limit_deg"], coarse_dx_rt=lv["coarse_dx_rt"],
              wedge_total_deg=lv["wedge_total_deg"])
+    if plan.get("max_co") is not None:
+        p["max_co"] = float(plan["max_co"])
     key = tuple(plan["wall_key"]) + (lv["turn_limit_deg"], lv["coarse_dx_rt"])
     if key not in walls:
         walls[key] = plan["wall_fn"](p)
@@ -761,6 +770,111 @@ def choose_x_s(src, p, grid=0.01, m_min=1.10, margin_min_deg=5.0):
 
 
 # --------------------------------------------------------------------------- main
+FAMILY_MAX_CO = {}  # per-family maxCo override (e.g. {"top_fullconv": 0.15} only if its V6 short start fails)
+DECISIONS_PENDING_OWNER = [
+    dict(id="D-stat-1", text=("binding stationarity measurands (CF_wall per step, block/window-mean mass + Celik "
+                              "relative + swirl gate) proposed AFTER CFD data (job25, L1fix*, L1cf, L2map); every case "
+                              "is reported under both gate sets; the original gates remain FAIL for this solver "
+                              "because of exit-band flicker (MEASURED L1fix3 cf_drift 3.3e-4)"),
+         status="PENDING owner; post-data; dual reporting via moc_ext_cfd_uncertainty.stationarity_report_v2"),
+    dict(id="D-stat-2", text="the window-mean CF_wall is the GCI C_F",
+         status="PENDING owner; post-data; dual reporting"),
+    dict(id="D-grading-B", text=("the writer station rule coarsens dx ~13x over 13 cells right after arc end B; the "
+                                 "wall recompression sits at fixed cell offsets from it (MEASURED V2_tmp/dxB.py, "
+                                 "cellidx.py); decide after the L1 grading diagnostic (F7) before L3 production"),
+         status="PENDING owner; diagnostic not run"),
+    dict(id="D-swirl-ratio", text=("one definition of the swirl block ratio: FINAL_PLAN F5 puts the 1.25 limit on block "
+                                   "means of volAverage(magSqr(U_z)) (implemented default), its V2/V3 text on the vol-rms "
+                                   "(1.25 rms = 1.5625 mean-square). MEASURED C_V3_L1 last T_ft: 1.53 mean-square (FAIL) "
+                                   "vs 1.24 rms (PASS by 0.8 %); both ratios and the ln-growth per T_ft are reported"),
+         status="PENDING owner; settle before any production data"),
+    dict(id="D-inlet-pitch", text=("directionMixed leaves the inlet U_x/U_r zeroGradient (first-cell extrapolation); "
+                                   "trigger (verify_protocol F1): revisit the inlet if the settled inletU areaAverage "
+                                   "angle minus inlet_flow_angle_reference_deg differs between levels by > 0.1 deg; see "
+                                   "the fix-up report for the measured L1/L2 values"),
+         status="PENDING owner; evaluate on the settled L1/L2 values"),
+    dict(id="D-production-gate", text=("only nozzleB_fullconv L1/L2 have run past 10 steps with template v2; "
+                                       "top_fullconv (F3 mandatory, dr/dx 84-89), kl_throat, matched, janaf and every "
+                                       "L3 have only the 10-step dry run. Do not launch 10-T_ft production for them "
+                                       "until the V6 short starts and the L2 >= 1 T_ft continuation pass; L3 also "
+                                       "needs one chained Slurm restart on the cluster. MEASURED L2 continuation "
+                                       "(XPS, to 2.5 T_ft): the literal V2 swirl cap vol-rms <= 0.1 m/s FAILS "
+                                       "(0.31-0.33 m/s from 1.1 T_ft, flat; the cap was set on the < 0.5 T_ft "
+                                       "start-up; L1 saturates at 0.27-0.29 m/s under the V3 cap of 0.5 m/s); "
+                                       "the owner restates or accepts the L2 swirl cap before production"),
+         status="PENDING owner; OPEN until V6 and the L2 continuation pass")]
+
+
+REV2 = os.path.join(E13.PLAN, "rev2")
+# Recorded original sets: nothing at or below these paths is ever cleared or written (fix-up of review MAJOR-2).
+PROTECTED_SUBTREES = tuple(os.path.join(PKG, d) for d in ("cases", "cfd0_dry_run", "inputs", "e13", "of13_refs",
+                                                           "of13_refs_stage2"))
+GENERATED_MARKER = ".moc_ext_generated"  # written first into every output directory this tool creates
+TOOL_MANIFESTS = ("case_set_manifest.json", "cfd0_dry_run_manifest.json", GENERATED_MARKER)
+
+
+def _real(path):
+    return os.path.realpath(os.path.abspath(path))
+
+
+def _inside(path, root):
+    """True when the resolved path equals root or lies below it."""
+    path, root = _real(path), _real(root)
+    return os.path.commonpath([path, root]) == root
+
+
+def guard_out(out, default, overwrite_default=False):
+    """--out must lie strictly below rev2/, must not be a package root, and must not be at or below a recorded
+    original set (cases, cfd0_dry_run, inputs, e13, of13_refs*).  --overwrite-default permits only out == default
+    itself (deliberate in-place regeneration of the recorded set), never a sub-directory of it.  Paths are resolved
+    with realpath, so symlinks and '..' cannot bypass the check."""
+    o, rev2 = _real(out), _real(REV2)
+    if not _inside(o, rev2):
+        raise SystemExit("output must be under builds/moc_extensions_plan_2026-11-21/rev2/")
+    if o in (rev2, _real(PKG), _real(E13.PLAN)):
+        raise SystemExit("refusing to rmtree a package root")
+    exact_ok = overwrite_default and o == _real(default)
+    for prot in PROTECTED_SUBTREES + (default,):
+        if _inside(o, prot) and not exact_ok:
+            raise SystemExit(f"refusing to write at or below the recorded original set {prot} "
+                             "(only out == default itself, with --overwrite-default)")
+
+
+def clear_out(out):
+    """Remove an existing output directory only if this tool created it (it holds the generated-set marker or one of
+    this tool's manifests) or it is empty; then recreate it with the marker.  Anything else is refused, so a
+    mistyped --out can never delete research or recorded data."""
+    if os.path.lexists(out):
+        if os.path.islink(out) or not os.path.isdir(out):
+            raise SystemExit(f"refusing to replace {out}: not a plain directory")
+        entries = os.listdir(out)
+        if entries and not any(m in entries for m in TOOL_MANIFESTS):
+            raise SystemExit(f"refusing to rmtree {out}: non-empty and not created by this tool (no "
+                             f"{' / '.join(TOOL_MANIFESTS)}); remove it by hand or choose a new --out")
+        shutil.rmtree(out)
+    os.makedirs(out)
+    with open(os.path.join(out, GENERATED_MARKER), "w") as f:
+        f.write("generated by tests/experiments/nozzle (moc_ext CFD case tools); safe to regenerate\n")
+
+
+def resolve_inputs_dir(out, inputs=None, overwrite_default=False):
+    """Generated inputs (contour CSVs, synthetic plane, NASA-7 probe) go next to the output set, never into the
+    recorded rev2/opus_b_B1/inputs (generated on the Mac; regenerating on another machine changes the last bits of
+    the contour and NASA-7 floats) unless --overwrite-default, and never into any other recorded original set.
+    Resolved with realpath.  --overwrite-default unlocks the recorded inputs only when out is itself one of the
+    recorded default sets (opus_b_B1/cases or cfd0_dry_run), i.e. a deliberate in-place regeneration; with any other
+    out the recorded inputs stay protected."""
+    d = _real(inputs) if inputs else os.path.join(os.path.dirname(_real(out)), "inputs")
+    in_place = _real(out) in (_real(os.path.join(PKG, "cases")), _real(os.path.join(PKG, "cfd0_dry_run")))
+    if overwrite_default and in_place and d == _real(INPUTS):
+        return d
+    for prot in PROTECTED_SUBTREES:
+        if _inside(d, prot):
+            raise SystemExit(f"refusing to write generated inputs at or below the recorded {prot} "
+                             "(the recorded inputs directory itself only with --overwrite-default)")
+    return d
+
+
 def _alarm(sig, frame):
     raise TimeoutError("hard in-process time limit reached")
 
@@ -772,26 +886,29 @@ def main(argv=None):
                     help="auto (R2-D6 L* file if D6 Nozzle-B PASS, else synthetic), synthetic, or a file path")
     ap.add_argument("--nasa7-json", default=None, help="NASA-7 frozen set (input slot; default: none -> UNAVAILABLE)")
     ap.add_argument("--time-limit-s", type=int, default=1700)
+    ap.add_argument("--overwrite-default", action="store_true")
+    ap.add_argument("--inputs", default=None,
+                    help="directory for the generated contour CSVs and synthetic plane (default: <out>/../inputs; the "
+                         "recorded rev2/opus_b_B1/inputs only with --overwrite-default)")
     args = ap.parse_args(argv)
     signal.signal(signal.SIGALRM, _alarm)
     signal.alarm(args.time_limit_s)
     t0 = time.time()
     out = os.path.abspath(args.out)
-    if os.path.commonpath([out, PKG]) != PKG:
-        raise SystemExit("output must be under rev2/opus_b_B1/")
-    if os.path.exists(out):
-        shutil.rmtree(out)
-    os.makedirs(out)
+    guard_out(out, OUT_DEFAULT, args.overwrite_default)
+    inputs = resolve_inputs_dir(out, args.inputs, args.overwrite_default)
+    clear_out(out)
     src = E13.load_source("refined")
     p = dict(E13.DEFAULTS, gamma=src["gamma"])
     inputs_sha = {}
-    plane, plane_info = resolve_nozzleB_plane(args.nozzleB_plane, src, p)
+    plane, plane_info = resolve_nozzleB_plane(args.nozzleB_plane, src, p, inputs=inputs)
     inputs_sha[plane["path"]] = plane["sha256"]
     if plane.get("npz_sha256"):
         inputs_sha[os.path.splitext(plane["path"])[0] + ".npz"] = plane["npz_sha256"]
     nasa7 = load_nasa7(args.nasa7_json) if args.nasa7_json else None
     top_plane = find_plane_file("top")
     ctx = dict(nozzleB_src=src, p=p, base=BASE_LEVEL, nozzleB_plane=plane, top_plane=top_plane, nasa7=nasa7,
+               inputs=inputs,
                include_l4_matched=True, kl_sensitivities=True, top_plane_search_dir=B3_D6_DIR,
                top_d6_status=d6_status(d6_result(), "top"))
     plans, unavailable = family_plans(ctx)
@@ -837,6 +954,8 @@ def main(argv=None):
         levels=dict(geometry_consistent=geometry_consistent_levels(BASE_LEVEL, True),
                     fixed_polyline=fixed_polyline_levels(BASE_LEVEL), wedge=wedge_level(BASE_LEVEL)),
         stationarity=E13.STATIONARITY, git_head=E13.git_head_noproc(),
+        decisions_pending_owner=DECISIONS_PENDING_OWNER, family_max_co=dict(FAMILY_MAX_CO),
+        numerics=E13.numerics_decisions(E13.DEFAULTS["max_co"]),
         script_sha256={_rel(__file__): E13.sha256_file(__file__), _rel(E13.__file__): E13.sha256_file(E13.__file__)},
         set_fingerprint_sha256=E13.sha256_bytes(E13.canonical({k: v["fingerprint"] for k, v in cases.items()})),
         wall_time_s=time.time() - t0, processes_spawned=0)

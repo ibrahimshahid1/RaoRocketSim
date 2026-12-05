@@ -1,7 +1,9 @@
 """CFD0 dry-run runner and result checker (rev2 work package B1).
 
 For every family's L1 case: a copy with fixed deltaT and about 10 steps in which every function object writes at
-least once, and a probe copy with the pEx chain (readFields + multiply + surfaceFieldValue areaNormalIntegrate).
+least once, and a probe copy.  Since writer template v2 every copy (and every production case) carries the pEx
+chain (uniform ex + multiply + surfaceFieldValue areaNormalIntegrate) and the swirl/positivity monitors; the probe
+copy is kept as a second identical-functions copy so that the checker layout is unchanged.
 Each copy gets an Allrun.dryrun POSIX sh script; run_cfd0_dry_run.sh runs them all and packs the logs, the
 postProcessing trees, polyMesh and time directories into cfd0_return.tar.gz for the user to return.
 
@@ -24,7 +26,6 @@ import argparse
 import json
 import os
 import re
-import shutil
 import signal
 import sys
 import time
@@ -391,7 +392,7 @@ def render_allrun_dryrun(case_id, variant):
     return f"""#!/bin/sh
 # CFD0 dry run of {case_id} ({variant} copy): blockMesh, checkMesh and about {N_STEPS} fixed-deltaT foamRun steps.
 # Logs and cfd0_status.txt stay in this directory.  Runs to the end unless blockMesh fails.
-cd "${{0%/*}}" || exit 1
+cd "$(dirname "$0")" || exit 1
 status=cfd0_status.txt
 : > "$status"
 echo "case_id={case_id}" >> "$status"
@@ -432,7 +433,7 @@ def render_run_all(dirs):
     lines = "\n".join(f"    {d} \\" for d in dirs)
     return f"""#!/bin/sh
 # CFD0 dry run (rev2 B1): runs every Allrun.dryrun listed below, then packs logs and outputs for return.
-cd "${{0%/*}}" || exit 1
+cd "$(dirname "$0")" || exit 1
 summary=cfd0_run_summary.txt
 : > "$summary"
 echo "date_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$summary"
@@ -539,8 +540,9 @@ def build_dry_run_set(out, ctx, determinism=True):
         run_script=dict(file="run_cfd0_dry_run.sh", sha256=E13.sha256_bytes(script.encode())),
         notes=["A copy whose checkMesh fails still runs foamRun so that function-object behaviour is recorded; the "
                "checker scores it FAIL.",
-               "The probe copies test the medium-confidence pEx chain (scout_openfoam Q2); a probe failure does not "
-               "fail the main copy."])
+               "Template v2: the pEx chain (uniform ex, multiply, wallFxProbe) and the monitors are in every copy; "
+               "the probe copy no longer differs in its function objects. A probe failure does not fail the main "
+               "copy."])
     with open(os.path.join(out, MANIFEST_NAME), "w") as f:
         json.dump(E13.py(man), f, indent=1, allow_nan=False)
     return man
@@ -560,6 +562,8 @@ def main(argv=None):
     ap.add_argument("--manifest", default=None)
     ap.add_argument("--result", default=None)
     ap.add_argument("--time-limit-s", type=int, default=1200)
+    ap.add_argument("--overwrite-default", action="store_true")
+    ap.add_argument("--inputs", default=None, help="generated-inputs directory (default: <out>/../inputs)")
     args = ap.parse_args(argv)
     signal.signal(signal.SIGALRM, _alarm)
     signal.alarm(args.time_limit_s)
@@ -571,21 +575,20 @@ def main(argv=None):
                               input_kind=res["input_kind"], wall_time_s=round(time.time() - t0, 1))))
         return 0 if res["status"] == "PASS" else 2
     out = os.path.abspath(args.out)
-    if os.path.commonpath([out, FAM.PKG]) != FAM.PKG:
-        raise SystemExit("output must be under rev2/opus_b_B1/")
-    if os.path.exists(out):
-        shutil.rmtree(out)
-    os.makedirs(out)
+    FAM.guard_out(out, OUT_DEFAULT, args.overwrite_default)
+    inputs = FAM.resolve_inputs_dir(out, args.inputs, args.overwrite_default)
+    FAM.clear_out(out)
     src = E13.load_source("refined")
     p = dict(E13.DEFAULTS, gamma=src["gamma"])
-    plane, plane_info = FAM.resolve_nozzleB_plane(args.nozzleB_plane, src, p)
+    plane, plane_info = FAM.resolve_nozzleB_plane(args.nozzleB_plane, src, p, inputs=inputs)
     if args.nasa7_json:
         n7 = FAM.load_nasa7(args.nasa7_json)
     else:
-        path = os.path.join(FAM.INPUTS, "nasa7_manufactured_probe.json")
+        path = os.path.join(inputs, "nasa7_manufactured_probe.json")
         FAM.write_nasa7(path, FAM.manufactured_nasa7_set())
         n7 = FAM.load_nasa7(path)
     ctx = dict(nozzleB_src=src, p=p, base=FAM.BASE_LEVEL, nozzleB_plane=plane, top_plane=FAM.find_plane_file("top"),
+               inputs=inputs,
                nasa7=n7, include_l4_matched=False, kl_sensitivities=False, top_plane_search_dir=FAM.B3_D6_DIR,
                top_d6_status=FAM.d6_status(FAM.d6_result(), "top"))
     man = build_dry_run_set(out, ctx)

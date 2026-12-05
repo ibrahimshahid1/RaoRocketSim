@@ -304,3 +304,173 @@ def test_determinism_two_builds(world):
         pl, (files, man, mesh) = world["built"][cid]
         files2, man2, mesh2 = fam.build_case(pl, {})
         assert files == files2 and mesh["wall_faces_npz"] == mesh2["wall_faces_npz"], cid
+
+
+# --------------------------------------------------------------------------- writer template v2 (opus_c_fix)
+def _bf(files, fld):
+    txt, _ = E13.strip_internal_list(files[fld])
+    return E13.parse_foam(txt)["boundaryField"]
+
+
+def test_v2_inlet_u_bc_per_family(world):
+    seen = set()
+    for cid, (pl, (files, man, mesh)) in world["built"].items():
+        inlet = _bf(files, "0/U")["inlet"]
+        if man["inflow"]["mode"] == "total_conditions":
+            assert inlet["type"] == ["directionMixed"], cid
+            assert inlet["valueFraction"] == ["uniform", ["0", "0", "0", "0", "0", "1"]], cid
+            assert inlet["refValue"] == ["uniform", ["0", "0", "0"]], cid
+            seen.add("dm")
+        else:
+            assert inlet["type"] == ["fixedValue"], cid
+            assert pl["family"] in ("nozzleB_matched", "top_matched")
+            seen.add("fv")
+        assert man["static_checks"]["bc_required_entries_present"], cid
+    assert seen == {"dm", "fv"}
+
+
+def test_v2_every_case_maxco_q1d_ic_monitors(world):
+    for cid, (pl, (files, man, mesh)) in world["built"].items():
+        assert "maxCo           0.2;" in files["system/controlDict"], cid
+        assert "nOuterCorrectors" not in files["system/fvSolution"]
+        assert not any(k.endswith("fvConstraints") for k in files)
+        st = man["static_checks"]
+        assert st["internal_field_lists_ok"] and st["volFieldValue_cellZone_all"] and st["function_templates_known"]
+        assert set(st["internal_field_lists"]) == {"0/p", "0/T", "0/U"}
+        ic = man["initial_conditions"]
+        assert ic["kind"] == "q1d_isentropic" and ic["T_max_k"] <= world["p"]["T0_k"] * (1 + 1e-12), cid
+        assert set(E13.MONITOR_NAMES) <= set(st["function_object_names"]), cid
+        assert man["numerics_decisions"]["maxCo"] == 0.2 and man["template"]["version"] == 2
+
+
+def test_v2_per_family_maxco_override(world):
+    pl = dict(next(p for p, _ in world["built"].values() if p["family"] == "top_fullconv"), max_co=0.15)
+    files, man, mesh = fam.build_case(pl, {})
+    assert "maxCo           0.15;" in files["system/controlDict"] and man["mesh_and_numerics"]["maxCo"] == 0.15
+
+
+def test_v2_guard_out_protects_originals():
+    with pytest.raises(SystemExit):
+        fam.guard_out(os.path.join(fam.PKG, "cases"), fam.OUT_DEFAULT)
+    with pytest.raises(SystemExit):
+        fam.guard_out(os.path.join(fam.PKG, "cfd0_dry_run"), fam.OUT_DEFAULT)
+    with pytest.raises(SystemExit):
+        fam.guard_out("/tmp/elsewhere", fam.OUT_DEFAULT)
+    with pytest.raises(SystemExit):
+        fam.guard_out(os.path.join(E13.PLAN, "rev2"), fam.OUT_DEFAULT)
+    fam.guard_out(os.path.join(E13.PLAN, "rev2", "opus_c_fix", "cases"), fam.OUT_DEFAULT)
+    ids = [d["id"] for d in fam.DECISIONS_PENDING_OWNER]
+    assert ids[:2] == ["D-stat-1", "D-stat-2"] and all("PENDING" in d["status"] for d in fam.DECISIONS_PENDING_OWNER)
+
+
+FIXTURES = os.path.join(os.path.dirname(__file__), "fixtures")
+
+
+@pytest.mark.parametrize("cid", ["nozzleB_fullconv_L1", "nozzleB_matched_FP_L2"])
+def test_v2_q1d_cell_order_matches_blockmesh_fixture(world, cid):
+    """The Q1D initial fields are written in blockMesh cell order.  Fixture: blockMesh + foamPostProcess -func
+    writeCellCentres on the same test-sized case (FP_L2 has axial_cells_per_block 2, the silent-failure case)."""
+    path = os.path.join(FIXTURES, f"cellcentres_{cid}.npz")
+    if not os.path.exists(path):
+        pytest.skip(f"fixture {path} absent")
+    pl, (files, man, mesh) = world["built"][cid]
+    with np.load(path) as z:
+        Cx, Cy, sha = np.asarray(z["Cx"]), np.asarray(z["Cy"]), str(z["blockMeshDict_sha256"])
+    # No sha gate (review MINOR-2): the Mac and the XPS render blockMeshDicts that differ in the last digit, and a
+    # skip would silently drop the only full-mesh order guard there.  The nearest-index check below is robust to
+    # round-off (it needs |dC| < 0.1 dx_min); a real mesh change fails with the cell-count or index assertion.
+    sha_matches = E13.sha256_bytes(files["system/blockMeshDict"].encode()) == sha
+    C = E13.cell_centres(mesh["V"], mesh["Bk"], mesh["nx"], mesh["nr"])
+    assert C.shape[0] == len(Cx) == man["static_checks"]["n_cells"], \
+        f"mesh changed since the fixture was generated (blockMeshDict sha match: {sha_matches}); regenerate it"
+    from scipy.spatial import cKDTree
+    d, idx = cKDTree(np.c_[Cx, Cy]).query(C[:, :2])
+    assert np.array_equal(idx, np.arange(len(Cx)))
+    dx_min = man["static_checks"]["axial_cell_size_min_max_m"][0]
+    assert d.max() <= 0.1 * dx_min, d.max()
+    if cid.endswith("FP_L2"):
+        assert int(np.max(mesh["nx"])) == 2
+
+
+# --------------------------------------------------------------------------- fix-up pass (review MAJOR-2)
+def test_fixup_guard_out_refuses_subdirectories_of_originals():
+    rev2 = os.path.join(E13.PLAN, "rev2")
+    for bad in (os.path.join(fam.PKG, "cases", "nozzleB_fullconv"),
+                os.path.join(fam.PKG, "cfd0_dry_run", "nozzleB_fullconv_L1"),
+                os.path.join(fam.PKG, "inputs"), os.path.join(fam.PKG, "e13", "x"),
+                os.path.join(fam.PKG, "cases", "..", "cases", "sub"), fam.PKG, rev2, E13.PLAN):
+        with pytest.raises(SystemExit):
+            fam.guard_out(bad, fam.OUT_DEFAULT)
+        with pytest.raises(SystemExit):  # --overwrite-default never opens a sub-directory or another set
+            if os.path.realpath(bad) != os.path.realpath(fam.OUT_DEFAULT):
+                fam.guard_out(bad, fam.OUT_DEFAULT, overwrite_default=True)
+            else:
+                raise SystemExit
+    fam.guard_out(fam.OUT_DEFAULT, fam.OUT_DEFAULT, overwrite_default=True)  # in-place regeneration only
+    fam.guard_out(os.path.join(rev2, "opus_c_fix", "cases"), fam.OUT_DEFAULT)
+
+
+def test_fixup_guard_out_resolves_symlinks(tmp_path):
+    rev2 = os.path.join(E13.PLAN, "rev2")
+    link = tmp_path / "lnk"
+    os.symlink(os.path.join(fam.PKG, "cases"), link)
+    with pytest.raises(SystemExit):
+        fam.guard_out(str(link / "nozzleB_fullconv"), fam.OUT_DEFAULT)
+    with pytest.raises(SystemExit):
+        fam.guard_out(str(tmp_path), fam.OUT_DEFAULT)
+    assert fam._inside(os.path.join(rev2, "a", "..", "opus_b_B1", "cases", "x"), os.path.join(fam.PKG, "cases"))
+
+
+def test_fixup_clear_out_refuses_foreign_directories(tmp_path):
+    foreign = tmp_path / "research"
+    foreign.mkdir()
+    (foreign / "notes.md").write_text("keep")
+    with pytest.raises(SystemExit):
+        fam.clear_out(str(foreign))
+    assert (foreign / "notes.md").read_text() == "keep"
+    lnk = tmp_path / "lnk"
+    os.symlink(foreign, lnk)
+    with pytest.raises(SystemExit):
+        fam.clear_out(str(lnk))
+    new = tmp_path / "new"
+    fam.clear_out(str(new))
+    assert (new / fam.GENERATED_MARKER).exists()
+    (new / "case.txt").write_text("x")
+    fam.clear_out(str(new))  # created by this tool: cleared and re-marked
+    assert sorted(os.listdir(new)) == [fam.GENERATED_MARKER]
+    old = tmp_path / "old_set"
+    old.mkdir()
+    (old / "case_set_manifest.json").write_text("{}")
+    fam.clear_out(str(old))
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    fam.clear_out(str(empty))
+
+
+def test_fixup_resolve_inputs_dir():
+    rev2 = os.path.join(E13.PLAN, "rev2")
+    out = os.path.join(rev2, "opus_c_fix", "cases")
+    assert fam.resolve_inputs_dir(out) == os.path.realpath(os.path.join(rev2, "opus_c_fix", "inputs"))
+    for bad in (fam.INPUTS, os.path.join(fam.INPUTS, "sub"), os.path.join(fam.PKG, "cases", "inputs")):
+        with pytest.raises(SystemExit):
+            fam.resolve_inputs_dir(out, bad)
+    with pytest.raises(SystemExit):  # default <out>/../inputs of an out inside the recorded package
+        fam.resolve_inputs_dir(os.path.join(fam.PKG, "cases"))
+    # --overwrite-default unlocks the recorded inputs only for an in-place regeneration of a recorded default set
+    for default in (os.path.join(fam.PKG, "cases"), os.path.join(fam.PKG, "cfd0_dry_run")):
+        assert fam.resolve_inputs_dir(default, overwrite_default=True) == os.path.realpath(fam.INPUTS)
+        assert fam.resolve_inputs_dir(default, fam.INPUTS, overwrite_default=True) == os.path.realpath(fam.INPUTS)
+    for other in (out, os.path.join(fam.PKG, "new_set"), os.path.join(rev2, "opus_b_B3", "cases")):
+        with pytest.raises(SystemExit):
+            fam.resolve_inputs_dir(other, fam.INPUTS, overwrite_default=True)
+    with pytest.raises(SystemExit):  # out = opus_b_B1/new_set: default <out>/../inputs is the recorded inputs
+        fam.resolve_inputs_dir(os.path.join(fam.PKG, "new_set"), overwrite_default=True)
+    with pytest.raises(SystemExit):
+        fam.resolve_inputs_dir(out, os.path.join(fam.PKG, "e13"), overwrite_default=True)
+
+
+def test_fixup_library_inputs_required(world):
+    with pytest.raises(ValueError):
+        fam.resolve_nozzleB_plane("synthetic", world["src"], world["p"])
+    ids = [d["id"] for d in fam.DECISIONS_PENDING_OWNER]
+    assert {"D-swirl-ratio", "D-inlet-pitch", "D-production-gate"} <= set(ids)

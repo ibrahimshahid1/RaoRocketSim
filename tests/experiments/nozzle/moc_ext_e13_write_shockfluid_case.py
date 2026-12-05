@@ -1,5 +1,8 @@
 """E13 (prototype pending user decision D1): write-only OpenFOAM Foundation v13
-foamRun/shockFluid wedge case writer, template version 1 (rev2 work package B1).
+foamRun/shockFluid wedge case writer, template version 2 (rev2 work package B1; v2 = the CFD0 failure fixes
+F1-F6 of rev2/opus_c_fix: swirl-free directionMixed inlet U, maxCo 0.2 with the shockFluid half-CFL time-step
+model, quasi-1-D isentropic initial fields, per-step monitors with the uniform-ex pEx chain, dirname-based run
+scripts and a per-case numerics_decisions record).
 
 Never runs OpenFOAM or any other process; writes text files and runs static
 checks only.  Not library code.  Runtime compatibility of the generated cases
@@ -37,11 +40,14 @@ POLICY_PATH = os.path.join(PLAN, "rev2", "opus_a", "revision_spec.json")
 
 STATUS_LABEL = "prototype pending user decision D1"
 TEMPLATE_ID = "raosim.moc_ext.e13.shockfluid_nozzle_wedge"
-TEMPLATE_VERSION = 1
-MANIFEST_SCHEMA = "raosim.moc_ext.e13.case_manifest.v1"
+TEMPLATE_VERSION = 2
+MANIFEST_SCHEMA = "raosim.moc_ext.e13.case_manifest.v2"
 MANIFEST_NAME = "raosim_shockfluid_manifest.json"
 WALL_FACES_NAME = "raosim_wall_faces.npz"
-RUNTIME_STATUS = "PENDING the user's CFD0 dry run (D1, D12); no OpenFOAM process has run"
+RUNTIME_STATUS = ("PENDING per-case runtime verification (template v2; this generator runs no OpenFOAM). Runs of "
+                  "earlier v2 renderings (XPS, 2026-12-04/05): CFD0 dry run 12/12 PASS; nozzleB_fullconv L2 to 2.5 T_ft "
+                  "(chained restarts) and L1 to 10 T_ft (see the opus_c_fix report, fix-up pass); every other family "
+                  "and every L3 only the 10-step dry run (decision D-production-gate)")
 OF = dict(distribution="OpenFOAM Foundation", major_version=13, tag="version-13",
           commit="65eda17ad4caa916bfd0606039db92509670f9f7", runner="foamRun", module="shockFluid",
           source_url="https://github.com/OpenFOAM/OpenFOAM-13/tree/version-13", bib=["openfoam13", "openfoam13src"])
@@ -52,7 +58,10 @@ DEFAULTS = dict(
     coarse_dx_rt=0.01, coarse_nr=32, size_ratio_limit=1.25,
     p0_pa=1.0e6, T0_k=3000.0, mol_weight=28.96, p_init_over_p0=0.02, n_flow_through=10.0,
     surface_write_fraction=0.05, rt_m=1.0, decompose_subdomains=(4, 8, 16, 32), source="refined",
+    max_co=0.2, monitor_every_steps=10,
 )
+# p_init_over_p0 is kept for the record only: since template v2 the interior starts from the Q1D isentropic state
+# (q1d_initial_fields) and no field uses it.
 LEVELS = (("L1_coarse", 1, None), ("L2_medium", 2, None), ("L3_fine", 4, None), ("L3_fine_wedge0p2", 4, 0.2))
 V13_REFS_DIRS = (os.path.join(PLAN, "opus_b", "e13", "v13_refs"), os.path.join(PKG_DIR, "of13_refs"))
 PATCHES = ("inlet", "outlet", "wall", "wedgeFront", "wedgeBack")
@@ -60,7 +69,7 @@ INK, TEAL, MUTED, ACCENT = "#19333C", "#176D76", "#51616B", "#C26A2E"
 
 FORBIDDEN_WHEN_MU_ZERO = ("forces", "forcesCompressible", "forceCoeffs", "forceCoeffsCompressible", "wallShearStress")
 KNOWN_INCLUDE_FUNCS = {"patchFlowRate", "patchIntegrate", "MachNo", "grad", "writeCellCentres", "graphUniform"}
-KNOWN_FO_TYPES = {"surfaces", "readFields", "multiply", "surfaceFieldValue"}
+KNOWN_FO_TYPES = {"surfaces", "uniform", "multiply", "surfaceFieldValue", "components", "magSqr", "volFieldValue"}
 THERMO_TYPE_KEYS = ("type", "mixture", "transport", "thermo", "equationOfState", "specie", "energy")
 
 # Log strings at the pinned commit (applications/utilities/mesh/manipulation/checkMesh/checkMesh.C:303-311,
@@ -154,8 +163,10 @@ ENTRY_EVIDENCE = [
      _C + "totalTemperatureFvPatchScalarField.C:42-46; tutorial LadenburgJet60psi/0/T:1242-1244"),
     ("0/U", "inletOutlet: inletValue; value", "V13_SOURCE",
      _C + "inletOutletFvPatchField.C:56-59; tutorial LadenburgJet60psi/0/U:1233-1234"),
-    ("0/U", "zeroGradient on a total-pressure inflow patch", "V13_TUTORIAL",
-     _C + "tutorials/shockFluid/LadenburgJet60psi/0/U:1267"),
+    ("0/U", "inlet directionMixed (refValue 0, refGradient 0, valueFraction (0 0 0 0 0 1)): U_z fixed to 0, U_x and "
+     "U_y zeroGradient; value optional (template v2, fix F1 of the swirl drift)", "UNVERIFIED",
+     "installed /opt/openfoam13 (build 13-18870c24d21c, not the pinned commit) directionMixedFvPatchField.C:54-56, "
+     "149-166; runtime-exercised in /scratch/rrs/exp/L1r_dmz, L1fix*, L2fix, L2fixR and the opus_c_fix V2/V3 runs"),
     ("0/U", "slip (no entries) on the wall", "V13_TUTORIAL",
      _C + "tutorials/shockFluid/forwardStep/0/U:47; slipFvPatchField.H:35"),
     ("0/*", "wedge (no entries) on paired wedge patches; empty on defaultFaces", "V13_TUTORIAL",
@@ -178,6 +189,13 @@ ENTRY_EVIDENCE = [
      "decomposePar dictionary syntax not read (Slurm runner only)"),
     ("run_slurm.sbatch", "Slurm template and parallel commands (decomposePar, foamRun -parallel, reconstructPar)",
      "UNVERIFIED", "site-specific template; not read at the tag"),
+    ("system/controlDict", "runTimeModifiable yes: controlDict is re-read during the run, so the chained Slurm job can "
+     "set stopAt writeNow before its wall-time limit (the v13 default is false)", "V13_SOURCE",
+     _C + "src/OpenFOAM/db/Time/Time.C:342 (runTimeModifiable_(false)); TimeIO.C:116-118 (stopAt read), 194 "
+     "(readIfPresent runTimeModifiable), 200-217 (readModifiedObjects)"),
+    ("run_slurm.sbatch", "restart: startFrom latestTime reads processor*/<latest>; blockMesh, checkMesh and "
+     "decomposePar are skipped when processor0/ exists", "UNVERIFIED",
+     "local chained-restart test documented in the fix-up report; Slurm itself not exercised"),
     ("system/functions", "file read without a controlDict reference; #includeFunc <template>(name=..., key=value) "
      "named arguments", "V13_SOURCE", _C + "src/OpenFOAM/db/dictionary/functionEntries/includeFuncEntry/"
      "includeFuncEntry.H:45-57; tutorials/incompressibleFluid/pitzDailySteady/system/functions (name=)"),
@@ -210,32 +228,47 @@ ENTRY_EVIDENCE = [
      _C + "etc/caseDicts/functions/fields/MachNo:13-20; src/functionObjects/field/MachNo/MachNo.C:87"),
     ("system/functions", "grad(field=p, result=gradp) writes field gradp at write times", "V13_SOURCE",
      _C + "etc/caseDicts/functions/fields/grad:13-19; grad.C:68; fieldExpression.C:53-56"),
-    ("system/functions", "writeCellCentres writes C, Cx, Cy, Cz at write times", "V13_SOURCE",
+    ("system/functions", "writeCellCentres writes C, Ccx, Ccy, Ccz at write times (template v2; v1 declared "
+     "Cx, Cy, Cz, which the opus_c_fix V1 dry run found absent)", "V13_SOURCE",
      _C + "etc/caseDicts/functions/fields/writeCellCentres:15-19; writeCellCentres.C:71-114"),
     ("system/functions", "graphUniform(start, end, nPoints, fields, axis): sets, setFormat raw, writeControl writeTime",
      "V13_ETC_TEMPLATE", _C + "etc/caseDicts/functions/graphs/graphUniform:15-25, graphUniform.cfg:9-21, "
      "graph.cfg:9-16; sampledSets.C:96-100, 249-250"),
     ("system/functions", "output file names surfaceFieldValue.dat and the raw set file extension", "UNVERIFIED",
      "fieldValue/writeFile file naming and raw setWriter not read; confirmed on the CFD0 dry-run output"),
-    ("system/functions", "probe copy only: readFields(fields (ex)) + multiply(fields (ex p), result pEx) + "
-     "surfaceFieldValue(patch wall, fields (pEx), operation areaNormalIntegrate, writeFields false); libs "
-     "libfieldFunctionObjects.so", "V13_SOURCE",
-     _C + "readFields.C:67-71; multiply.C:75; surfaceFieldValue.C:62, 87, 480-484, 544; etc surfaceFieldValue/"
-     "surfaceValue.cfg:10, 15"),
-    ("0/ex", "probe copy only: volVectorField ex uniform (1 0 0), calculated (value) on inlet, outlet and wall",
-     "UNVERIFIED", "calculated patch field source not read; exercised by the probe copy"),
-    ("system/functions", "probe copy only: multiply 'result' entry, readFields reloading ex after time 0, "
-     "scalar*vector product", "UNVERIFIED", "fieldsExpression.C and readFieldsTemplates.C reload path not read "
-     "(scout_openfoam Q2 medium confidence)"),
+    ("system/functions", "every copy (template v2): uniform(fieldType volVectorField, field ex, value (1 0 0)) "
+     "before multiply(fields (ex p), result pEx) + surfaceFieldValue(patch wall, fields (pEx), operation "
+     "areaNormalIntegrate) every step; replaces the v1 readFields probe, which reloads ex every step and fails "
+     "(10,930 per-step warning pairs in /scratch/rrs/exp/L2map s2)", "UNVERIFIED",
+     "installed /opt/openfoam13 uniform.C:137-140, readFields.C:83-109, multiply.C, surfaceFieldValue.C; "
+     "runtime-exercised in /scratch/rrs/exp/L2map s3/s4, L2fixR (0 warnings; CF_wall equal to the VTK form to 1e-6)"),
+    ("system/functions", "inletJ/outletJ surfaceFieldValue sum weightField phi fields (U) and inletP/outletP "
+     "areaIntegrate (p), every step: momentum and pressure fluxes for CF_wall = (J_in - W_x)/(p0 A*)", "UNVERIFIED",
+     "installed surfaceFieldValue.C; runtime-exercised in /scratch/rrs/exp/L1cf, L2fixR"),
+    ("system/functions", "UzComponents (components U), UzSqr (magSqr Uz) executed every monitor interval, "
+     "writeControl writeTime; swirlMax/swirlMeanSqr/Tmin volFieldValue with cellZone all; inletU areaAverage U",
+     "UNVERIFIED", "installed generatedCellZone.C:156 (volFieldValue is FATAL without a cellZone entry); "
+     "timeControl.C:262-268 (timeIndex % interval, so equal intervals execute on the same steps); "
+     "functionObjectList.C:394-408 (execute then write per object, in list order); runtime-exercised in L2fixR"),
     ("run_controls", "shockFluid Courant number from sum(amaxSf)/V", "V13_SOURCE",
      _C + "applications/modules/shockFluid/shockFluid.C:50-62"),
-    ("run_controls", "wedge-patch faces contribute c|Sf| to fvc::surfaceSum(amaxSf) (upper time-step-count estimate)",
-     "UNVERIFIED", "fvc::surfaceSum and wedge amaxSf boundary values not read"),
+    ("run_controls", "wedge faces enter fvc::surfaceSum(amaxSf); at W = 0 amaxSf = c|Sf|/2 on a wedge face, "
+     "(|u|+c)|Sf|/2 on a subsonic face, |u||Sf| on a supersonic face, so Co is half the classical CFL",
+     "UNVERIFIED", "installed /opt/openfoam13 fvcSurfaceIntegrate.C:194-210, shockFluid fluxPredictor.C:92-125"),
+    ("system/controlDict", "maxCo 0.2 (template v2): EMPIRICAL; maxCo 0.5 is linearly unstable in the throat-arc "
+     "cells (L1 serial and L2 6-rank crash with SIGFPE in fluxPredictor sqrt)", "UNVERIFIED",
+     "MEASURED /scratch/rrs/exp/L1orig (rc 136 at 7.374e-4 s), job_29 L2; L2co02, L1orig_co02, L2fix/L2fixR "
+     "stable at 0.2; see the manifest numerics_decisions"),
+    ("0/p, 0/T, 0/U", "internalField nonuniform List<scalar|vector> in blockMesh cell order (block by block, axial "
+     "index fastest inside a block)", "UNVERIFIED", "blockCreate.C cell ordering not re-read; checked by the "
+     "cell-centre fixture test (tests/components/nozzle/fixtures/cellcentres_*.npz from blockMesh + "
+     "writeCellCentres)"),
 ]
 
 BC_REQUIRED = {"totalPressure": {"p0"}, "totalTemperature": {"gamma", "T0"}, "waveTransmissive": {"gamma"},
                "inletOutlet": {"inletValue"}, "fixedValue": {"value"}, "zeroGradient": set(), "slip": set(),
-               "wedge": set(), "empty": set(), "calculated": {"value"}}
+               "wedge": set(), "empty": set(), "calculated": {"value"},
+               "directionMixed": {"refValue", "refGradient", "valueFraction"}}
 CONSTRAINT_TYPES = {"wedge", "empty"}
 
 
@@ -871,7 +904,7 @@ def render_block_mesh(V, B, nx, nr, F):
             "blocks\n(\n" + bl + "\n);\n\ndefaultPatch\n{\n    type empty;\n}\n\nboundary\n(\n" + bnd + ");\n" + FOOTER)
 
 
-def render_control(end_time, write_interval, delta_t, adjust=True, write_control="adjustableRunTime"):
+def render_control(end_time, write_interval, delta_t, adjust=True, write_control="adjustableRunTime", max_co=0.2):
     wi = str(int(write_interval)) if write_control == "timeStep" else fmt(write_interval)
     return foam_header("controlDict", "dictionary", "system") + f"""solver          shockFluid;
 
@@ -903,9 +936,11 @@ timePrecision   8;
 
 adjustTimeStep  {"yes" if adjust else "no"};
 
-maxCo           0.5;
+maxCo           {fmt(max_co)};
 
 maxDeltaT       1;
+
+runTimeModifiable yes;
 """ + FOOTER
 
 
@@ -1061,7 +1096,22 @@ def render_field(name, cls, dims, internal, bcs):
             "boundaryField\n{\n" + "\n".join(body) + "}\n" + FOOTER)
 
 
-def nonuniform(values, vector=False):
+def nonuniform(values, vector=False, digits=None):
+    """nonuniform List<scalar|vector>.  digits None: fmt (15 significant digits, exact boundary data); an integer:
+    that many significant digits (initial fields, template v2)."""
+    if digits is not None:
+        a = np.asarray(values, dtype=float)
+        if not np.all(np.isfinite(a)):
+            raise ValueError("non-finite list value")
+        spec = f".{int(digits)}g"
+
+        def f_(v):
+            return "0" if v == 0.0 else format(v, spec)
+        if vector:
+            items = "\n".join("(" + " ".join(f_(c) for c in row) + ")" for row in a.tolist())
+        else:
+            items = "\n".join(f_(v) for v in a.tolist())
+        return f"nonuniform List<{'vector' if vector else 'scalar'}> \n{len(a)}\n(\n{items}\n)\n"
     if vector:
         items = "\n".join("(" + " ".join(fmt(c) for c in v) + ")" for v in values)
         return f"nonuniform List<vector> \n{len(values)}\n(\n{items}\n)\n"
@@ -1069,37 +1119,56 @@ def nonuniform(values, vector=False):
     return f"nonuniform List<scalar> \n{len(values)}\n(\n{items}\n)\n"
 
 
-def field_bcs(p, inlet=None):
+INTERNAL_LIST_RE = re.compile(r"internalField\s+nonuniform\s+List<(scalar|vector)>\s*\n(\d+)\n\((.*?)\n\)\n;",
+                              re.S)
+
+
+def strip_internal_list(text):
+    """(text with a nonuniform internalField replaced by 'uniform 0', (kind, declared n, n entries)) so that the
+    dictionary checks do not tokenise large initial fields; (text, None) when the internal field is uniform."""
+    m = INTERNAL_LIST_RE.search(text)
+    if m is None:
+        return text, None
+    body = m.group(3).strip("\n")
+    n_items = 0 if not body else body.count("\n") + 1
+    return (text[:m.start()] + "internalField   uniform 0;" + text[m.end():],
+            (m.group(1), int(m.group(2)), n_items))
+
+
+def field_bcs(p, inlet=None, outlet=None):
+    """Boundary entries.  inlet: matched-family face lists (fixedValue) or None (total conditions).  outlet: dict
+    with the initial outlet face values p (nr) and U (nr x 3) from the Q1D initial state (template v2), else the
+    uniform v1 values."""
     g = fmt(p.get("bc_gamma", p["gamma"]))
     p0, T0, pi = fmt(p["p0_pa"]), fmt(p["T0_k"]), fmt(p["p_init_over_p0"] * p["p0_pa"])
+    out_p = f"uniform {pi}" if outlet is None else nonuniform(outlet["p"])
+    out_U = "uniform (0 0 0)" if outlet is None else nonuniform(outlet["U"], vector=True)
     wedge = [("type", "wedge")]
     empty = [("type", "empty")]
     if inlet is None:
         Pi = [("type", "totalPressure"), ("rho", "none"), ("psi", "psi"), ("gamma", g),
               ("p0", f"uniform {p0}"), ("value", f"uniform {p0}")]
         Ti = [("type", "totalTemperature"), ("gamma", g), ("T0", f"uniform {T0}"), ("value", f"uniform {T0}")]
-        Ui = [("type", "zeroGradient")]
+        # F1 (template v2): swirl-free inlet.  directionMixed with valueFraction zz = 1 fixes the out-of-wedge
+        # component U_z (circumferential at the inlet face centres, vertices_of) to 0 and extrapolates U_x and U_y
+        # (meridional pitch extrapolated: project choice).  A zeroGradient U lets every inflow face carry its own
+        # cell's swirl, which the wedge spin-up term -rho W U_r/r then compounds at |U_r|/r in the convergent.
+        Ui = [("type", "directionMixed"), ("refValue", "uniform (0 0 0)"), ("refGradient", "uniform (0 0 0)"),
+              ("valueFraction", "uniform (0 0 0 0 0 1)"), ("value", "uniform (0 0 0)")]
     else:
         Pi = [("type", "fixedValue"), ("value", nonuniform(inlet["p"]))]
         Ti = [("type", "fixedValue"), ("value", nonuniform(inlet["T"]))]
         Ui = [("type", "fixedValue"), ("value", nonuniform(inlet["U"], vector=True))]
     P = dict(inlet=Pi,
              outlet=[("type", "waveTransmissive"), ("field", "p"), ("psi", "psi"), ("gamma", g),
-                     ("value", f"uniform {pi}")],
+                     ("value", out_p)],
              wall=[("type", "zeroGradient")], wedgeFront=wedge, wedgeBack=wedge, defaultFaces=empty)
     T = dict(inlet=Ti, outlet=[("type", "zeroGradient")], wall=[("type", "zeroGradient")], wedgeFront=wedge,
              wedgeBack=wedge, defaultFaces=empty)
     U = dict(inlet=Ui,
-             outlet=[("type", "inletOutlet"), ("inletValue", "uniform (0 0 0)"), ("value", "uniform (0 0 0)")],
+             outlet=[("type", "inletOutlet"), ("inletValue", "uniform (0 0 0)"), ("value", out_U)],
              wall=[("type", "slip")], wedgeFront=wedge, wedgeBack=wedge, defaultFaces=empty)
     return P, T, U
-
-
-def render_ex_field():
-    calc = [("type", "calculated"), ("value", "uniform (1 0 0)")]
-    bcs = dict(inlet=calc, outlet=calc, wall=calc, wedgeFront=[("type", "wedge")], wedgeBack=[("type", "wedge")],
-               defaultFaces=[("type", "empty")])
-    return render_field("ex", "volVectorField", "[0 0 0 0 0 0 0]", "uniform (1 0 0)", bcs)
 
 
 _ALLRUN_CHECKS = f"""
@@ -1117,7 +1186,7 @@ check_ok()
 
 def render_allrun():
     return """#!/bin/sh
-cd "${0%/*}" || exit 1
+cd "$(dirname "$0")" || exit 1
 
 if [ "${WM_PROJECT_VERSION:-}" != "13" ]; then
     echo "This case targets OpenFOAM Foundation v13 (tag version-13)." >&2
@@ -1142,7 +1211,7 @@ fi
 
 def render_allclean():
     return """#!/bin/sh
-cd "${0%/*}" || exit 1
+cd "$(dirname "$0")" || exit 1
 
 . "$WM_PROJECT_DIR/bin/tools/CleanFunctions"
 
@@ -1157,31 +1226,119 @@ method          scotch;
 """ + FOOTER
 
 
-def render_slurm(case_id, n):
+# Slurm wall-time basis (fix-up of review MAJOR-3): maxCo 0.2 raised the step counts 2.5x, so a fixed 24 h limit
+# times out the L3 cases.  The job length is derived from the step estimate and long runs are chained.
+SLURM_BASIS = dict(
+    throughput_cell_steps_per_rank_s=5.14e5,
+    throughput_source=("MEASURED /scratch/rrs/exp/C_V3_L1 (XPS i7-13700H, 6 ranks, mpirun --bind-to core): 224,635 "
+                       "steps x 31,456 cells / (6 x 2292 s); cluster per-core speed NOT measured"),
+    safety_factor=2.0,
+    safety_basis=("INFERENCE: covers the ~10 % optimistic dt estimate (MEASURED L1 0.91, L2 0.90) and an "
+                  "unmeasured cluster core up to ~1.8x slower than the XPS P-core"),
+    max_job_h=24.0, max_job_basis="the previous template's limit; the site maximum is UNVERIFIED",
+    stop_margin_fraction=0.1, stop_margin_min_s=900)
+
+
+def slurm_plan(n_cells, n_steps, n_ranks, basis=None):
+    """Per-job wall time and expected number of chained jobs for one case."""
+    b = dict(SLURM_BASIS, **(basis or {}))
+    est_s = float(n_steps) * float(n_cells) / (float(n_ranks) * b["throughput_cell_steps_per_rank_s"])
+    need_s = b["safety_factor"] * est_s
+    job_s = need_s / (1.0 - b["stop_margin_fraction"]) + b["stop_margin_min_s"]
+    job_s = int(min(b["max_job_h"] * 3600.0, max(3600.0, 900.0 * math.ceil(job_s / 900.0))))
+    margin_s = int(max(b["stop_margin_min_s"], b["stop_margin_fraction"] * job_s))
+    n_jobs = max(1, int(math.ceil(need_s / (job_s - margin_s))))
+    return dict(estimated_run_s=est_s, required_with_safety_s=need_s, job_time_s=job_s,
+                job_time_hms="%d:%02d:%02d" % (job_s // 3600, job_s % 3600 // 60, job_s % 60),
+                stop_margin_s=margin_s, expected_jobs=n_jobs, max_jobs=2 * n_jobs + 2, n_ranks=int(n_ranks),
+                n_cells=int(n_cells), n_steps=float(n_steps), basis=b)
+
+
+def render_slurm(case_id, n, plan=None):
+    plan = plan or slurm_plan(1, 1, n)
     return f"""#!/bin/bash
 #SBATCH --job-name={case_id}
 #SBATCH --ntasks={n}
-#SBATCH --time=24:00:00
+#SBATCH --time={plan["job_time_hms"]}
 # UNVERIFIED site-specific template: load or source OpenFOAM Foundation v13 below before use.
 # module load openfoam/13
+# Wall time: {plan["estimated_run_s"] / 3600.0:.2f} h estimated ({plan["n_steps"]:.4g} steps x {plan["n_cells"]} cells,
+# {plan["basis"]["throughput_cell_steps_per_rank_s"]:.3g} cell-steps/s per rank MEASURED on the XPS), x{plan["basis"]["safety_factor"]:g} safety,
+# about {plan["expected_jobs"]} chained job(s) of {plan["job_time_hms"]}.  Each job sets stopAt writeNow {plan["stop_margin_s"]} s before its
+# limit (controlDict runTimeModifiable yes), then resubmits this script, which restarts from processor*/<latest>
+# (startFrom latestTime) without rerunning blockMesh or decomposePar.  Local use: RAOSIM_LAUNCHER="mpirun -np N"
+# RAOSIM_RESUBMIT=bash RAOSIM_JOB_S=<s> bash run_slurm.sbatch
 set -eu
 cd "${{SLURM_SUBMIT_DIR:-$(dirname "$0")}}"
 if [ "${{WM_PROJECT_VERSION:-}}" != "13" ]; then
     echo "OpenFOAM Foundation v13 environment not loaded" >&2
     exit 2
 fi
-blockMesh > log.blockMesh 2>&1
-if ! grep -Eq '{END_ERE}' log.blockMesh || grep -q '{FOAM_FATAL}' log.blockMesh; then
-    echo "blockMesh did not finish cleanly (log.blockMesh)" >&2
-    exit 3
+LAUNCH="${{RAOSIM_LAUNCHER:-srun}}"
+RESUBMIT="${{RAOSIM_RESUBMIT:-sbatch}}"
+JOB_S="${{RAOSIM_JOB_S:-{plan["job_time_s"]}}}"
+MARGIN_S="${{RAOSIM_MARGIN_S:-{plan["stop_margin_s"]}}}"
+MAX_JOBS="${{RAOSIM_MAX_JOBS:-{plan["max_jobs"]}}}"
+set_stop_at()
+{{
+    sed -i "s/^stopAt .*/stopAt          $1;/" system/controlDict
+}}
+latest_time()
+{{
+    ls -1 processor0 2>/dev/null | grep -E '^[0-9][0-9.eE+-]*$' | sort -g | tail -n 1
+}}
+if [ -d processor0 ]; then
+    echo "restart: processor0/ exists; skipping blockMesh, checkMesh and decomposePar (latest time $(latest_time))"
+else
+    blockMesh > log.blockMesh 2>&1
+    if ! grep -Eq '{END_ERE}' log.blockMesh || grep -q '{FOAM_FATAL}' log.blockMesh; then
+        echo "blockMesh did not finish cleanly (log.blockMesh)" >&2
+        exit 3
+    fi
+    checkMesh -allTopology -allGeometry > log.checkMesh 2>&1
+    if grep -Eq '{CHECKMESH_FAILED_ERE}' log.checkMesh || ! grep -Eq '{CHECKMESH_OK_ERE}' log.checkMesh; then
+        echo "checkMesh reported failed checks (log.checkMesh); checkMesh returns 0 regardless" >&2
+        exit 4
+    fi
+    decomposePar > log.decomposePar 2>&1
+    rm -f .raosim_job .raosim_stop_requested
+    : > log.foamRun
 fi
-checkMesh -allTopology -allGeometry > log.checkMesh 2>&1
-if grep -Eq '{CHECKMESH_FAILED_ERE}' log.checkMesh || ! grep -Eq '{CHECKMESH_OK_ERE}' log.checkMesh; then
-    echo "checkMesh reported failed checks (log.checkMesh); checkMesh returns 0 regardless" >&2
-    exit 4
+job=$(( $(cat .raosim_job 2>/dev/null || echo 0) + 1 ))
+echo "$job" > .raosim_job
+if [ "$job" -gt "$MAX_JOBS" ]; then
+    echo "chained-job limit $MAX_JOBS reached" >&2
+    exit 6
 fi
-decomposePar > log.decomposePar 2>&1
-srun foamRun -parallel > log.foamRun 2>&1
+t_before=$(latest_time)
+set_stop_at endTime
+rm -f .raosim_stop_requested
+(
+    trap 'kill "$s" 2>/dev/null; exit 0' TERM
+    sleep $((JOB_S - MARGIN_S)) & s=$!
+    wait "$s"
+    touch .raosim_stop_requested
+    set_stop_at writeNow
+) &
+watcher=$!
+echo "=== job $job start $(date -u +%FT%TZ) from time ${{t_before:-0}}" >> log.foamRun
+$LAUNCH foamRun -parallel >> log.foamRun 2>&1
+kill "$watcher" 2>/dev/null || true
+wait "$watcher" 2>/dev/null || true
+set_stop_at endTime
+if grep -q '{FOAM_FATAL}' log.foamRun; then
+    echo "foamRun log contains a fatal error (log.foamRun)" >&2
+    exit 5
+fi
+if [ -f .raosim_stop_requested ]; then
+    rm -f .raosim_stop_requested
+    if [ "$(latest_time)" = "$t_before" ]; then
+        echo "no new time directory in job $job; not resubmitting" >&2
+        exit 7
+    fi
+    $RESUBMIT run_slurm.sbatch
+    exit 0
+fi
 reconstructPar > log.reconstructPar 2>&1
 """
 
@@ -1219,44 +1376,58 @@ def _surface_object(name, patch, control, interval):
 """
 
 
-PROBE_FUNCTIONS = """
-readEx
-{
-    type            readFields;
-    libs            ("libfieldFunctionObjects.so");
-    fields          (ex);
-    executeControl  timeStep;
-    executeInterval 1;
-    writeControl    timeStep;
-    writeInterval   1;
-}
-
-pEx
-{
-    type            multiply;
-    libs            ("libfieldFunctionObjects.so");
-    fields          (ex p);
-    result          pEx;
-    executeControl  timeStep;
-    executeInterval 1;
-    writeControl    writeTime;
-}
-
-wallFxProbe
-{
-    type            surfaceFieldValue;
-    libs            ("libfieldFunctionObjects.so");
-    patch           wall;
-    fields          (pEx);
-    operation       areaNormalIntegrate;
-    writeFields     false;
-    writeControl    timeStep;
-    writeInterval   1;
-}
-"""
+def _fo(name, entries):
+    body = "".join(f"    {k:<16}{v};\n" for k, v in entries)
+    return f"{name}\n{{\n{body}}}\n"
 
 
-def render_functions(X, R, half, rt=None, surface_control=("writeTime", 1), probe=False):
+_LIB = ("libs", '("libfieldFunctionObjects.so")')
+_EVERY_STEP = (("writeControl", "timeStep"), ("writeInterval", "1"))
+
+
+def monitor_functions(every=10):
+    """Template v2 monitors (fix F4), in execution order (functionObjectList.C:394-408 executes then writes each
+    object in list order; timeControl.C:262-268 fires timeStep controls on timeIndex % interval == 0, so objects
+    with the same interval act on the same steps).
+
+    Every step: inlet/outlet momentum flux sum(phi U) and pressure integral, the uniform-ex pEx chain and the wall
+    axial pressure force W_x (CF_wall = (J_in - W_x)/(p0 A*)).  Every `every` steps: U components, magSqr(Uz), the
+    swirl max and volume-mean square, min T and p, and the inlet area-average U (flow-angle and inlet U_z monitor).
+    volFieldValue needs cellZone all (generatedCellZone.C:156)."""
+    n = str(int(every))
+    sfv = (("type", "surfaceFieldValue"), _LIB)
+    out = []
+    for side in ("inlet", "outlet"):
+        out.append(_fo(f"{side}J", sfv + (("patch", side), ("operation", "sum"), ("weightField", "phi"),
+                                          ("fields", "(U)"), ("writeFields", "false")) + _EVERY_STEP))
+        out.append(_fo(f"{side}P", sfv + (("patch", side), ("operation", "areaIntegrate"), ("fields", "(p)"),
+                                          ("writeFields", "false")) + _EVERY_STEP))
+    out.append(_fo("exU", (("type", "uniform"), _LIB, ("fieldType", "volVectorField"), ("field", "ex"),
+                           ("dimensions", "[0 0 0 0 0 0 0]"), ("value", "(1 0 0)"), ("executeControl", "timeStep"),
+                           ("executeInterval", "1"), ("writeControl", "writeTime"))))
+    out.append(_fo("pEx", (("type", "multiply"), _LIB, ("fields", "(ex p)"), ("result", "pEx"),
+                           ("executeControl", "timeStep"), ("executeInterval", "1"), ("writeControl", "writeTime"))))
+    out.append(_fo("wallFxProbe", sfv + (("patch", "wall"), ("fields", "(pEx)"), ("operation", "areaNormalIntegrate"),
+                                         ("writeFields", "false")) + _EVERY_STEP))
+    exe = (("executeControl", "timeStep"), ("executeInterval", n))
+    wr = (("writeControl", "timeStep"), ("writeInterval", n))
+    out.append(_fo("UzComponents", (("type", "components"), _LIB, ("field", "U")) + exe
+                   + (("writeControl", "writeTime"),)))
+    out.append(_fo("UzSqr", (("type", "magSqr"), _LIB, ("field", "Uz")) + exe + (("writeControl", "writeTime"),)))
+    vfv = (("type", "volFieldValue"), _LIB, ("cellZone", "all"), ("writeFields", "false"))
+    out.append(_fo("swirlMax", vfv + (("fields", "(Uz)"), ("operation", "maxMag")) + exe + wr))
+    out.append(_fo("swirlMeanSqr", vfv + (("fields", "(magSqr(Uz))"), ("operation", "volAverage")) + exe + wr))
+    out.append(_fo("Tmin", vfv + (("fields", "(T p)"), ("operation", "min")) + exe + wr))
+    out.append(_fo("inletU", sfv + (("patch", "inlet"), ("operation", "areaAverage"), ("fields", "(U)"),
+                                    ("writeFields", "false")) + exe + wr))
+    return "\n" + "\n".join(out)
+
+
+MONITOR_NAMES = ("inletJ", "inletP", "outletJ", "outletP", "exU", "pEx", "wallFxProbe", "UzComponents", "UzSqr",
+                 "swirlMax", "swirlMeanSqr", "Tmin", "inletU")
+
+
+def render_functions(X, R, half, rt=None, surface_control=("writeTime", 1), probe=False, monitor_every=10):
     sp = sample_points(X, R, half, rt)
 
     def pt(v):
@@ -1296,10 +1467,10 @@ def render_functions(X, R, half, rt=None, surface_control=("writeTime", 1), prob
     axis=x
 )
 
-{surf}""" + (PROBE_FUNCTIONS if probe else "") + FOOTER
+{surf}""" + monitor_functions(monitor_every) + FOOTER
 
 
-def output_contract(surface_control, probe=False):
+def output_contract(surface_control, probe=False, monitor_every=10):
     """Declared function-object outputs (cfd_output_contract) with expected relative paths."""
     ctl, iv = surface_control
     sfv = ("surfaceFieldValue", "timeStep", 1)
@@ -1320,34 +1491,69 @@ def output_contract(surface_control, probe=False):
            dict(name="gradp", type="grad", write_control="writeTime", write_interval=None,
                 expected_relative_paths=["<writeTime>/gradp"], evidence="etc grad:13-19; fieldExpression.C:53-56"),
            dict(name="writeCellCentres", type="writeCellCentres", write_control="writeTime", write_interval=None,
-                expected_relative_paths=["<writeTime>/C", "<writeTime>/Cx", "<writeTime>/Cy", "<writeTime>/Cz"],
+                expected_relative_paths=["<writeTime>/C", "<writeTime>/Ccx", "<writeTime>/Ccy", "<writeTime>/Ccz"],
                 evidence="etc writeCellCentres:15-19; writeCellCentres.C:71-114"),
            dict(name="exitPlaneLine", type="sets (graphUniform, raw)", write_control="writeTime", write_interval=None,
                 expected_relative_paths=["postProcessing/exitPlaneLine/<writeTime>/line*"],
                 evidence="graphUniform.cfg:9-21; sampledSets.C:96-100, 249-250; extension UNVERIFIED",
-                station="x = x_E - delta, delta = 0.1 x (last block length), from r = 1e-4 R_t to 0.999 r_wall cos(h)"),
+                station="x = x_E - delta, delta = 0.1 x (last block length), from r = 1e-4 R_t to 0.999 r_wall cos(h)",
+                note="U_z on this cellPoint line is NOT a swirl diagnostic (wedge point-field removal); use swirlMax, "
+                     "swirlMeanSqr and inletU"),
            dict(name="axisLine", type="sets (graphUniform, raw)", write_control="writeTime", write_interval=None,
                 expected_relative_paths=["postProcessing/axisLine/<writeTime>/line*"],
                 evidence="graphUniform.cfg:9-21; sampledSets.C:96-100, 249-250; extension UNVERIFIED",
-                station="r = 1e-4 R_t, x from x_in + 1e-3 L to x_E - 1e-3 L")]
+                station="r = 1e-4 R_t, x from x_in + 1e-3 L to x_E - 1e-3 L",
+                note="U_z on this cellPoint line is NOT a swirl diagnostic")]
     for n, pa in (("inletSurface", "inlet"), ("outletSurface", "outlet"), ("wallSurface", "wall")):
         out.append(dict(name=n, type="surfaces (patch, vtk ascii, interpolate false; fields p T U rho)",
                         write_control=ctl, write_interval=iv,
                         expected_relative_paths=[f"postProcessing/{n}/<time>/{pa}.vtk"],
                         evidence="surface.cfg:9-16; sampledSurfaces.C:168-173, 357, 376; vtkSurfaceWriter.C:70"))
-    if probe:
-        out += [dict(name="readEx", type="readFields", write_control="timeStep", write_interval=1,
-                     expected_relative_paths=[], evidence="readFields.C:67-71; no file output (registry only)"),
-                dict(name="pEx", type="multiply", write_control="writeTime", write_interval=None,
-                     expected_relative_paths=["<writeTime>/pEx"], evidence="multiply.C:75; result entry UNVERIFIED"),
-                dict(name="wallFxProbe", type="surfaceFieldValue (areaNormalIntegrate pEx on wall)",
-                     write_control="timeStep", write_interval=1,
-                     expected_relative_paths=["postProcessing/wallFxProbe/<startTime>/surfaceFieldValue.dat"],
-                     evidence="surfaceFieldValue.C:87, 480-484 (medium confidence chain; probe only)")]
+    sfv_path = "postProcessing/{}/<startTime>/surfaceFieldValue.dat"
+    vfv_path = "postProcessing/{}/<startTime>/volFieldValue.dat"
+    ev = "installed /opt/openfoam13 surfaceFieldValue.C / volFieldValue.C; runtime-exercised in L2fixR (UNVERIFIED)"
+    for name, what in (("inletJ", "sum(phi U) on inlet (momentum flux, outward S_f)"),
+                       ("inletP", "areaIntegrate(p) on inlet"),
+                       ("outletJ", "sum(phi U) on outlet (momentum flux, outward S_f)"),
+                       ("outletP", "areaIntegrate(p) on outlet")):
+        out.append(dict(name=name, type=f"surfaceFieldValue ({what})", write_control="timeStep", write_interval=1,
+                        expected_relative_paths=[sfv_path.format(name)], evidence=ev, monitor=True))
+    out += [dict(name="exU", type="uniform (volVectorField ex = (1 0 0))", write_control="writeTime",
+                 write_interval=None, expected_relative_paths=["<writeTime>/ex"],
+                 evidence="installed uniform.C:137-140 (UNVERIFIED); replaces the v1 readFields probe", monitor=True),
+            dict(name="pEx", type="multiply (ex p)", write_control="writeTime", write_interval=None,
+                 expected_relative_paths=["<writeTime>/pEx"], evidence="multiply.C:75", monitor=True),
+            dict(name="wallFxProbe", type="surfaceFieldValue (areaNormalIntegrate pEx on wall)",
+                 write_control="timeStep", write_interval=1,
+                 expected_relative_paths=[sfv_path.format("wallFxProbe")],
+                 evidence="surfaceFieldValue.C:87, 480-484; W_x per step for CF_wall", monitor=True),
+            dict(name="UzComponents", type="components (U -> Ux Uy Uz)", write_control="writeTime",
+                 write_interval=None, expected_relative_paths=["<writeTime>/Uz"],
+                 evidence="installed components FO; executes every monitor interval", monitor=True),
+            dict(name="UzSqr", type="magSqr (Uz)", write_control="writeTime", write_interval=None,
+                 expected_relative_paths=[],
+                 evidence=("writes magSqr(Uz) at write times (not checked); the monitors also write ex, pEx, Ux, Uy, "
+                           "Uz into write times, which the extractors ignore"), monitor=True)]
+    for name, what in (("swirlMax", "maxMag(Uz)"), ("swirlMeanSqr", "volAverage(magSqr(Uz))"),
+                       ("Tmin", "min(T), min(p)")):
+        out.append(dict(name=name, type=f"volFieldValue ({what}, cellZone all)", write_control="timeStep",
+                        write_interval=monitor_every, expected_relative_paths=[vfv_path.format(name)], evidence=ev,
+                        monitor=True))
+    out.append(dict(name="inletU", type="surfaceFieldValue (areaAverage U on inlet; flow angle and inlet U_z)",
+                    write_control="timeStep", write_interval=monitor_every,
+                    expected_relative_paths=[sfv_path.format("inletU")], evidence=ev, monitor=True))
     return out
 
 
-def timestep_estimate(X, R, nx, nr, half, p, Rt, end_time):
+def timestep_estimate(X, R, nx, nr, half, p, Rt, end_time, max_co=None):
+    """A-priori minimum time step of the shockFluid Courant control along the 1-D isentropic state (template v2).
+
+    shockFluid: Co = 0.5 sum_f(amaxSf)/V dt (shockFluid.C:50-56, 202-205) with the Kurganov amaxSf
+    (fluxPredictor.C:92-125) = (|u_n| + c)|S|/2 at a subsonic face, |u_n||S| at a supersonic face and c|S|/2 on the
+    radial and wedge faces (u_n = 0 there); wedge faces enter the sum (fvcSurfaceIntegrate.C:194-210).  Per cell:
+    Co/dt = f/dx + 0.25 c s_r/V + 0.5 c dx dr/V with f = 0.5(|u| + c) (M < 1) or |u| (M >= 1), s_r the sum of the
+    two radial face areas; the last (wedge) term only for 'with_wedge_faces'.  dt_min = maxCo / max(Co/dt)."""
+    max_co = float(p.get("max_co", DEFAULTS["max_co"]) if max_co is None else max_co)
     g = p.get("bc_gamma", p["gamma"])
     Rgas = R_UNIVERSAL / p["mol_weight"]
     sa = math.sin(2 * half)
@@ -1356,6 +1562,7 @@ def timestep_estimate(X, R, nx, nr, half, p, Rt, end_time):
     T = p["T0_k"] / (1.0 + 0.5 * (g - 1.0) * M * M)
     c = np.sqrt(g * Rgas * T)
     u = M * c
+    f = np.where(M < 1.0, 0.5 * (np.abs(u) + c), np.abs(u))
     dx = (X[1:] - X[:-1]) / np.asarray(nx)
     dr = rm / nr
     best = {"meridional": (0.0, None), "with_wedge_faces": (0.0, None)}
@@ -1363,19 +1570,22 @@ def timestep_estimate(X, R, nx, nr, half, p, Rt, end_time):
         r1, r2 = j * dr, (j + 1) * dr
         V = dx * 0.5 * (r2 * r2 - r1 * r1) * sa
         s_r = dx * 2.0 * math.sin(half) * (r1 + r2)
-        mer = (np.abs(u) + c) / dx + 0.5 * c * s_r / V
-        wed = mer + c * dx * dr / V
+        mer = f / dx + 0.25 * c * s_r / V
+        wed = mer + 0.5 * c * dx * dr / V
         for key, val in (("meridional", mer), ("with_wedge_faces", wed)):
             k = int(np.argmax(val))
             if val[k] > best[key][0]:
                 best[key] = (float(val[k]), dict(block=k, radial_index=j, x=float(xm[k]), M=float(M[k])))
     out = {}
     for key, (val, where) in best.items():
-        dt = 0.5 / val
+        dt = max_co / val
         out[key] = dict(dt_min_s=dt, n_steps_to_end_time=end_time / dt, limiting_cell=where)
-    out["method"] = ("Co = 0.5 sum(amaxSf)/V dt with amaxSf = (|u_n| + c)|Sf| from the 1-D isentropic state at each "
-                     "block (u along x; constant gamma = BC gamma); maxCo 0.5; 'with_wedge_faces' adds c|Sf| on the "
-                     "two wedge faces")
+    out["max_co"] = max_co
+    out["method"] = ("shockFluid Co = 0.5 sum(amaxSf)/V dt with Kurganov amaxSf = (|u|+c)|S|/2 subsonic, |u||S| "
+                     "supersonic, c|S|/2 on radial and wedge faces at rest (fluxPredictor.C:92-125); Co is half the "
+                     f"classical CFL; 1-D isentropic state per block (u along x, constant gamma = BC gamma); "
+                     f"maxCo = {fmt(max_co)}; 'with_wedge_faces' adds the two wedge faces "
+                     "(fvcSurfaceIntegrate.C:194-210)")
     return out
 
 
@@ -1561,9 +1771,14 @@ def static_checks(files, V, Bk, F, nx, nr, half, X, R):
     res = {}
     parsed = {}
     bal = {}
+    internal = {}
     for path, txt in files.items():
         if not path.startswith(("system/", "constant/", "0/")):
             continue
+        if path.startswith("0/"):
+            txt, info = strip_internal_list(txt)
+            if info is not None:
+                internal[path] = info
         bal[path] = balance_ok(txt)
         try:
             parsed[path] = parse_foam(txt)
@@ -1695,6 +1910,10 @@ def static_checks(files, V, Bk, F, nx, nr, half, X, R):
         cell_dr.append(np.array([R[k], R[k + 1]]).max() / nr)
     cv = np.concatenate(cell_v)
     res["n_cells"] = int(cv.size)
+    res["internal_field_lists"] = {k: list(v) for k, v in sorted(internal.items())}
+    res["internal_field_lists_ok"] = all(n == m == cv.size for _, n, m in internal.values())
+    vfv = [fo for fo in fos if fo["kind"] == "dict" and fo["template"] == "volFieldValue"]
+    res["volFieldValue_cellZone_all"] = all(fo["dict"].get("cellZone") == ["all"] for fo in vfv)
     res["cell_volumes_positive"] = bool(np.all(cv > 0))
     res["cell_volume_min_m3"] = float(cv.min())
     res["cell_volume_sum_vs_block_sum_rel"] = float(abs(cv.sum() / bv.sum() - 1.0))
@@ -1703,7 +1922,7 @@ def static_checks(files, V, Bk, F, nx, nr, half, X, R):
     res["max_adjacent_axial_size_ratio"] = float(np.max(np.maximum(dx_all[1:] / dx_all[:-1], dx_all[:-1] / dx_all[1:])))
     res["radial_cell_size_max_m"] = float(max(cell_dr))
     res["max_cell_aspect_dr_over_dx"] = float(max(max(R[k], R[k + 1]) / nr / (L[k] / nx[k]) for k in range(len(Bk))))
-    res["all_pass"] = all(res[k] for k in ("braces_balanced_and_parsed", "foamfile_headers_ok", "patch_sets_identical",
+    res["all_pass"] = (all(res[k] for k in ("braces_balanced_and_parsed", "foamfile_headers_ok", "patch_sets_identical",
                                             "function_templates_known", "function_patch_references_exist",
                                             "function_object_names_unique", "no_forbidden_function_objects_when_mu_zero",
                                             "nonuniform_list_lengths_ok", "sample_points_inside_domain",
@@ -1711,7 +1930,9 @@ def static_checks(files, V, Bk, F, nx, nr, half, X, R):
                                             "vertex_count_matches", "block_count_matches",
                                             "block_vertex_indices_valid", "collapsed_vertices_only_on_axis",
                                             "wedge_angle_ok", "wedge_symmetric_about_xy_plane", "wedge_faces_planar",
-                                            "block_volumes_positive", "cell_volumes_positive")) and res["thermo"]["ok"]
+                                            "block_volumes_positive", "cell_volumes_positive",
+                                            "internal_field_lists_ok", "volFieldValue_cellZone_all"))
+                      and res["thermo"]["ok"])
     return res
 
 
@@ -1739,6 +1960,166 @@ def cell_points(Vb, nx, nr):
     G = sum(ci[..., None] * Vb[i] for i, ci in enumerate(c))
     idx = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0), (0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)]
     return np.stack([G[di:di + nx, dj:dj + nr, dk] for di, dj, dk in idx], axis=2)
+
+
+def polyhedron_centroid(P):
+    """Volume centroid of hexahedra (..., 8, 3) (collapsed axis vertices allowed) from the face-centre pyramid
+    decomposition used by polyhedron_volume."""
+    faces = [(0, 4, 7, 3), (1, 2, 6, 5), (0, 1, 5, 4), (3, 7, 6, 2), (0, 3, 2, 1), (4, 5, 6, 7)]
+    ref = P.mean(axis=-2)
+    vol = np.zeros(P.shape[:-2])
+    mom = np.zeros(P.shape[:-2] + (3,))
+    for fc in faces:
+        Q = P[..., fc, :]
+        c = Q.mean(axis=-2)
+        for i in range(4):
+            a, b = Q[..., i, :], Q[..., (i + 1) % 4, :]
+            v = np.einsum("...i,...i->...", a - ref, np.cross(b - ref, c - ref)) / 6.0
+            vol += v
+            mom += v[..., None] * (ref + a + b + c) / 4.0
+    return mom / vol[..., None]
+
+
+def cell_centres(V, Bk, nx, nr):
+    """Cell centroids (n_cells, 3) in blockMesh cell order: block by block; inside a block the axial index i is
+    fastest, then the radial index j (cell = offset_k + i + nx_k j).  cell_points returns (nx, nr) in C order, so it
+    is transposed before ravel; this matters for axial_cells_per_block > 1."""
+    Vn = np.asarray(V, float)
+    out = []
+    for k, b in enumerate(Bk):
+        cp_ = cell_points(Vn[list(b)], int(nx[k]), int(nr))
+        out.append(np.transpose(polyhedron_centroid(cp_), (1, 0, 2)).reshape(-1, 3))
+    return np.concatenate(out)
+
+
+def q1d_isentrope_p(q1d, T):
+    """Static pressure on the isentrope through (p0, T0): constant gamma p0 (T/T0)^(g/(g-1)); NASA-7
+    p0 exp(s_R(T) - s_R(T0)) (as Q1D._G)."""
+    T = np.asarray(T, float)
+    if q1d.gas["model"] == "nasa7_frozen":
+        return q1d.p0 * np.exp(q1d.n7.s_R(T) - q1d.s0)
+    g = q1d.gas["gamma"]
+    return q1d.p0 * (T / q1d.T0) ** (g / (g - 1.0))
+
+
+def q1d_state_at(x, y, X, R, Rt, q1d):
+    """Quasi-1-D isentropic (p, T, U) at points (x, y) of the meridional plane: area ratio (r_w(x)/R_t)^2 with
+    r_w = np.interp(x, X, R), subsonic for x <= 0 and supersonic for x > 0 (the flow_through rule), velocity
+    magnitude u along the one-parameter sink-like direction U_y/U_x = s = (y/r_w) dr_w/dx with dr_w/dx =
+    np.gradient(R, X) interpolated at x, and U_z = 0 exactly."""
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    rw = np.interp(x, X, R)
+    st = q1d.state((rw / Rt) ** 2, x > 0.0)
+    T, u = st["T"], st["u"]
+    p = q1d_isentrope_p(q1d, T)
+    s = (y / rw) * np.interp(x, X, np.gradient(R, X))
+    cth = 1.0 / np.sqrt(1.0 + s * s)
+    U = np.stack([u * cth, u * s * cth, np.zeros_like(u)], axis=1)
+    return p, T, U, st["M"]
+
+
+def q1d_initial_fields(V, Bk, nx, nr, X, R, Rt, q1d, half):
+    """F3 (template v2): quasi-1-D isentropic initial interior in blockMesh cell order, plus the outlet face values
+    (waveTransmissive p value and inletOutlet U value) from the same state at the outlet face centres."""
+    C = cell_centres(V, Bk, nx, nr)
+    p, T, U, M = q1d_state_at(C[:, 0], np.hypot(C[:, 1], C[:, 2]), X, R, Rt, q1d)
+    Co, _ = end_faces(np.asarray(X, float), np.asarray(R, float), int(nr), half, "outlet")
+    po, To, Uo, Mo = q1d_state_at(Co[:, 0], Co[:, 1], X, R, Rt, q1d)
+    return dict(p=p, T=T, U=U, M=M, centres=C, outlet=dict(p=po, U=Uo, T=To))
+
+
+def inlet_column_cells(nx, nr):
+    """Cell indices of the first axial cell of every radial row (the cells next to the inlet patch), in radial order
+    j = 0..nr-1 (block 0, i = 0: cell = nx_0 j)."""
+    return int(np.asarray(nx)[0]) * np.arange(int(nr))
+
+
+def area_average_angle_deg(U, Sf):
+    """Meridional flow angle atan2(U_y, U_x) of the |Sf|-weighted mean vector, i.e. the statistic the inletU
+    surfaceFieldValue areaAverage monitor reports (sum |Sf| U / sum |Sf|)."""
+    a = np.linalg.norm(np.asarray(Sf, float), axis=1)
+    U = np.asarray(U, float)
+    return float(np.degrees(np.arctan2(np.sum(a * U[:, 1]), np.sum(a * U[:, 0]))))
+
+
+def inlet_flow_angles(X, R, nx, nr, half, Rt, q1d, U_ic):
+    """Inlet meridional flow-angle references (fix-up of review MAJOR-1).  The inletU monitor is an areaAverage, so
+    the reference that is compared with it is the angle of the |Sf|-weighted mean vector; the v2 value (unweighted
+    mean of per-face angles, -25.1 deg at nozzleB_fullconv_L1) was a different statistic (-32.7 deg there)."""
+    X, R = np.asarray(X, float), np.asarray(R, float)
+    Ci, Si = end_faces(X, R, int(nr), half, "inlet")
+    _, _, Ui_ref, _ = q1d_state_at(Ci[:, 0], Ci[:, 1], X, R, Rt, q1d)
+    Ucol = np.asarray(U_ic, float)[inlet_column_cells(nx, nr)]
+    return dict(
+        inlet_flow_angle_reference_deg=area_average_angle_deg(Ui_ref, Si),
+        inlet_flow_angle_reference_rule=(
+            "atan2(sum |Sf| U_y, sum |Sf| U_x) over the inlet faces of the F3 sink-like direction at the face "
+            "centres; the same statistic as the inletU areaAverage(U) monitor, which is what it is compared with"),
+        inlet_flow_angle_ic_area_average_deg=area_average_angle_deg(Ucol, Si),
+        inlet_flow_angle_ic_area_average_rule=(
+            "areaAverage angle of the initial U in the inlet-column cells; directionMixed extrapolates U_x/U_y from "
+            "these cells, so this is the first inletU monitor row (MEASURED C_V3_L1: -32.73 deg)"),
+        inlet_flow_angle_face_mean_deg=float(np.degrees(np.arctan2(Ui_ref[:, 1], Ui_ref[:, 0])).mean()),
+        inlet_flow_angle_face_mean_rule=("unweighted mean of per-face atan2(U_y, U_x) (the template-v2 statistic); "
+                                         "NOT comparable with the areaAverage monitor, kept for traceability"),
+        inlet_flow_angle_revisit_trigger=(
+            "decision D-inlet-pitch: if the settled inletU angle minus inlet_flow_angle_reference_deg differs "
+            "between mesh levels by more than 0.1 deg, revisit the extrapolated-pitch inlet (verify_protocol F1)"))
+
+
+# --------------------------------------------------------------------------- numerics decision record (v2)
+COURANT_DEFINITION = ("shockFluid Co = 0.5 sum_f(amaxSf)/V dt (CODE shockFluid.C:50-56, 202-205) with the Kurganov "
+                      "amaxSf = (|u_n|+c)|S|/2 at subsonic faces, |u_n||S| at supersonic faces and c|S|/2 on wedge "
+                      "faces with W = 0 (CODE fluxPredictor.C:92-125); wedge faces enter the sum (CODE "
+                      "fvcSurfaceIntegrate.C:194-210), so dt is set by the axis prism cell; Co is HALF the classical "
+                      "CFL (Co_x = 0.5 (|u|+c) dt/dx at a subsonic face)")
+MAXCO_BASIS = ("EMPIRICAL setting 0.2. MEASURED: maxCo 0.5 crashes L1 (serial, /scratch/rrs/exp/L1orig, SIGFPE at "
+               "7.374e-4 s) and L2 (job 29, 6.5279e-4 s) through a linear instability of the forward-Euler "
+               "Kurganov/vanLeer update in the throat-arc cells (14-15 %/step growth at rest at L2); maxCo 0.2 is "
+               "stable in L2co02, L1orig_co02, L2fix/L2fixR (to 1.8e-3 s) and L1fix (5.5 T_ft). SOURCE Greenshields "
+               "2010 PDF p.8, p.10 (inviscid tests at CFL 0.2). It EXCEEDS the KT 2000 Thm 5.1 / KNP 2001 Thm 3.1 "
+               "1/8 bound (classical CFL; = Co_x 0.0625) by about 2x in the arc cells (INFERENCE: the 2-D margin "
+               "relies on the axis wedge term and on the Q1D initial state). v13 tutorials with adjustTimeStep: "
+               "forwardStep, obliqueShock, movingCone 0.2, LadenburgJet60psi 0.5 (viscous); shockTube, wedge15Ma5, "
+               "diffuserIntake fixed deltaT; biconic25-55Run35 LTS 0.5")
+IC_BASIS = ("PROJECT CHOICE: the Q1D start removes the at-rest phase in which the arc instability grows, the starting "
+            "shock through the arc and the resident-gas slug (MEASURED 5963 K at L1, 7467 K at L2, above the "
+            "manufactured JANAF Thigh 3800 K); it is part of the maxCo 0.2 margin (MEASURED 1-D model: at rest "
+            "Co 0.2 still grows 1.74 %/step) and NOT a cure alone (MEASURED L2q1d at maxCo 0.5 violently noisy). "
+            "SOURCE Anderson MCF App. B PDF p.739; Nasuti & Onofri 2017 Sec 6.2 PDF p.66. Grid sequencing is "
+            "accepted practice (SOURCE NPARC spatial-convergence page; ITTC 7.5-03-01-01 PDF p.5, p.10-11) and is "
+            "declined because the explicit solver's settling after mapping is T_ft-scale (MEASURED L2map)")
+
+
+def numerics_decisions(max_co, total_conditions_inlet=True):
+    """Per-case decision record of the template-v2 numerics (fix F6; protocol traceability)."""
+    return dict(
+        courant_definition=COURANT_DEFINITION,
+        maxCo=max_co, maxCo_basis=MAXCO_BASIS,
+        kt_knp_bound=("SOURCE KT 2000 Thm 5.1 (PDF p.16-17), KNP 2001 Thm 3.1 (PDF p.15): 1/8 per direction in "
+                      "classical units (Co_x 0.0625); maxCo 0.2 puts the arc cells at classical CFL ~0.26 (Co_x "
+                      "~0.13), about 2x above it"),
+        inlet_velocity=(("directionMixed zz: U_z = 0, meridional pitch extrapolated (project choice; sink-flow "
+                         "direction is the alternative, not adopted). pressureDirectedInletOutletVelocity is "
+                         "self-referential in shockFluid and pressureInletOutletVelocity fixes the tangential velocity "
+                         "(MEASURED L1r_piov mdot jump to 32.06); both are excluded") if total_conditions_inlet else
+                        "matched family: fixedValue plane data (unchanged)"),
+        initial_conditions=IC_BASIS,
+        outer_correctors=("PIMPLE {} kept (nOuterCorrectors 1). MEASURED 1-D model: nOuterCorrectors 2 blows up at "
+                          "Co 0.3-0.5"),
+        fv_constraints="none: limitTemperature/limitPressure would hide the second-law violation that signals the "
+                       "instability",
+        patch_group_warning="'Removing patchGroup wall which clashes with patch 2' is benign for an inviscid case "
+                            "(INFERENCE)",
+        cfd_moc_gap=("OPEN: CFD wall p 5-24 % below the MOC at x 0.25-0.6 R_t and 3-5 % at 0.8-1.0 (MEASURED "
+                     "B2_tmp/wallcc.py); C_F gap -1.3 % to be reconciled after the A* (flat wedge vs pi R_t^2) and "
+                     "C_D conventions; the recompression after arc end B is most likely numerical (13x axial stretch "
+                     "after B, writer station rule)"),
+        stationarity=("original gates unchanged (PREREGISTERED_POLICY_REV2); the v2 report-only diagnostics "
+                      "(moc_ext_cfd_uncertainty.stationarity_report_v2) are reported alongside: owner decisions "
+                      "D-stat-1, D-stat-2"),
+        cost=("INFERENCE: about 0.5 M steps at L1, 1 M at L2 and 2 M at L3 for 10 T_ft at maxCo 0.2, so an L4 level "
+              "(D12) is likely unaffordable"))
 
 
 # --------------------------------------------------------------------------- package
@@ -1773,7 +2154,9 @@ def build_package(src, p, level_name, factor, X, R, sec, geo_diag, nx_coarse, sp
     level = spec.get("level", level_name)
     family = spec.get("family", "nozzleB_fullconv")
     case_id = spec.get("case_id", f"nozzleB_shockfluid_{level_name}")
-    tstep = timestep_estimate(X, R, nx, nr, half, pp, Rt, end_time)
+    max_co = float(p.get("max_co", DEFAULTS["max_co"]))
+    mon_every = int(p.get("monitor_every_steps", DEFAULTS["monitor_every_steps"]))
+    tstep = timestep_estimate(X, R, nx, nr, half, pp, Rt, end_time, max_co)
     inflow = dict(spec.get("inflow") or dict(mode="total_conditions"))
     inlet_values = inflow.pop("inlet_values", None)
     if inflow["mode"] == "supersonic_plane" and inlet_values is None:
@@ -1781,13 +2164,13 @@ def build_package(src, p, level_name, factor, X, R, sec, geo_diag, nx_coarse, sp
     n_sub = spec.get("n_subdomains") or \
         p["decompose_subdomains"][min(int(round(math.log2(factor))), len(p["decompose_subdomains"]) - 1)]
     if run_mode == "production":
-        control = render_control(end_time, t_ft, 1e-9)
+        control = render_control(end_time, t_ft, 1e-9, max_co=max_co)
         surface_control = ("adjustableRunTime", surf_dt)
         dry = None
     else:
         n_steps, every = spec.get("dry_run_steps", 10), spec.get("dry_run_write_every", 5)
         dt = 0.25 * tstep["with_wedge_faces"]["dt_min_s"]
-        control = render_control(n_steps * dt, every, dt, adjust=False, write_control="timeStep")
+        control = render_control(n_steps * dt, every, dt, adjust=False, write_control="timeStep", max_co=max_co)
         surface_control = ("timeStep", 1)
         dry = dict(n_steps=n_steps, write_every_steps=every, delta_t_s=dt,
                    delta_t_rule="0.25 x the with_wedge_faces Courant estimate (fixed, adjustTimeStep no)")
@@ -1801,18 +2184,20 @@ def build_package(src, p, level_name, factor, X, R, sec, geo_diag, nx_coarse, sp
         "constant/physicalProperties": (render_physical(gas["cp"], gas["mol_weight"]) if gas["model"] == "constant_gamma"
                                         else render_physical_janaf(gas["nasa7"], gas["mol_weight"])),
         "constant/momentumTransport": render_momentum(),
-        "system/functions": render_functions(X, R, half, Rt, surface_control, probe),
+        "system/functions": render_functions(X, R, half, Rt, surface_control, probe, mon_every),
     }
-    P_, T_, U_ = field_bcs(pp, inlet_values)
-    files["0/p"] = render_field("p", "volScalarField", "[1 -1 -2 0 0 0 0]",
-                                f"uniform {fmt(p['p_init_over_p0'] * p['p0_pa'])}", P_)
-    files["0/T"] = render_field("T", "volScalarField", "[0 0 0 1 0 0 0]", f"uniform {fmt(p['T0_k'])}", T_)
-    files["0/U"] = render_field("U", "volVectorField", "[0 1 -1 0 0 0 0]", "uniform (0 0 0)", U_)
-    if probe:
-        files["0/ex"] = render_ex_field()
+    ic = q1d_initial_fields(V, Bk, nx, nr, X, R, Rt, q1d, half)
+    P_, T_, U_ = field_bcs(pp, inlet_values, ic["outlet"])
+    files["0/p"] = render_field("p", "volScalarField", "[1 -1 -2 0 0 0 0]", nonuniform(ic["p"], digits=10), P_)
+    files["0/T"] = render_field("T", "volScalarField", "[0 0 0 1 0 0 0]", nonuniform(ic["T"], digits=10), T_)
+    files["0/U"] = render_field("U", "volVectorField", "[0 1 -1 0 0 0 0]", nonuniform(ic["U"], True, digits=10), U_)
+    inlet_angles = inlet_flow_angles(X, R, nx, nr, half, Rt, q1d, ic["U"])
     files["Allrun"] = render_allrun()
     files["Allclean"] = render_allclean()
-    files["run_slurm.sbatch"] = render_slurm(case_id, n_sub)
+    n_steps_run = (tstep["with_wedge_faces"]["n_steps_to_end_time"] if run_mode == "production"
+                   else dry["n_steps"])
+    slurm = slurm_plan(int(nr) * int(np.sum(nx)), n_steps_run, n_sub)
+    files["run_slurm.sbatch"] = render_slurm(case_id, n_sub, slurm)
     checks = static_checks(files, V, Bk, F, nx, nr, half, X, R)
     wt = wall_face_table(X, R, nx, half)
     npz = npz_bytes(wt)
@@ -1856,7 +2241,8 @@ def build_package(src, p, level_name, factor, X, R, sec, geo_diag, nx_coarse, sp
         flow_through_ratio_integral_over_L_Ue=ft["ratio_integral_over_L_Ue"], flow_through=ft,
         n_flow_through=p["n_flow_through"], end_time_s=end_time, field_write_interval_s=t_ft,
         surface_write_interval_s=surf_dt, surface_write_fraction=p["surface_write_fraction"],
-        stationarity=STATIONARITY, run_mode=run_mode, dry_run=dry)
+        stationarity=STATIONARITY, run_mode=run_mode, dry_run=dry,
+        slurm={k: v for k, v in slurm.items() if k != "basis"}, slurm_basis=slurm["basis"])
     manifest = dict(
         schema=MANIFEST_SCHEMA, schema_version=1, case_id=case_id, family=family, level=level,
         refinement=spec.get("refinement") or dict(factor=factor, turn_limit_deg=p["turn_limit_deg"],
@@ -1868,7 +2254,7 @@ def build_package(src, p, level_name, factor, X, R, sec, geo_diag, nx_coarse, sp
         run_controls=run_controls,
         normalization=dict(p0_pa=p["p0_pa"], T0_k=p["T0_k"], A_star_wedge_m2=a_star_wedge, mdot_1d_ideal_kg_s=mdot_1d,
                            note="A* is the flat-wedge throat triangle 0.5 R_t^2 sin(2h)"),
-        outputs=output_contract(surface_control, probe),
+        outputs=output_contract(surface_control, probe, mon_every),
         entry_evidence=[dict(file=f, entry=e, status=s, evidence=r) for f, e, s, r in ENTRY_EVIDENCE],
         unverified_entries=[dict(file=f, entry=e) for f, e, s, r in ENTRY_EVIDENCE if s == "UNVERIFIED"],
         status_label=STATUS_LABEL,
@@ -1879,19 +2265,36 @@ def build_package(src, p, level_name, factor, X, R, sec, geo_diag, nx_coarse, sp
         source_contour=spec.get("source_contour") or _default_source_contour(src),
         mesh_and_numerics=dict(n_blocks=len(Bk), n_vertices=len(V), radial_cells=nr, axial_cells=int(nx.sum()),
                                n_cells=checks["n_cells"], flux_scheme="Kurganov", reconstruction="vanLeer/vanLeerV",
-                               maxCo=0.5, throat_cell_aspect_ratio_dr_over_dx=checks["max_cell_aspect_dr_over_dx"],
+                               maxCo=max_co, courant_definition=COURANT_DEFINITION, maxCo_basis=MAXCO_BASIS,
+                               pimple="PIMPLE {} (one outer corrector: single-stage forward Euler); no fvConstraints",
+                               monitor_every_steps=mon_every,
+                               throat_cell_aspect_ratio_dr_over_dx=checks["max_cell_aspect_dr_over_dx"],
                                time_step_estimate=tstep,
                                role=spec.get("role", "GCI level" if p["wedge_total_deg"] == DEFAULTS["wedge_total_deg"]
                                              else "wedge-angle sensitivity (report-only)")),
-        initial_conditions=dict(p_over_p0=p["p_init_over_p0"], T_over_T0=1.0, U="0",
-                                note="uniform quiescent start; only the stationary state is compared"),
+        initial_conditions=dict(
+            kind="q1d_isentropic", branch="subsonic x <= 0, supersonic x > 0 (flow_through rule)",
+            direction="U_y/U_x = (r/r_w) dr_w/dx (dr_w/dx = np.gradient of the wall polyline), U_z = 0",
+            cell_order="blockMesh: block by block, axial index fastest inside a block",
+            p_min_over_p0=float(ic["p"].min() / p["p0_pa"]), p_exit_over_p0=float(ic["outlet"]["p"].mean() / p["p0_pa"]),
+            T_min_k=float(ic["T"].min()), T_max_k=float(ic["T"].max()), M_max=float(ic["M"].max()),
+            outlet_bc_values="waveTransmissive p value and inletOutlet U value = Q1D state at the outlet face centres",
+            p_init_over_p0_unused=p["p_init_over_p0"], basis=IC_BASIS,
+            note="only the stationary state is compared; T_ft windows are counted from t = 0 at every level"),
         boundary_conditions=dict(
-            inlet=("p totalPressure (psi, gamma) p0; T totalTemperature T0; U zeroGradient"
+            inlet=("p totalPressure (psi, gamma) p0; T totalTemperature T0; U directionMixed valueFraction zz = 1: "
+                   "U_z (circumferential at the inlet face centres) fixed to 0, U_x/U_y zeroGradient (meridional "
+                   "pitch extrapolated: deliberate project choice; the sink-flow direction is the "
+                   "characteristic-consistent alternative, not adopted)"
                    if inlet_values is None else "p, T, U fixedValue nonuniform lists at face-centroid radius"),
-            outlet="p waveTransmissive (gamma; no fieldInf/lInf); T zeroGradient; U inletOutlet",
+            outlet="p waveTransmissive (gamma; no fieldInf/lInf; value = Q1D exit state); T zeroGradient; U "
+                   "inletOutlet (value = Q1D exit state)",
+            **inlet_angles,
             wall="p zeroGradient; T zeroGradient; U slip", wedgeFront_wedgeBack="wedge",
             defaultFaces="empty (collapsed axis faces)"),
+        numerics_decisions=numerics_decisions(max_co, inlet_values is None),
         function_objects=dict(file="system/functions", forbidden_when_mu_zero=list(FORBIDDEN_WHEN_MU_ZERO),
+                              monitors=list(MONITOR_NAMES), monitor_every_steps=mon_every,
                               v13_reference_files_sha256=v13_refs_sha256()),
         static_checks=checks,
         gates=dict(static_dictionary_set_complete=True, static_checks_passed=bool(checks["all_pass"]),

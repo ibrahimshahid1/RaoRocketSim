@@ -100,23 +100,24 @@ def test_dry_run_controls_force_every_function_object(dryset):
         assert "adjustableRunTime" not in fn and E13.forbidden_function_objects({"system/functions": fn}) == []
 
 
-def test_probe_copy_has_pex_chain_main_copy_does_not(dryset):
+def test_pex_chain_in_every_copy_and_no_ex_file(dryset):
+    """Template v2: the uniform-ex pEx chain and the monitors are in every copy (production, dry run and probe);
+    the v1 readFields probe and its 0/ex file are gone."""
     for e in dryset["man"]["entries"]:
         d = dryset["out"] / e["dir"]
         fn = (d / "system/functions").read_text()
-        names = {fo["name"] for fo in E13.function_objects(E13.parse_foam(fn))}
-        probe = {"readEx", "pEx", "wallFxProbe"}
-        if e["variant"] == "probe":
-            assert probe <= names and (d / "0/ex").exists()
-            assert "operation       areaNormalIntegrate;" in fn and "result          pEx;" in fn
-        else:
-            assert not (probe & names) and not (d / "0/ex").exists()
+        names = [fo["name"] for fo in E13.function_objects(E13.parse_foam(fn))]
+        assert {"exU", "pEx", "wallFxProbe"} <= set(names) and "readEx" not in names
+        assert names.index("exU") < names.index("pEx") < names.index("wallFxProbe")
+        assert not (d / "0/ex").exists() and "readFields" not in fn
+        assert "operation       areaNormalIntegrate;" in fn and "result          pEx;" in fn
+        assert set(E13.MONITOR_NAMES) <= set(names)
 
 
 def test_allrun_dryrun_is_posix_and_captures_logs(dryset):
     for e in dryset["man"]["entries"]:
         txt = (dryset["out"] / e["dir"] / "Allrun.dryrun").read_text()
-        assert txt.startswith("#!/bin/sh\n")
+        assert txt.startswith("#!/bin/sh\n") and 'cd "$(dirname "$0")" || exit 1' in txt and "${0%/*}" not in txt
         for bashism in ("[[", "function ", "source ", "==", "$((", "<(", "&>"):
             assert bashism not in txt, bashism
         for cmd in ("blockMesh > log.blockMesh 2>&1", "checkMesh -allTopology -allGeometry > log.checkMesh 2>&1",
@@ -128,6 +129,7 @@ def test_allrun_dryrun_is_posix_and_captures_logs(dryset):
         assert E13.sha256_bytes(txt.encode()) == e["allrun_dryrun_sha256"]
     run = (dryset["out"] / "run_cfd0_dry_run.sh").read_text()
     assert run.startswith("#!/bin/sh\n") and "tar -czf cfd0_return.tar.gz" in run
+    assert 'cd "$(dirname "$0")" || exit 1' in run and "${0%/*}" not in run
     for e in dryset["man"]["entries"]:
         assert f"    {e['dir']} \\" in run
 

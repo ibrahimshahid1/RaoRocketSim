@@ -332,3 +332,103 @@ def test_code_fingerprint():
     fp = U.code_fingerprint()
     assert fp["moc_ext_cfd_uncertainty.py"] and fp["moc_ext_cfd_extract.py"]
     assert len(fp["combined"]) == 64 and fp["policy_sha256"] == U.POLICY_SHA256
+
+
+# --------------------------------------------------------------------------- stationarity report v2 (opus_c_fix F5)
+def _series(n=4000, t_ft=1e-3, drift=0.0, jitter=1e-7, seed=0):
+    rng = np.random.default_rng(seed)
+    t = np.linspace(0.0, 3 * t_ft, n)
+    cf = 1.55 * (1.0 + drift * t / t_ft + jitter * rng.standard_normal(n))
+    mo = 30.5 * (1.0 + jitter * rng.standard_normal(n))
+    mi = -mo * (1.0 + jitter * rng.standard_normal(n))
+    return dict(t_s=t, cf_wall=cf, cf_out=cf + jitter * rng.standard_normal(n), mdot_in_raw=mi, mdot_out_raw=mo)
+
+
+def _swirl(t, growth=0.0):
+    return dict(t_s=t, mean_sq=1e-3 * np.exp(growth * t / 1e-3) * (1.0 + 0.01 * np.sin(t * 7e4)),
+                max=0.5 * np.ones_like(t))
+
+
+def test_v2_report_passes_stationary_jitter():
+    ps = _series()
+    rep = U.stationarity_report_v2(ps, t_ft_s=1e-3, u_exit_m_s=2900.0, swirl=_swirl(ps["t_s"]),
+                                   inlet_uz=np.zeros(10))
+    assert rep["report_only"] and rep["status"] == U.PASS, rep["gates"]
+    assert rep["original"]["status"] in (U.PASS, U.FAIL) and "D-stat-1" in rep["owner_decisions"]
+    assert rep["gates"]["celik_relative"]["ok"] is None
+    rep2 = U.stationarity_report_v2(ps, t_ft_s=1e-3, e21=0.01, swirl=_swirl(ps["t_s"]))
+    assert rep2["gates"]["celik_relative"]["ok"] is True
+
+
+def test_v2_report_flags_drift_and_growing_swirl():
+    ps = _series(drift=1e-4)
+    rep = U.stationarity_report_v2(ps, t_ft_s=1e-3, swirl=_swirl(ps["t_s"]))
+    assert rep["status"] == U.FAIL and not rep["gates"]["cf_wall_drift"]["ok"]
+    ps = _series()
+    rep = U.stationarity_report_v2(ps, t_ft_s=1e-3, swirl=_swirl(ps["t_s"], growth=0.64))
+    assert rep["status"] == U.FAIL and not rep["gates"]["swirl"]["ok"]
+    assert rep["gates"]["swirl"]["monotone_rise_last5"] and rep["gates"]["swirl"]["last_over_first"] > 1.25
+    rep = U.stationarity_report_v2(ps, t_ft_s=1e-3, swirl=_swirl(ps["t_s"]), inlet_uz=[0.0, 1e-3])
+    assert not rep["gates"]["swirl"]["ok"]
+
+
+def test_v2_report_leaves_original_gate_unchanged():
+    ps = _series(drift=2e-5)
+    rep = U.stationarity_report_v2(ps, t_ft_s=1e-3)
+    orig = U.stationarity_check(ps["t_s"], ps["mdot_in_raw"], ps["mdot_out_raw"], ps["t_s"], ps["cf_out"], t_ft_s=1e-3)
+    assert json.dumps(rep["original"], sort_keys=True, default=str) == json.dumps(orig, sort_keys=True, default=str)
+    assert U.stationarity_thresholds() == {"mass_imbalance_max": 1e-4, "cf_drift_max": 1e-5}
+
+
+def test_v2_correlated_se_and_mser():
+    rng = np.random.default_rng(1)
+    y = rng.standard_normal(20000)
+    se, tau = U.correlated_se(y)
+    assert se == pytest.approx(1.0 / math.sqrt(len(y)), rel=0.2) and tau < 2.0
+    z = np.convolve(y, np.ones(50) / 50, mode="valid")
+    se_z, tau_z = U.correlated_se(z)
+    assert tau_z > 20
+    w = np.r_[np.linspace(5.0, 0.0, 200), 0.01 * rng.standard_normal(800)]
+    assert 150 <= U.mser_start(w) <= 260
+
+
+# --------------------------------------------------------------------------- fix-up: swirl ratio definitions (D-swirl-ratio)
+def test_v2_swirl_reports_both_ratio_definitions_and_growth():
+    ps = _series()
+    # mean-square growth x1.53 over the last T_ft (rms x1.24): the C_V3_L1 case that fails mean_sq, passes rms
+    g = math.log(1.53)
+    rep = U.stationarity_report_v2(ps, t_ft_s=1e-3, swirl=_swirl(ps["t_s"], growth=g))
+    sw = rep["gates"]["swirl"]
+    assert sw["ratio_basis"] == U.V2_SWIRL_POLICY["ratio_basis"] == "mean_sq"
+    assert "PENDING" in sw["ratio_basis_status"]
+    assert sw["last_over_first_rms"] == pytest.approx(math.sqrt(sw["last_over_first_mean_sq"]), rel=1e-12)
+    assert sw["last_over_first"] == sw["last_over_first_mean_sq"]
+    assert 1.25 < sw["last_over_first_mean_sq"] < 1.6 and sw["last_over_first_rms"] < 1.25
+    assert sw["mean_sq_growth_per_t_ft"] == pytest.approx(1.53, rel=0.03)
+    assert not sw["ok"] and sw["saturation"] == "bounded, saturation not established"
+    flat = U.stationarity_report_v2(ps, t_ft_s=1e-3, swirl=_swirl(ps["t_s"]))["gates"]["swirl"]
+    assert flat["ok"] and flat["saturation"].startswith("flat") and flat["mean_sq_growth_per_t_ft"] == pytest.approx(1.0, abs=0.02)
+
+
+def test_v2_swirl_rms_basis_switch(monkeypatch):
+    ps = _series()
+    monkeypatch.setitem(U.V2_SWIRL_POLICY, "ratio_basis", "rms")
+    sw = U.stationarity_report_v2(ps, t_ft_s=1e-3, swirl=_swirl(ps["t_s"], growth=math.log(1.53)))["gates"]["swirl"]
+    assert sw["last_over_first"] == sw["last_over_first_rms"] <= U.V2_SWIRL_POLICY["block_ratio_max"]
+    assert sw["monotone_rise_last5"] and not sw["ok"]  # the no-monotone-rise clause still applies on either basis
+    monkeypatch.setitem(U.V2_SWIRL_POLICY, "ratio_basis", "bogus")
+    with pytest.raises(ValueError):
+        U.stationarity_report_v2(ps, t_ft_s=1e-3, swirl=_swirl(ps["t_s"]))
+
+
+def test_v2_swirl_input_adapter_from_swirl_series_shape():
+    t = np.linspace(0.0, 3e-3, 300)
+    series = {"status": U.AVAILABLE, "swirlMeanSqr": {"t_s": t, "value": 1e-3 * np.ones_like(t)},
+              "swirlMax": {"t_s": t, "value": 0.5 * np.ones_like(t)},
+              "inletU": {"t_s": t, "U_z": np.zeros_like(t)}}
+    sw, uz = U.swirl_input(series)
+    assert set(sw) == {"t_s", "mean_sq", "max"} and np.all(uz == 0.0)
+    ps = _series()
+    rep = U.stationarity_report_v2(ps, t_ft_s=1e-3, u_exit_m_s=2100.0, swirl=sw, inlet_uz=uz)
+    assert rep["gates"]["swirl"]["ok"] and "block_mean_maxmag" in rep["gates"]["swirl"]
+    assert U.swirl_input({"status": U.UNAVAILABLE}) == (None, None)

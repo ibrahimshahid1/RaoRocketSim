@@ -668,3 +668,55 @@ def test_source_evidence_and_unverified_list():
     assert "src/sampling/sampledSurface/writers/vtk/vtkSurfaceWriter.C" in files
     assert all(e["status"].startswith(("V13_SOURCE", "V13_ETC_TEMPLATE")) for e in X.SOURCE_EVIDENCE)
     assert X.UNVERIFIED_FOR_CFD0 and X.OF_COMMIT == "65eda17ad4caa916bfd0606039db92509670f9f7"
+
+
+# --------------------------------------------------------------------------- writer template v2 monitors (opus_c_fix)
+def _write_monitors(case, t, p0=1e6, astar=0.01, drift=0.0):
+    n = len(t)
+    jin_x = -2.0e4 * np.ones(n)
+    pin = 1.0e5 * np.ones(n)
+    jout_x = 1.0e4 * np.ones(n)
+    pout = 2.0e3 * np.ones(n)
+    # J_in,o + J_out,o + W_x = 0
+    wx = -((jin_x - pin) + (jout_x + pout)) + drift * np.arange(n)
+    pp = case / "postProcessing"
+    for name, col, vals, vec in (("inletJ", "sum(U)", jin_x, True), ("outletJ", "sum(U)", jout_x, True),
+                                 ("inletP", "areaIntegrate(p)", pin, False), ("outletP", "areaIntegrate(p)", pout, False),
+                                 ("wallFxProbe", "areaNormalIntegrate(pEx)", wx, False),
+                                 ("inletMassFlow", "sum(phi)", -30.0 * np.ones(n), False),
+                                 ("outletMassFlow", "sum(phi)", 30.0 * np.ones(n), False)):
+        rows = [[(v, 1.0, 0.0)] if vec else [v] for v in vals]
+        X.write_dat_history(pp / name / "0" / "surfaceFieldValue.dat", selection=f"patch({name})", n_faces=4, area=1.0,
+                            columns=[col], times=list(t), values=rows)
+    return (-(jin_x - pin) - wx) / (p0 * astar)
+
+
+def test_v2_cf_series_from_monitors(tmp_path):
+    t = np.linspace(1e-6, 1e-4, 50)
+    expect = _write_monitors(tmp_path, t)
+    hist = X.read_monitor_histories(tmp_path, names=X.PER_STEP_MONITORS)
+    assert all(h.ok for h in hist.values()), {k: h.reason for k, h in hist.items()}
+    cf = X.cf_series(hist, p0_pa=1e6, A_star_wedge_m2=0.01)
+    assert cf["status"] == X.AVAILABLE and cf["n_dropped_unaligned"] == 0
+    assert np.allclose(cf["cf_wall"], expect, rtol=1e-14) and np.allclose(cf["cf_wall"], cf["cf_out"], rtol=1e-12)
+    assert np.allclose(cf["mass_imbalance"], 0.0)
+    del hist["wallFxProbe"]
+    assert X.cf_series(hist, p0_pa=1e6, A_star_wedge_m2=0.01)["status"] == X.UNAVAILABLE
+
+
+def test_v2_entropy_diagnostic_and_ignored_fields(tmp_path):
+    g, R = 1.23, 287.0
+    gas = X.GasModel.constant_gamma(g, R)
+    T = np.array([3000.0, 2500.0, 2000.0])
+    p = 1e6 * (T / 3000.0) ** (g / (g - 1))
+    assert np.allclose(X.entropy_excess(p, T, gas, p0_pa=1e6, T0_k=3000.0), 0.0, atol=1e-12)
+    for tdir, pf in (("0.001", p), ("0.002", p * np.array([1.0, 1.05, 1.0]))):
+        X.write_foam_field(tmp_path / tdir / "p", name="p", cls="volScalarField", internal=pf)
+        X.write_foam_field(tmp_path / tdir / "T", name="T", cls="volScalarField", internal=T)
+    d = X.entropy_diagnostic(tmp_path, gas, p0_pa=1e6, T0_k=3000.0)
+    assert d["threshold_label"] == "POLICY" and d["threshold"] == 0.02
+    assert d["per_write"][0]["s_prime_max"] == pytest.approx(0.0, abs=1e-12)
+    assert d["s_prime_max"] == pytest.approx(math.log(1.05)) and not d["passed"]
+    for nm in ("ex", "pEx", "Ux", "Uy", "Uz", "magSqr(Uz)"):
+        assert X.is_monitor_bookkeeping_field(nm)
+    assert not X.is_monitor_bookkeeping_field("U") and "U_z" in X.NON_DIAGNOSTIC["exitPlaneLine"]

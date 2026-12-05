@@ -100,9 +100,9 @@ SOURCE_EVIDENCE = [
          file="src/OpenFOAM/fields/GeometricFields/GeometricField/GeometricField.C", lines="2093-2095",
          also="DimensionedFieldIO.C:135-143; Field.C:666-693 (uniform when all equal); UListIO.C:34-53 "
               "(List<T> prefix), 94-160 (N{v}, N(...) for size < 11, multi-line otherwise)", status="V13_SOURCE"),
-    dict(claim="writeCellCentres writes volVectorField C and volScalarFields Cx, Cy, Cz at write time",
-         file="src/functionObjects/field/writeCellCentres/writeCellCentres.C", lines="66-115",
-         also="etc/caseDicts/functions/fields/writeCellCentres", status="V13_SOURCE"),
+    dict(claim="writeCellCentres writes volVectorField C and volScalarFields Ccx, Ccy, Ccz (mesh_.C().name() + componentNames) at write time",
+         file="src/functionObjects/field/writeCellCentres/writeCellCentres.C", lines="66-115 (names: 97-100)",
+         also="etc/caseDicts/functions/fields/writeCellCentres; MEASURED /scratch/rrs/exp/C_V3_L1/0.016429395/Ccx", status="V13_SOURCE"),
     dict(claim="polyMesh faces are written as a plain faceList in ASCII (CompactIOList switches type)",
          file="src/OpenFOAM/db/IOobjects/CompactIOList/CompactIOList.C", lines="366-386, 533-534",
          status="V13_SOURCE"),
@@ -1524,6 +1524,126 @@ def cell_data_from_fields(C: VolField, U: VolField, p: VolField, gradp: VolField
 
     return CellData(full(C, 3), full(U, 3), full(p, 1), full(gradp, 3),
                     T_k=full(T, 1) if T is not None else None, Ma=full(Ma, 1) if Ma is not None else None)
+
+
+# --------------------------------------------------------------------------- writer template v2 monitors
+# Field files the v2 monitors write into time directories (uniform ex, multiply pEx, components Ux/Uy/Uz,
+# magSqr(Uz)); they are bookkeeping, never inputs of an extraction.
+MONITOR_IGNORED_FIELDS = ("ex", "pEx", "Ux", "Uy", "Uz", "magSqr(Uz)")
+NON_DIAGNOSTIC = {"exitPlaneLine": "U_z (cellPoint interpolation removes the wedge-normal point component; not a swirl "
+                                   "diagnostic: use swirlMax/swirlMeanSqr/inletU)",
+                  "axisLine": "U_z (same reason)"}
+ENTROPY_POLICY_THRESHOLD = 0.02  # POLICY (opus_c_fix V2): max one-sided s' at any write
+PER_STEP_MONITORS = ("inletMassFlow", "outletMassFlow", "inletJ", "outletJ", "inletP", "outletP", "wallFxProbe")
+INTERVAL_MONITORS = ("swirlMax", "swirlMeanSqr", "Tmin", "inletU")
+
+
+def is_monitor_bookkeeping_field(name) -> bool:
+    return str(name) in MONITOR_IGNORED_FIELDS
+
+
+def read_monitor_histories(case_dir, names=PER_STEP_MONITORS + INTERVAL_MONITORS) -> dict:
+    """Every postProcessing/<fo>/<time>/{surfaceFieldValue,volFieldValue}.dat of the v2 monitors (restart
+    directories concatenated in time order by read_dat_history)."""
+    out = {}
+    for n in names:
+        files = postprocessing_files(case_dir, n, "surfaceFieldValue.dat") or \
+            postprocessing_files(case_dir, n, "volFieldValue.dat")
+        out[n] = read_dat_history(files)
+    return out
+
+
+def _col(h: DatHistory, prefix):
+    key = next((c for c in h.columns[1:] if c.startswith(prefix)), None)
+    if key is None:
+        raise ValueError(f"{h.path}: no column {prefix!r} in {h.columns}")
+    return np.asarray(h.values[key], dtype=float)
+
+
+def _on(t_ref, h: DatHistory, prefix, comp=None):
+    v = _col(h, prefix)
+    if v.ndim == 2:
+        v = v[:, 0 if comp is None else comp]
+    idx = np.searchsorted(h.time_s, t_ref)
+    ok = (idx < len(h.time_s)) & (np.abs(h.time_s[np.minimum(idx, len(h.time_s) - 1)] - t_ref)
+                                  <= 1e-12 * np.maximum(1.0, np.abs(t_ref)))
+    return np.where(ok, v[np.minimum(idx, len(v) - 1)], np.nan)
+
+
+def cf_series(hist: dict, *, p0_pa, A_star_wedge_m2) -> dict:
+    """Per-step C_F series from the v2 monitors (outward S_f; inlet and outlet planes are x = const, so the
+    pressure flux is -P_in and +P_out):
+        J_in,o = sum(phi U)_x,inlet - areaIntegrate(p)_inlet;  J_out,o = sum(phi U)_x,outlet + areaIntegrate(p)_outlet
+        W_x = areaNormalIntegrate(pEx)_wall = sum_wall p S_f,x
+        CF_wall = (-J_in,o - W_x)/(p0 A*)  (the cf_vac_cross_check form of control_volume_balance)
+        CF_out = J_out,o/(p0 A*)
+    The window means agree by discrete conservation, so their agreement is NOT an independent check of CF_out."""
+    need = ("inletJ", "outletJ", "inletP", "outletP", "wallFxProbe", "inletMassFlow", "outletMassFlow")
+    bad = [k for k in need if k not in hist or not hist[k].ok]
+    if bad:
+        return {"status": UNAVAILABLE, "reason": f"missing monitors {bad}"}
+    t = np.asarray(hist["wallFxProbe"].time_s, dtype=float)
+    norm = float(p0_pa) * float(A_star_wedge_m2)
+    jin = _on(t, hist["inletJ"], "sum(U)") - _on(t, hist["inletP"], "areaIntegrate(p)")
+    jout = _on(t, hist["outletJ"], "sum(U)") + _on(t, hist["outletP"], "areaIntegrate(p)")
+    wx = _on(t, hist["wallFxProbe"], "areaNormalIntegrate(pEx)")
+    mi = _on(t, hist["inletMassFlow"], "sum(phi)")
+    mo = _on(t, hist["outletMassFlow"], "sum(phi)")
+    m = np.isfinite(jin) & np.isfinite(jout) & np.isfinite(wx) & np.isfinite(mi) & np.isfinite(mo)
+    t, jin, jout, wx, mi, mo = (a[m] for a in (t, jin, jout, wx, mi, mo))
+    return {"status": AVAILABLE, "t_s": t, "cf_wall": (-jin - wx) / norm, "cf_out": jout / norm,
+            "W_x_norm": wx / norm, "mdot_in_raw": mi, "mdot_out_raw": mo,
+            "mass_imbalance": np.abs(mi + mo) / np.abs(mo), "n_dropped_unaligned": int((~m).sum()),
+            "form": "CF_wall = (J_in - W_x)/(p0 A*), CF_out = J_out/(p0 A*); per step"}
+
+
+def swirl_series(hist: dict) -> dict:
+    """swirlMax (maxMag Uz), swirlMeanSqr (volAverage magSqr Uz), Tmin (min T, min p), inletU (areaAverage U)."""
+    out = {"status": AVAILABLE}
+    for k, col in (("swirlMax", "maxMag(Uz)"), ("swirlMeanSqr", "volAverage(magSqr(Uz))")):
+        h = hist.get(k)
+        if h is None or not h.ok:
+            return {"status": UNAVAILABLE, "reason": f"{k} unavailable"}
+        out[k] = dict(t_s=np.asarray(h.time_s), value=_col(h, col))
+    h = hist.get("Tmin")
+    if h is not None and h.ok:
+        out["Tmin"] = dict(t_s=np.asarray(h.time_s), T_min_k=_col(h, "min(T)"), p_min_pa=_col(h, "min(p)"))
+    h = hist.get("inletU")
+    if h is not None and h.ok:
+        U = _col(h, "areaAverage(U)")
+        out["inletU"] = dict(t_s=np.asarray(h.time_s), U=U, U_z=U[:, 2] if U.ndim == 2 else None,
+                             angle_deg=np.degrees(np.arctan2(U[:, 1], U[:, 0])) if U.ndim == 2 else None)
+    return out
+
+
+def entropy_excess(p_pa, T_k, gas: GasModel, *, p0_pa, T0_k) -> np.ndarray:
+    """s' = -(s - s_0)/R per cell on the inlet isentrope: constant gamma ln(p/p0) - g/(g-1) ln(T/T0); NASA-7
+    ln(p/p0) - (s0(T) - s0(T0))/R.  s' > 0 is an entropy undershoot below the inflow value (second-law violation
+    of an inviscid solution without a shock upstream)."""
+    p, T = np.asarray(p_pa, float), np.asarray(T_k, float)
+    if gas.model == "constant_gamma":
+        g = gas.gamma
+        return np.log(p / p0_pa) - g / (g - 1.0) * np.log(T / T0_k)
+    return np.log(p / p0_pa) - (gas.s0(T) - gas.s0(np.array(T0_k))) / gas.R_J_per_kgK
+
+
+def entropy_diagnostic(case_dir, gas: GasModel, *, p0_pa, T0_k, threshold=ENTROPY_POLICY_THRESHOLD) -> dict:
+    """One-sided max s' over every written time directory (t > 0) with p and T; threshold labelled POLICY."""
+    rows = []
+    for d in list_time_dirs(case_dir):
+        if float(d.name) <= 0.0:
+            continue
+        pf, Tf = read_vol_field(d / "p"), read_vol_field(d / "T")
+        if not (pf.ok and Tf.ok) or pf.internal_uniform or Tf.internal_uniform:
+            continue
+        sp = entropy_excess(pf.internal, Tf.internal, gas, p0_pa=p0_pa, T0_k=T0_k)
+        rows.append(dict(time=d.name, s_prime_max=float(sp.max()), n_over_threshold=int((sp > threshold).sum()),
+                         T_min_k=float(np.min(Tf.internal)), T_max_k=float(np.max(Tf.internal))))
+    if not rows:
+        return {"status": UNAVAILABLE, "reason": "no written p and T fields after t = 0"}
+    worst = max(r["s_prime_max"] for r in rows)
+    return {"status": AVAILABLE, "threshold": threshold, "threshold_label": "POLICY", "per_write": rows,
+            "s_prime_max": worst, "passed": bool(worst <= threshold)}
 
 
 # --------------------------------------------------------------------------- synthetic writers (test fixtures)
