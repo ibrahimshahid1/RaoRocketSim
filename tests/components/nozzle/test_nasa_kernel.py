@@ -250,8 +250,13 @@ def test_source_dtheta_row_march_reaches_wall_without_mass_relaxation():
         assert abs(float(mass[0]) - mdot0) / mdot0 <= 0.02
 
 
-def test_corrected_kl_row_march_incompatibility_stays_visible():
-    """Do not hide the corrected-KL starting-line mismatch with a fallback claim."""
+def test_corrected_kl_row_march_reaches_wall_without_fallback():
+    """NASA M3.5 perfect case, corrected KL start line (KL-V3, IBR-42).
+
+    Before the KL-V3 correction this kernel fell back to a constructed BD at
+    RRC 1 and never reached the wall (the test then pinned that failure as
+    visible).  With the corrected series the row march completes on its own.
+    """
     kernel = build_kernel(
         Rt=1.0,
         Rd=1.0,
@@ -262,8 +267,10 @@ def test_corrected_kl_row_march_incompatibility_stays_visible():
         mdot_tol=0.02,
     )
 
-    assert kernel.fallback_used is True
-    assert kernel.reached_wall is False
+    assert kernel.fallback_used is False
+    assert kernel.reached_wall is True
+    mdot = [row[0] for row in kernel.massflow]
+    assert max(mdot) / min(mdot) - 1.0 < 1e-4
 
 
 def test_calc_bde_region_builds_wall_to_de_seed_rows():
@@ -397,9 +404,15 @@ def test_kl_throat_wall_mach_bit_comparable_to_nasa_wall_out():
     decimals.  NASA M3.5Perf inputs: Rt = Rd = 1 in (Rc/Rt = 1.0),
     γ = 1.4, axisymmetric.  Row 0 (i=0, j=0): the wall point at the
     throat plane.
+
+    NASA's KLThroat writes ``M* = hypot(U, V)`` (speed over a*) into the
+    "mach" column; the port matches that speed to 4 decimals and returns the
+    true Mach number converted from it (KL-V3, IBR-42).
     """
     from lrekit.verification.reference_io import parse_wall_out
-    from lrekit.components.nozzle.solvers.transonic import GEOM_AXI, kliegel_levine
+    from lrekit.components.nozzle.solvers.transonic import (
+        GEOM_AXI, kliegel_levine, mach_from_mstar,
+    )
 
     nasa_wall = parse_wall_out(NASA_OUT / "wall.out")
     # Row 0 = wall at throat plane (i=0, j=0).
@@ -409,10 +422,12 @@ def test_kl_throat_wall_mach_bit_comparable_to_nasa_wall_out():
         r_over_Rt=1.0, x_over_Rt=0.0,
         gamma=1.4, Rc_over_Rt=1.0, geom=GEOM_AXI,
     )
-    assert state.M == pytest.approx(M_nasa_wall, abs=1e-4), (
-        f"KL wall Mach {state.M:.5f} != NASA wall.out {M_nasa_wall:.5f} "
+    m_star = math.hypot(state.u_over_astar, state.v_over_astar)
+    assert m_star == pytest.approx(M_nasa_wall, abs=1e-4), (
+        f"KL wall M* {m_star:.5f} != NASA wall.out {M_nasa_wall:.5f} "
         "(4-decimal NASA_REFERENCE_MATCHED gate)"
     )
+    assert state.M == pytest.approx(mach_from_mstar(m_star, 1.4), rel=1e-12)
 
 
 def test_tt_prime_modes_separate_theory_from_historical_overlay():

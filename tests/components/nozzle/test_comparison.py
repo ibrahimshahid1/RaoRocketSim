@@ -92,3 +92,41 @@ class TestCompareContours:
         assert isinstance(table, str)
         assert 'Bell' in table
         assert 'η_div' in table
+
+
+class TestDivergenceLossIBR42:
+    """IBR-42: exit-plane integral when an MOC exit plane is given; otherwise a
+    linear angle with a uniform exit state (no 1-D Mach-from-radius weighting)."""
+
+    def test_fallback_matches_conical_lambda_of_exit_angle(self):
+        c = bell_nozzle_contour(Rt=0.020, epsilon=10.0, gamma=1.2, length_pct=80.0)
+        th = math.atan2(c['y_bell'][-1] - c['y_bell'][-2], c['x_bell'][-1] - c['x_bell'][-2])
+        eta = divergence_loss_2d(c, 1.2)
+        # second-order equal to (1 + cos θe)/2; inviscid CFD exit plane: 0.99004
+        assert eta == pytest.approx((1.0 + math.cos(th)) / 2.0, abs=2e-4)
+        assert eta == pytest.approx(0.99157, abs=2e-4)
+        assert eta < 0.9930  # the old Mach-from-radius weighting gave 0.99395
+
+    def test_fallback_is_independent_of_gamma(self):
+        c = bell_nozzle_contour(Rt=0.020, epsilon=10.0, gamma=1.2, length_pct=80.0)
+        assert divergence_loss_2d(c, 1.2) == pytest.approx(divergence_loss_2d(c, 1.4), abs=1e-12)
+
+    def test_exit_samples_axial_flow_gives_one(self):
+        c = bell_nozzle_contour(Rt=0.020, epsilon=10.0, length_pct=80.0)
+        samples = [{'r': r, 'theta': 0.0, 'M': 3.0 + 0.2 * r} for r in np.linspace(0.0, 1.0, 50)]
+        assert divergence_loss_2d(c, 1.2, exit_samples=samples) == pytest.approx(1.0, abs=1e-12)
+
+    def test_exit_samples_uniform_state_matches_fallback(self):
+        c = bell_nozzle_contour(Rt=0.020, epsilon=10.0, gamma=1.2, length_pct=80.0)
+        th = math.atan2(c['y_bell'][-1] - c['y_bell'][-2], c['x_bell'][-1] - c['x_bell'][-2])
+        r = np.linspace(0.0, 1.0, 4001)
+        samples = [{'r': ri, 'theta': th * ri, 'M': 3.4} for ri in r[::-1]]  # unsorted on purpose
+        eta = divergence_loss_2d(c, 1.2, exit_samples=samples)
+        assert eta == pytest.approx(divergence_loss_2d(c, 1.2, n_samples=4001), abs=1e-7)
+
+    def test_exit_samples_read_from_contour_dict(self):
+        c = dict(bell_nozzle_contour(Rt=0.020, epsilon=10.0, length_pct=80.0))
+        c['exit_samples'] = [{'r': r, 'theta': 0.3 * r, 'M': 2.5} for r in np.linspace(0.0, 1.0, 200)]
+        assert divergence_loss_2d(c, 1.2) == pytest.approx(
+            divergence_loss_2d(c, 1.2, exit_samples=c['exit_samples']), abs=1e-15)
+        assert divergence_loss_2d(c, 1.2) < 0.99

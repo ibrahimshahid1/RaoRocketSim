@@ -19,88 +19,78 @@ import matplotlib.pyplot as plt
 from lrekit.core.gas_dynamics import (
     mach_from_area_ratio,
     isentropic_pressure_ratio,
-    isentropic_density_ratio,
-    isentropic_temperature_ratio,
     thrust_coefficient,
 )
 from lrekit.components.nozzle.conical import conical_divergence_factor
 
 
 def divergence_loss_2d(contour: dict, gamma: float,
-                       n_samples: int = 100) -> float:
+                       n_samples: int = 100,
+                       exit_samples: list[dict] | None = None) -> float:
     """
-    Estimate the 2D divergence loss factor by integrating axial
-    momentum across the exit plane.
+    Divergence efficiency from the axial momentum across the exit plane.
 
         η_div = (∫ ρ·ux·|u|·r·dr) / (∫ ρ·|u|²·r·dr)
 
     For a perfectly axial exit flow, η_div = 1.
-    For a conical nozzle with half-angle α, η_div → (1+cos α)/2.
+
+    Two estimates, chosen by the input:
+
+    * **Exit-plane profile (preferred).**  When ``exit_samples`` is given, or
+      the contour dict carries ``'exit_samples'`` (the table returned by
+      :func:`lrekit.components.nozzle.solvers.moc.solve_flowfield`: dicts with
+      ``r``, ``theta`` [rad] and ``M``, sorted or not), the integral is taken
+      over that profile with isentropic ρ(M) and |u|(M).  On Nozzle-B this
+      reproduces the inviscid CFD exit plane to 0.004 % (IBR-42).
+    * **Linear-angle fallback.**  Otherwise the flow angle is assumed to grow
+      linearly from 0 on the axis to the exit wall angle, with a uniform exit
+      state.  This equals ``(1 + cos θ_e)/2`` to second order in θ_e.  It is a
+      rough estimate: against inviscid CFD it was 0.16 % optimistic on the
+      default TOP bell (ε 10, 80 %) and 2 % optimistic on a short MOC-designed
+      nozzle whose interior flow angle overshoots the wall angle (IBR-42).
+      Use the exit-plane form whenever an MOC solution exists.
+
+    Before IBR-42 the fallback also weighted each radius with the Mach number
+    of a 1-D nozzle of area ratio (r/Rt)²; that put M ≈ 1 near the axis and
+    made the estimate 0.4-2.4 % optimistic.  That weighting is gone.
 
     Parameters
     ----------
-    contour   : dict from bell_nozzle_contour or conical_nozzle_contour
-    gamma     : ratio of specific heats
-    n_samples : radial samples across the exit plane
+    contour      : dict from bell_nozzle_contour or conical_nozzle_contour
+    gamma        : ratio of specific heats
+    n_samples    : radial samples for the linear-angle fallback
+    exit_samples : optional MOC exit-plane table (see above)
 
     Returns
     -------
     η_div ∈ (0, 1]
     """
-    Rt = contour['Rt']
-    Re = contour['Re']
-    At = math.pi * Rt ** 2
+    samples = exit_samples if exit_samples is not None else contour.get('exit_samples')
+    if samples is not None and len(samples) >= 2:
+        ordered = sorted(samples, key=lambda s: float(s['r']))
+        r = np.array([float(s['r']) for s in ordered])
+        th = np.array([float(s['theta']) for s in ordered])
+        M = np.array([max(float(s['M']), 1e-9) for s in ordered])
+        T = 1.0 / (1.0 + 0.5 * (gamma - 1.0) * M * M)
+        rho = T ** (1.0 / (gamma - 1.0))
+        q2 = M * M * T                      # |u|² / (γ R T0), common factor dropped
+        den = float(np.trapezoid(rho * q2 * r, r))
+        if den <= 0.0:
+            return 1.0
+        return float(np.trapezoid(rho * q2 * np.cos(th) * r, r)) / den
 
-    # Estimate exit-plane angle distribution from the bell section slope
+    # Exit wall angle from the last segment of the bell section
     x_bell = contour.get('x_bell', contour['x'])
     y_bell = contour.get('y_bell', contour['y'])
-
     if len(x_bell) < 2:
         return 1.0
-
-    # Exit wall angle
     dx = x_bell[-1] - x_bell[-2]
     dy = y_bell[-1] - y_bell[-2]
     theta_wall = math.atan2(dy, dx) if abs(dx) > 1e-15 else 0.0
 
-    # Sample radial stations across exit plane
-    # Assume flow angle varies linearly from 0 (axis) to θ_wall (wall)
-    r_samples = np.linspace(0, Re, n_samples)
-
-    numerator = 0.0   # ∫ ρ·ux·|u|·r·dr
-    denominator = 0.0  # ∫ ρ·|u|²·r·dr
-
-    for i in range(n_samples - 1):
-        r_mid = 0.5 * (r_samples[i] + r_samples[i + 1])
-        dr = r_samples[i + 1] - r_samples[i]
-        frac = r_mid / Re
-
-        # Local flow angle (linear assumption from axis to wall)
-        theta_local = frac * theta_wall
-
-        # Local area ratio
-        if r_mid < 1e-15:
-            M_local = mach_from_area_ratio(1.001, gamma, supersonic=True)
-        else:
-            ar = (r_mid / Rt) ** 2
-            ar = max(ar, 1.0 + 1e-6)
-            try:
-                M_local = mach_from_area_ratio(ar, gamma, supersonic=True)
-            except ValueError:
-                M_local = 1.5
-
-        rho = isentropic_density_ratio(M_local, gamma)
-        T = isentropic_temperature_ratio(M_local, gamma)
-        V = M_local * math.sqrt(T)
-        ux = V * math.cos(theta_local)
-
-        numerator += rho * ux * V * r_mid * dr
-        denominator += rho * V * V * r_mid * dr
-
-    if denominator < 1e-30:
-        return 1.0
-
-    return numerator / denominator
+    # Linear angle, uniform exit state: η = ∫ cos(f θ_w) f df / ∫ f df
+    f = np.linspace(0.0, 1.0, max(int(n_samples), 2))
+    return float(np.trapezoid(np.cos(f * theta_wall) * f, f) / np.trapezoid(f, f))
 
 
 def nozzle_efficiency(Cf_actual: float, Cf_ideal: float) -> float:

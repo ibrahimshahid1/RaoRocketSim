@@ -19,25 +19,29 @@ def test_compare_report_declares_fixture_overlay_provenance(tmp_path):
     assert diagnostics["source_port_matched"] is True
     assert diagnostics["source_port_match_status"] == "software_verified_reference_case"
     assert diagnostics["source_port_workflow_complete"] is True
-    assert diagnostics["candidate_source_workflow_complete"] is False
-    assert diagnostics["candidate_source_workflow_status"] == "incomplete"
+    # Since the KL-V3 start-line correction (IBR-42) the default corrected-KL
+    # kernel reaches the throat-arc wall on this case (57 RRCs, mass error
+    # 1.7e-5); before it fell back at RRC 1.  It is still not a reference match.
+    assert diagnostics["candidate_source_workflow_complete"] is True
+    assert diagnostics["candidate_source_workflow_status"] == "complete_not_certified"
     assert diagnostics["fixture_overlay_available"] is True
     assert diagnostics["fixture_overlay_is_promotion_authority"] is False
     assert diagnostics["fixture_generator_provenance"] == "unresolved"
     assert diagnostics["nasa_reference_matched_eligible"] is False
-    assert diagnostics["python_kernel_complete"] is False
-    assert diagnostics["python_source_contour_available"] is False
+    assert diagnostics["python_kernel_complete"] is True
+    assert diagnostics["python_source_contour_available"] is True
     assert diagnostics["python_source_contour_complete"] is False
-    assert diagnostics["python_bfe_overlay_available"] is False
-    assert diagnostics["python_bfe_overlay_complete"] is False
-    assert diagnostics["python_bfe_overlay_reason"] == "kernel used fallback BD construction"
-    assert report["python"]["kernel_status"] == "partial"
-    assert report["python"]["kernel_complete"] is False
-    assert report["python"]["source_contour_status"] == "unavailable"
-    assert report["python"]["bfe_status"] == "unavailable"
+    assert diagnostics["python_source_contour"]["length_closed"] is False
+    assert diagnostics["python_bfe_overlay_available"] is True
+    assert diagnostics["python_bfe_overlay_complete"] is True
+    assert report["python"]["kernel_status"] == "ok"
+    assert report["python"]["kernel_complete"] is True
+    assert report["python"]["kernel_fallback_used"] is False
+    assert report["python"]["kernel_mass_max_rel_error"] < 1e-4
+    assert report["python"]["bfe_status"] == "ok"
     assert (
         "current Python kernel did not reach the throat-arc wall"
-        in diagnostics["nasa_reference_matched_blockers"]
+        not in diagnostics["nasa_reference_matched_blockers"]
     )
     assert any(
         "provenance remains unresolved" in blocker

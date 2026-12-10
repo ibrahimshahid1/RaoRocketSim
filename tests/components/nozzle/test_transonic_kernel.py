@@ -7,9 +7,13 @@ KLThroat`` (lines 3103-3178) with two typo corrections documented in
 
 These tests pin:
 
-* The bit-comparable wall Mach at the throat plane against
-  ``MOC_Grid_BDE/outputs_M3.5Perf/wall.out`` row 0 (M = 1.17779 for
-  Rt = Rd = 1 inch, γ = 1.4, axisymmetric).
+* The wall speed at the throat plane against
+  ``MOC_Grid_BDE/outputs_M3.5Perf/wall.out`` row 0 (1.17779 for
+  Rt = Rd = 1 inch, γ = 1.4, axisymmetric).  NASA labels this "mach" but it
+  is ``M* = |u|/a*``; the port returns the true Mach number (IBR-42).
+* Order-by-order irrotationality of the AXI and planar series, which fixes
+  the corrected ``v3`` signs (IBR-42, KL-V3).
+* The start-line discharge coefficient against Kliegel-Levine Eq. 14.
 * The 1-D sonic limit (Rc/Rt → ∞ ⇒ U → 1, V → 0, M → 1, θ → 0).
 * Throat-plane monotonicity along the arc from axis to wall.
 * End-to-end: KL as the default ``starting_line_method`` does not
@@ -36,7 +40,10 @@ from lrekit.components.nozzle.solvers.transonic import (
     GEOM_AXI,
     GEOM_TWOD,
     TransonicState,
+    _kl_axi_coeffs,
+    _kl_twod_coeffs,
     kliegel_levine,
+    mach_from_mstar,
 )
 from lrekit.components.nozzle.solvers.moc import approximate_starting_line
 
@@ -53,10 +60,10 @@ def test_kl_wall_mach_matches_nasa_throat_plane():
     """NASA M3.5 perfect: Rt = Rd = 1 in, γ = 1.4, AXI.
 
     ``wall.out`` row 0 (the wall point at the throat plane) reads
-    ``mach = 1.17779``.  The Python port should reproduce this to at
-    least 1e-4 — both implementations use the same coefficient set
-    (with the typo corrections in v[3] documented in the
-    :mod:`lrekit.components.nozzle.solvers.transonic` docstring).
+    ``mach = 1.17779``.  NASA's KLThroat reports ``M* = hypot(U, V)`` as
+    "mach"; the port reproduces that speed to 1e-4 and returns the true
+    Mach number converted from it (IBR-42).  The corrected ``v3`` sign
+    multiplies ``z`` and so does not act on the throat plane at the wall.
     """
     s = kliegel_levine(
         r_over_Rt=1.0,
@@ -65,8 +72,66 @@ def test_kl_wall_mach_matches_nasa_throat_plane():
         Rc_over_Rt=1.0,
         geom=GEOM_AXI,
     )
-    assert s.M == pytest.approx(1.17779, abs=1e-4)
+    assert math.hypot(s.u_over_astar, s.v_over_astar) == pytest.approx(1.17779, abs=1e-4)
+    assert s.M == pytest.approx(mach_from_mstar(1.17779, 1.4), abs=2e-4)
+    assert s.M > 1.17779
     assert s.theta == pytest.approx(0.0, abs=1e-5)
+
+
+def test_mach_from_mstar_identities():
+    """Anderson Eq. 3.37: M* = 1 at M = 1, and the inverse relation holds."""
+    for g in (1.2, 1.23, 1.4):
+        assert mach_from_mstar(1.0, g) == pytest.approx(1.0, abs=1e-14)
+        for M in (0.3, 0.9, 1.2, 2.5):
+            ms = math.sqrt((g + 1.0) * M * M / (2.0 + (g - 1.0) * M * M))
+            assert mach_from_mstar(ms, g) == pytest.approx(M, rel=1e-12)
+        with pytest.raises(ValueError):
+            mach_from_mstar(math.sqrt((g + 1.0) / (g - 1.0)) * 1.0001, g)
+
+
+@pytest.mark.parametrize("coeffs", [_kl_axi_coeffs, _kl_twod_coeffs], ids=["axi", "twod"])
+@pytest.mark.parametrize("gamma", [1.2, 1.23, 1.4])
+def test_kl_series_is_irrotational_order_by_order(coeffs, gamma):
+    """du_n/dy = dv_n/dz at orders 1-3 (Kliegel & Levine 1969).
+
+    With the pre-IBR-42 positive ``z*y^3`` sign in the AXI ``v3`` the
+    third-order residual was O(10); the planar branch also failed at
+    orders 2 and 3 before its three coefficient corrections.
+    """
+    h = 1e-5
+    worst = [0.0, 0.0, 0.0]
+    for y in (0.2, 0.5, 0.8, 1.0):
+        for z in (-0.3, 0.0, 0.4):
+            for n, (iu, iv) in enumerate(((0, 3), (1, 4), (2, 5))):
+                du = (coeffs(y + h, z, gamma)[iu] - coeffs(y - h, z, gamma)[iu]) / (2 * h)
+                dv = (coeffs(y, z + h, gamma)[iv] - coeffs(y, z - h, gamma)[iv]) / (2 * h)
+                worst[n] = max(worst[n], abs(du - dv))
+    assert max(worst) < 1e-7, worst
+
+
+def test_kl_start_line_discharge_matches_eq14():
+    """Nozzle-B start line (Ru/Rt 1.5, γ 1.23, 64 points): C_D below 1 and
+    within 1e-4 of Kliegel-Levine Eq. 14 (measured 0.994409 vs 0.994427).
+
+    The pre-IBR-42 series gave 1.00751 (C_D > 1).  Inviscid shockFluid CFD of
+    Nozzle-B gives 0.99439 (IBR-24).
+    """
+    from lrekit.components.nozzle.solvers.nasa import (
+        MOCNode, _make_throat_initial_line, calc_massflow_along_rrc,
+    )
+    G, R = 1.23, 1.5
+    pts = _make_throat_initial_line(1.0, R, 0.5, G, 64, "kliegel_levine")
+    front = [MOCNode.from_char_point(p, G) for p in reversed(pts)]
+    mdot = float(calc_massflow_along_rrc(front, G)[0])
+    rho_s = (2.0 / (G + 1.0)) ** (1.0 / (G - 1.0))
+    a_s = math.sqrt(G * 2.0 / (G + 1.0))
+    cd = mdot / (math.pi * rho_s * a_s)
+    eq14 = 1.0 - (G + 1.0) / (1.0 + R) ** 2 * (
+        1.0 / 96.0 - (8.0 * G - 27.0) / (2304.0 * (1.0 + R))
+        + (754.0 * G * G - 757.0 * G + 3633.0) / (276480.0 * (1.0 + R) ** 2)
+    )
+    assert cd < 1.0
+    assert cd == pytest.approx(eq14, abs=1e-4)
 
 
 def test_kl_large_curvature_limit_recovers_1d_sonic():

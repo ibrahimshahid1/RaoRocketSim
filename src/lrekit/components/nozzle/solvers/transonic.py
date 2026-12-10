@@ -1,11 +1,27 @@
 """
-NASA/JHU-derived transonic starting-line approximation.
+NASA/JHU-derived transonic starting-line approximation (Kliegel-Levine).
 
-The coefficient blocks include project modifications to the visible
-``MOC_GridCalc_BDE.cpp::KLThroat`` series.  The original Kliegel-Levine
-coefficients and velocity/Mach normalization have not been independently
-verified against the primary derivation.  These modifications are neither
-established errata nor proven incorrect by the current audit.
+Corrected on 2026-12-09 (IBR-42, "KL-V3"), after the S06 audit (MOC-08/09,
+plan section 04, experiments E09/E09c and R2-D3):
+
+* Axisymmetric ``v3``: the ``z*y^3`` coefficient is
+  ``-(388G^2+1161G+1881)/576``.  Kliegel & Levine (1969) Eq. A6, the
+  Levine-Coats and Sivells tables, and third-order irrotationality
+  (``du3/dy = dv3/dz``) all require the negative sign; the NASA/JHU port had
+  the positive one.
+* Normalisation: the series velocities are ``u/a*`` and ``v/a*``, so
+  ``hypot(U, V)`` is ``M*``, not ``M``.  :func:`kliegel_levine` now returns the
+  true Mach number via ``M^2 = 2 M*^2 / ((g+1) - (g-1) M*^2)`` (Anderson
+  Eq. 3.37).  NASA's ``KLThroat`` reports ``M*`` as "mach".
+* Planar branch: ``(y+6)`` in ``u2`` is ``(G+6)``; the ``v3`` ``z*y^3`` sign
+  is negative; the second ``v3`` ``z^2`` term carries a factor ``y``.  Each
+  restores order-by-order irrotationality.  The planar ``u3`` constant is
+  still unverified; no production call site uses the planar branch.
+
+Evidence for the corrected series: start-line Cd for Nozzle-B 0.99441 against
+inviscid CFD 0.99439 (the uncorrected series gave 1.00751, i.e. Cd > 1)
+(IBR-24); KL Eq. 14 for the default TOP bell gives 0.99449 against CFD 0.99445
+(IBR-41).
 
 The explicit source-visible compatibility path remains in ``nasa_moc``.
 Evidence, proposed checks, and limitations are recorded in
@@ -36,8 +52,8 @@ class TransonicState:
 def _kl_axi_coeffs(y: float, z: float, G: float) -> tuple[float, float, float, float, float, float]:
     """Polynomial coefficients ``u1..u3, v1..v3`` for the axisymmetric KL series.
 
-    NASA/JHU AXI branch with project-modified coefficients; primary
-    coefficient verification remains open (see the audit logbook).
+    NASA/JHU AXI branch with the ``v3`` ``z*y^3`` sign corrected 2026-12-09
+    (IBR-42; Kliegel & Levine 1969 Eq. A6).
     """
     y2 = y * y
     y3 = y2 * y
@@ -77,7 +93,7 @@ def _kl_axi_coeffs(y: float, z: float, G: float) -> tuple[float, float, float, f
         + z2 * (-(7 * G - 3) * y2 / 8.0 + (13 * G - 27) / 48.0)
         + (4 * G * G - 57 * G + 27) * z3 / 144.0
     )
-    # Project-modified v3; original-source verification remains open.
+    # v3: z*y^3 coefficient negative (KL 1969 Eq. A6; irrotationality).
     v3 = (
         (6836 * G * G + 23031 * G + 30627) * y7 / 82944.0
         - (3380 * G * G + 11391 * G + 15291) * y5 / 13824.0
@@ -85,7 +101,7 @@ def _kl_axi_coeffs(y: float, z: float, G: float) -> tuple[float, float, float, f
         - (7100 * G * G + 22311 * G + 30249) * y / 82944.0
         + z * (
             (556 * G * G + 1737 * G + 3069) * y5 / 1728.0
-            + (388 * G * G + 1161 * G + 1881) * y3 / 576.0
+            - (388 * G * G + 1161 * G + 1881) * y3 / 576.0
             + (304 * G * G + 831 * G + 1242) * y / 864.0
         )
         + z2 * (
@@ -100,8 +116,9 @@ def _kl_axi_coeffs(y: float, z: float, G: float) -> tuple[float, float, float, f
 def _kl_twod_coeffs(y: float, z: float, G: float) -> tuple[float, float, float, float, float, float]:
     """Polynomial coefficients for the 2D planar KL series.
 
-    NASA/JHU TWOD branch with project-modified coefficients; primary
-    coefficient verification remains open (see the audit logbook).
+    NASA/JHU TWOD branch.  Three coefficients corrected 2026-12-09 (IBR-42)
+    so that every order is irrotational; the ``u3`` constant remains
+    unverified.
     """
     y2 = y * y
     y3 = y2 * y
@@ -115,7 +132,7 @@ def _kl_twod_coeffs(y: float, z: float, G: float) -> tuple[float, float, float, 
     u1 = 0.5 * y2 - 1.0 / 6.0 + z
     v1 = y3 / 6.0 - y / 6.0 + y * z
     u2 = (
-        (y + 6) * y4 / 18.0
+        (G + 6) * y4 / 18.0
         - (2 * G + 9) * y2 / 18.0
         + (G + 30) / 270.0
         + z * (y2 - 0.5)
@@ -141,7 +158,7 @@ def _kl_twod_coeffs(y: float, z: float, G: float) -> tuple[float, float, float, 
         + z2 * (-5 * G * y2 / 4.0 + (7 * G - 18) / 36.0)
         + z3 * (2 * G * G - 33 * G + 9) / 72.0
     )
-    # Project-modified v3; original-source verification remains open.
+    # v3: z*y^3 sign negative and a factor y on the second z^2 term.
     v3 = (
         (6574 * G * G + 26481 * G + 40059) * y7 / 181440.0
         - (2254 * G * G + 10113 * G + 16479) * y5 / 25920.0
@@ -149,16 +166,30 @@ def _kl_twod_coeffs(y: float, z: float, G: float) -> tuple[float, float, float, 
         - (7570 * G * G + 45927 * G + 98757) * y / 544320.0
         + z * (
             (362 * G * G + 1449 * G + 3177) * y5 / 2160.0
-            + (194 * G * G + 837 * G + 1665) * y3 / 648.0
+            - (194 * G * G + 837 * G + 1665) * y3 / 648.0
             + (854 * G * G + 3687 * G + 6759) * y / 6480.0
         )
         + z2 * (
             (26 * G * G + 27 * G + 237) * y3 / 144.0
-            - (26 * G * G + 51 * G + 189) / 144.0
+            - (26 * G * G + 51 * G + 189) * y / 144.0
         )
         + z3 * (-5 * G * y / 6.0)
     )
     return u1, u2, u3, v1, v2, v3
+
+
+def mach_from_mstar(m_star: float, gamma: float) -> float:
+    """Mach number from the characteristic Mach number ``M* = |u|/a*``.
+
+    ``M^2 = 2 M*^2 / ((g+1) - (g-1) M*^2)`` (Anderson, Modern Compressible
+    Flow, Eq. 3.37).  ``M*`` is bounded by ``sqrt((g+1)/(g-1))``.
+    """
+    g = float(gamma)
+    ms2 = float(m_star) ** 2
+    den = (g + 1.0) - (g - 1.0) * ms2
+    if den <= 0.0:
+        raise ValueError(f"M* = {m_star} exceeds the limit sqrt((g+1)/(g-1)) for gamma = {g}")
+    return math.sqrt(2.0 * ms2 / den)
 
 
 def kliegel_levine(
@@ -188,10 +219,9 @@ def kliegel_levine(
     Returns
     -------
     TransonicState
-        Local velocity components (u/a*, v/a* in NASA's normalised units;
-        per NASA's KLThroat the magnitude ``sqrt(U^2 + V^2)`` is taken
-        directly as the Mach number, matching the source-code definition
-        at line 3168), the corresponding Mach number, the flow angle, and
+        Local velocity components ``u/a*`` and ``v/a*``, the true Mach
+        number (converted from ``M* = sqrt(U^2 + V^2)``; NASA's KLThroat
+        reports ``M*`` itself as "mach", line 3168), the flow angle, and
         ``p/p0`` via the local isentropic relation.
 
     References
@@ -238,7 +268,7 @@ def kliegel_levine(
     theta = math.atan2(V, U)
     if abs(theta) < 1e-5:
         theta = 0.0
-    M = math.hypot(U, V)
+    M = mach_from_mstar(math.hypot(U, V), G)
 
     from lrekit.core.gas_dynamics import isentropic_pressure_ratio
 

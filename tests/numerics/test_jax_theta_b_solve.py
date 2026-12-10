@@ -115,7 +115,9 @@ def test_solve_rao_bvp_with_theta_b_live():
     da = sol.construction_diagnostics["design_angles"]
     assert da["theta_N_source"] == "kernel_theta_B:bvp_solved"
     # Within ± dtheta_limit/4 = 0.125 deg of the seed's fixed-end root.
-    assert math.degrees(sol.theta_N) == pytest.approx(25.57, abs=0.3)
+    # The root is 24.709 deg with the KL-V3 start line (IBR-42); it was
+    # 25.57 deg with the uncorrected series.
+    assert math.degrees(sol.theta_N) == pytest.approx(24.71, abs=0.3)
     assert np.isfinite(sol.residuals.max_scaled)
 
 

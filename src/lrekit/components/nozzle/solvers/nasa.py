@@ -3303,6 +3303,20 @@ def set_theta_b(
             theta_b = 0.5 * (theta_b + theta_high)
             continue
 
+        D_x = getattr(getattr(topo, "D", None), "x", None)
+        if end_condition == "fixed_end" and D_x is not None and not (
+            math.isfinite(D_x) and D_x < L_target
+        ):
+            # D (start of the DE characteristic) downstream of the target
+            # exit is a spurious inner root: past a theta_B threshold the
+            # inner loop places D far outside the nozzle (e.g. D.x ~ 89 Rt,
+            # M_D ~ 16 for eps 10, gamma 1.4 at theta_B 31 deg) and returns
+            # a huge E.x, which the length residual would read as "raise
+            # theta_B".  It is the too-high side of the bracket (IBR-42).
+            theta_high = min(theta_high, theta_b)
+            theta_b = 0.5 * (theta_low + theta_b)
+            continue
+
         if best is None or abs(err) < best[2]:
             best = (topo, kernel, abs(err))
         if abs(err) <= abs_tol:

@@ -163,17 +163,22 @@ def test_smooth_existence_root_regression():
     This regression pins it; full D-state continuity is therefore
     satisfiable (smooth attachment) and the Guderley-jump hypothesis
     stays shelved unless the corrected full-pin BVP refuses to close.
+
+    Re-pinned 2026-12-09 for the KL-V3 start line (IBR-42: corrected v3
+    sign and M* -> M).  Values above are the pre-correction root; the
+    corrected root is theta_B 24.709 deg, kdf 0.1494, D: M 3.4165,
+    theta 18.605 deg; E: M 3.4879, theta 11.167 deg.
     """
     from lrekit.components.nozzle.solvers.topology import build_reference_topology
 
     topo = build_reference_topology(0.020, 10.0, 80.0, GAMMA, 0.01,
                                     n_kernel=24, n_de_points=24)
-    assert math.degrees(topo.theta_B) == pytest.approx(25.566, abs=0.05)
-    assert topo.d_fraction == pytest.approx(0.1522, abs=0.003)
-    assert topo.D.M == pytest.approx(3.4015, abs=0.01)
-    assert math.degrees(topo.D.theta) == pytest.approx(18.518, abs=0.1)
-    assert topo.E.M == pytest.approx(3.4766, abs=0.01)
-    assert math.degrees(topo.E.theta) == pytest.approx(11.119, abs=0.1)
+    assert math.degrees(topo.theta_B) == pytest.approx(24.709, abs=0.05)
+    assert topo.d_fraction == pytest.approx(0.1494, abs=0.003)
+    assert topo.D.M == pytest.approx(3.4165, abs=0.01)
+    assert math.degrees(topo.D.theta) == pytest.approx(18.605, abs=0.1)
+    assert topo.E.M == pytest.approx(3.4879, abs=0.01)
+    assert math.degrees(topo.E.theta) == pytest.approx(11.167, abs=0.1)
 
     # The smooth DE must satisfy the CORRECTED C+ compatibility.
     res = [residual_Cplus_axisym(
