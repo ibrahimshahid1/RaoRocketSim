@@ -126,6 +126,79 @@ def test_exact_d_reduced_jax_residual_and_derivative_match_host(exact_d_seed):
     assert np.linalg.norm(jacobian[:, fraction_column]) > 1e-6
 
 
+def test_length_floor_is_one_sided_and_auto_enabled_only_for_exact_d_bde():
+    # IBR-42 follow-up: the floor pushes the exit station to just past L.
+    from lrekit.components.nozzle.solvers.variational import (
+        LENGTH_FLOOR_WEIGHT, _length_floor_weight, _length_residual_values,
+    )
+
+    base = dict(Rt=1.0, epsilon=10.0, gamma=1.4)
+    bde = RaoSolverConfig(**base, exact_d_attachment=True, wall_method="bde")
+    assert _length_floor_weight(bde) == LENGTH_FLOOR_WEIGHT
+    assert _length_floor_weight(replace(bde, length_floor_weight=0.0)) == 0.0
+    assert _length_floor_weight(RaoSolverConfig(**base)) == 0.0
+    assert _length_floor_weight(RaoSolverConfig(**base, exact_d_attachment=True)) == 0.0
+    assert _length_floor_weight(RaoSolverConfig(
+        **base, exact_d_attachment=True, wall_method="bde", exact_exit_attachment=True,
+    )) == 0.0
+
+    L, margin = 2.0, bde.length_floor_margin_rel
+    short = _length_residual_values(L * (1.0 - 1e-4), L, bde)
+    assert short[0] == pytest.approx(-1e-4)
+    assert short[1] == pytest.approx(LENGTH_FLOOR_WEIGHT * (1e-4 + margin))
+    long = _length_residual_values(L * (1.0 + 2.0 * margin), L, bde)
+    assert long[1] == 0.0
+    assert _length_residual_values(L, L, RaoSolverConfig(**base)).shape == (1,)
+
+
+@pytest.mark.parametrize("value", [-1.0, float("nan"), True])
+def test_length_floor_rejects_invalid_settings(value):
+    with pytest.raises(ValueError, match="length_floor"):
+        RaoSolverConfig(Rt=1.0, epsilon=10.0, length_floor_weight=value)
+    with pytest.raises(ValueError, match="length_floor"):
+        RaoSolverConfig(Rt=1.0, epsilon=10.0, length_floor_margin_rel=value)
+
+
+@pytest.mark.parametrize(("margin", "active"), [(1.0e-5, False), (1.0, True)])
+def test_length_floor_jax_residual_and_derivative_match_host(exact_d_seed, margin, active):
+    jax = pytest.importorskip("jax")
+    import jax.numpy as jnp
+    from lrekit.numerics.jax import assembly
+
+    config, radii, template = exact_d_seed
+    config = replace(config, length_floor_weight=30.0, length_floor_margin_rel=margin)
+    indices = _exact_d_free_indices(config, template.size)
+    reduced = template[indices]
+    sp = assembly.params_from_config(config)
+    full_residual = assembly.make_residual(sp)
+
+    def host(vector):
+        return _scaled_rao_bvp_residual(
+            _expand_exact_d_unknowns(vector, template, config), radii, config,
+        )
+
+    def differentiable(vector):
+        return full_residual(assembly.expand_exact_d_unknowns(
+            vector, template, sp, jnp.asarray(indices),
+        ))
+
+    groups = _scaled_rao_bvp_residual(
+        _expand_exact_d_unknowns(reduced, template, config), radii, config,
+        return_groups=True,
+    )
+    assert groups.length.shape == (2,)
+    assert bool(groups.length[1] > 0.0) is active  # the seed exit station is at 1.64 L
+    assert assembly.block_slices(sp)["length"].stop - assembly.block_slices(sp)["length"].start == 2
+    np.testing.assert_allclose(differentiable(reduced), host(reduced), rtol=1e-8, atol=1e-8)
+    jacobian = np.asarray(jax.jacfwd(differentiable)(jnp.asarray(reduced)))
+    step = 1e-6
+    finite_difference = np.column_stack([
+        (host(reduced + step * axis) - host(reduced - step * axis)) / (2 * step)
+        for axis in np.eye(len(reduced))
+    ])
+    np.testing.assert_allclose(jacobian, finite_difference, rtol=2e-4, atol=2e-5)
+
+
 def test_exact_d_attaches_real_nozzle_b_solution_without_relaxing_gates():
     solution = solve_rao_bvp(RaoSolverConfig(
         Rt=1.0, epsilon=4.973, gamma=1.23, pa_over_p0=0.0,
@@ -288,3 +361,8 @@ def test_exact_d_reference_profile_passes_all_current_gates():
     assert gates["topology"]["seams"]["limit"] == pytest.approx(1e-5)
     assert diagnostics["export"]["endpoint_enforced_for_export"] is False
     assert diagnostics["export"]["monotonic_cleanup_for_export"] is False
+    # IBR-42 follow-up: the one-sided length floor puts the exit station at or
+    # just past L, so the export never has to extrapolate.
+    target = config.length_pct / 100.0 * (math.sqrt(config.epsilon) - 1.0) * config.Rt / math.tan(math.radians(15.0))
+    assert 0.0 <= solution.control_surface.x[-1] - target <= 1e-4 * target
+    assert "endpoint_mismatch" not in diagnostics

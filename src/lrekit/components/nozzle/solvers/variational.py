@@ -757,6 +757,16 @@ class RaoSolverConfig:
     exact_exit_attachment: bool = False
     kernel_seed_max_iter: int = 8
     kernel_seed_abs_tol: float = 1e-6
+    # One-sided length floor (IBR-42 follow-up).  The two-sided length
+    # residual lets least squares trade a ~1e-4 undershoot of the exit
+    # station against the physics blocks; the raw BDE wall then ends short
+    # of L and the export span check (no extrapolation) rejects it.  The
+    # floor adds ``w * max(L*(1+margin) - x_E, 0) / L`` to the length
+    # group so the solved wall reaches (just past) the target exit plane.
+    # ``None`` = automatic: LENGTH_FLOOR_WEIGHT for exact-D, uncoupled BDE
+    # solves without exact exit attachment, otherwise off.  0 disables it.
+    length_floor_weight: float | None = None
+    length_floor_margin_rel: float = 1.0e-5
 
     def __post_init__(self) -> None:
         self.kernel_max_rrcs = _validated_kernel_row_budget(self.kernel_max_rrcs)
@@ -770,6 +780,16 @@ class RaoSolverConfig:
                 raise ValueError("exact_exit_attachment requires ce_geometry residuals")
         if not isinstance(self.exact_d_attachment, bool):
             raise TypeError("exact_d_attachment must be bool")
+        for name in ("length_floor_weight", "length_floor_margin_rel"):
+            value = getattr(self, name)
+            if value is None and name == "length_floor_weight":
+                continue
+            if isinstance(value, bool):
+                raise ValueError(f"{name} must be numeric, not bool")
+            numeric = float(value)
+            if not math.isfinite(numeric) or numeric < 0.0:
+                raise ValueError(f"{name} must be finite and non-negative")
+            setattr(self, name, numeric)
         if self.exact_d_attachment:
             if self.formulation != "characteristic":
                 raise ValueError("exact_d_attachment requires characteristic formulation")
@@ -878,6 +898,37 @@ DEFAULT_RAO_RESIDUAL_BLOCKS = (
 # pair_fraction unknowns), under-resolved wall (bump n_wall to 20),
 # or the Bezier wall seed not yet wired in for couple_wall=True.
 PHYSICS_WEIGHT = 0.05
+
+# Default weight of the one-sided length floor (see
+# RaoSolverConfig.length_floor_weight).  Chosen on the Nozzle-B reference
+# profile: large enough that the floor, not the physics trade-off, sets x_E,
+# small enough to leave the other residual blocks essentially unchanged.
+LENGTH_FLOOR_WEIGHT = 30.0
+
+
+def _length_floor_weight(config) -> float:
+    """Effective one-sided length-floor weight for ``config`` (0 = off)."""
+    weight = getattr(config, "length_floor_weight", None)
+    if weight is not None:
+        return float(weight)
+    if (getattr(config, "exact_d_attachment", False)
+            and not getattr(config, "couple_wall", False)
+            and getattr(config, "wall_method", None) == "bde"
+            and not getattr(config, "exact_exit_attachment", False)):
+        return LENGTH_FLOOR_WEIGHT
+    return 0.0
+
+
+def _length_residual_values(L_val: float, L_target: float, config) -> np.ndarray:
+    """Two-sided length residual, plus the one-sided floor when enabled."""
+    scale = max(L_target, 1e-12)
+    values = [(L_val - L_target) / scale]
+    weight = _length_floor_weight(config)
+    if weight > 0.0:
+        floor = L_target * (1.0 + float(getattr(config, "length_floor_margin_rel", 1.0e-5)))
+        values.append(weight * max(floor - L_val, 0.0) / scale)
+    return np.asarray(values, dtype=float)
+
 
 # =====================================================================
 #  Phase 7 -- BENCHMARK_VALIDATED reliability promotion
@@ -4251,7 +4302,7 @@ def _rao_bvp_residual_groups(
         ),
         length=_filter_group(
             "length",
-            np.array([(L_val - L_target) / max(L_target, 1e-12)]),
+            _length_residual_values(float(L_val), L_target, config),
             active,
         ),
         transversality=_filter_group("transversality", np.array([trans / trans_scale]), active),
@@ -6668,6 +6719,8 @@ def solve_rao_bvp(config: RaoSolverConfig) -> RaoSolution:
         "kernel_reached_wall": bool(kernel_obj.reached_wall),
         "kernel_seed_max_iter": int(config.kernel_seed_max_iter),
         "kernel_seed_abs_tol": float(config.kernel_seed_abs_tol),
+        "length_floor_weight": float(_length_floor_weight(config)),
+        "length_floor_margin_rel": float(config.length_floor_margin_rel),
     }
 
     try:

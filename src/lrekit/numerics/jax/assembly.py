@@ -104,6 +104,10 @@ class StaticParams(NamedTuple):
     #: _rao_bvp_residual_groups.
     length_from_exit_station: bool = False
     exact_exit_attachment: bool = False
+    #: one-sided length floor (mirrors rv._length_residual_values):
+    #: weight 0 disables it; the length group then has one element.
+    length_floor_weight: float = 0.0
+    length_floor_margin_rel: float = 1.0e-5
 
 
 def params_from_config(config, physics_weight: float | None = None) -> StaticParams:
@@ -179,6 +183,8 @@ def params_from_config(config, physics_weight: float | None = None) -> StaticPar
             getattr(config, "formulation", "legacy") == "characteristic"
         ),
         exact_exit_attachment=bool(getattr(config, "exact_exit_attachment", False)),
+        length_floor_weight=float(rv._length_floor_weight(config)),
+        length_floor_margin_rel=float(getattr(config, "length_floor_margin_rel", 1.0e-5)),
     )
 
 
@@ -466,6 +472,12 @@ def make_residual(sp: StaticParams):
                 dss = jnp.hypot(dxs, r_ce[1:] - r_ce[:-1])
                 L_val = jnp.sum(jnp.where(dss >= 1e-12, dxs, 0.0))
             length = ((L_val - L_t) / max(L_t, 1e-12))[None]
+            if sp.length_floor_weight > 0.0:
+                floor = L_t * (1.0 + sp.length_floor_margin_rel)
+                length = jnp.concatenate([length, (
+                    sp.length_floor_weight
+                    * jnp.maximum(floor - L_val, 0.0) / max(L_t, 1e-12)
+                )[None]])
         else:
             length = empty
 
@@ -641,7 +653,8 @@ def block_slices(sp: StaticParams) -> dict[str, slice]:
     a = sp.active
     sizes = [
         ("mass", 1 if "mass" in a else 0),
-        ("length", 1 if "length" in a else 0),
+        ("length", (1 + (1 if sp.length_floor_weight > 0.0 else 0))
+         if "length" in a else 0),
         ("algebraic_stationarity", n if "algebraic_stationarity" in a else 0),
         ("left_mach", (n - 1) if "left_mach" in a else 0),
         ("moc_cplus", (n - 1) if "moc_cplus" in a else 0),
