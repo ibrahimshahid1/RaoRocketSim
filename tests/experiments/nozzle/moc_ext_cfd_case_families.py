@@ -52,8 +52,18 @@ TOP_E10_SOURCE = "tests/experiments/nozzle/moc_ext_e10_top_fold_envelope.py:39 (
 # Rao/BVP bell at the TOP E10 conditions (IBR-41 follow-up): same eps, length, gamma and KL throat radii, so the
 # CFD comparison with top_fullconv isolates the bell contour.  Solver settings follow the Nozzle-B reference
 # profile (tests/experiments/nozzle/audit_moc_reference_profile.py, fine=True) with a larger optimizer budget.
+# Length: bell_nozzle_contour measures length_pct against the SP-125 Eq. 4-7 rounded-throat 15 deg cone, while
+# solve_rao_bvp uses the sharp-corner cone (Re - Rt)/tan 15 deg; RAO_E10 length_pct is rescaled so both bells end
+# at the same x (6.496 R_t; unscaled the Rao bell would be 0.62 % shorter).
+def _rao_e10_length_pct():
+    from lrekit.components.nozzle.geometry import _full_cone_length
+    rounded = _full_cone_length(1.0, TOP_E10["epsilon"], 0.382)
+    sharp = (math.sqrt(TOP_E10["epsilon"]) - 1.0) / math.tan(math.radians(15.0))
+    return TOP_E10["length_pct"] * rounded / sharp
+
+
 RAO_E10 = dict(Rt=1.0, epsilon=TOP_E10["epsilon"], gamma=TOP_E10["gamma"], pa_over_p0=0.0,
-               length_pct=TOP_E10["length_pct"], n_control=24, n_kernel=32, kernel_dtheta_limit_deg=0.125,
+               length_pct=_rao_e10_length_pct(), n_control=24, n_kernel=32, kernel_dtheta_limit_deg=0.125,
                max_nfev=4000, residual_tol=0.005, evaluate_moc=True, wall_method="bde", solver_backend="numpy",
                exact_d_attachment=True, physics_weight=1.0, throat_upstream_radius_factor=1.5,
                throat_downstream_radius_factor=0.382)
@@ -324,6 +334,8 @@ def rao_contour_arrays(cr=2.5, n_arc=400, n_bell=4000):
                 theta_e_deg=math.degrees(sol.theta_E), theta_wall_max_deg=float(np.degrees(nodes[:, 2]).max()),
                 cf_moc=float(sol.thrust_coefficient), Ru_m=top["Ru"], Rd_m=Rd * rt, Re_m=float(nodes[-1, 1]) * rt,
                 Ln_m=float(nodes[-1, 0]) * rt, n_bde_wall_nodes=len(bde),
+                length_note=("length_pct rescaled to the SP-125 rounded-throat cone so the bell ends where the TOP "
+                             "bell does"), top_Ln_m=float(top["Ln"]),
                 node_chord_vs_mean_angle_max_deg=float(np.abs(chord - mean_node).max()),
                 bell_interpolation="cubic Hermite through B and the BDE wall nodes, slope tan(theta_MOC)",
                 wall_nodes_over_rt=nodes.tolist(),

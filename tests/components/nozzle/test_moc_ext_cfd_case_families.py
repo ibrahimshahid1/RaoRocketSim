@@ -501,6 +501,16 @@ def test_rao_contour_arrays_follow_the_solved_wall_and_top_convergent_side():
     np.testing.assert_allclose(np.interp(nodes[1:-1, 0], xb, slope), np.tan(nodes[1:-1, 2]), atol=2e-3)
     assert meta["theta_b_deg"] == pytest.approx(math.degrees(nodes[0, 2]))
     assert nodes[-1, 0] * rt == pytest.approx(meta["Ln_m"])
+    assert meta["Ln_m"] == pytest.approx(meta["top_Ln_m"], rel=1e-4)
     assert meta["node_chord_vs_mean_angle_max_deg"] < 0.1
     contour = fam.contour_from_arrays(x, r, labels, throat)
     assert contour["section_names"] == ["cone", "upstream_arc", "downstream_arc", "bell"]
+
+
+def test_rao_e10_length_matches_the_top_bell():
+    from lrekit.components.nozzle.geometry import bell_nozzle_contour
+    from lrekit.components.nozzle.solvers.variational import _target_length
+
+    top = bell_nozzle_contour(**fam.TOP_E10)
+    L = _target_length(1.0, fam.RAO_E10["epsilon"], fam.RAO_E10["length_pct"])
+    assert L * fam.TOP_E10["Rt"] == pytest.approx(top["Ln"], rel=1e-12)
