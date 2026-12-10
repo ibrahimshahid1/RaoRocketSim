@@ -43,10 +43,20 @@ B3_D6_DIR = os.path.join(E13.PLAN, "rev2", "opus_b_B3", "r2_d6")
 PLANE_SCHEMA = "raosim.moc_ext.moc_inflow_plane.v1"
 NASA7_SCHEMA = "raosim.moc_ext.nasa7_frozen_set.v1"
 FAMILIES = ("nozzleB_fullconv", "nozzleB_matched", "top_fullconv", "top_matched", "janaf_fullconv", "kl_throat")
+# Opt-in families (--families): not part of the recorded B1 case set.
+OPTIONAL_FAMILIES = ("rao_fullconv",)
 BASE_LEVEL = dict(turn_limit_deg=0.125, coarse_dx_rt=0.01, coarse_nr=32)
 PLANE_ARRAYS = ("r_over_rt", "M", "theta_rad", "p_over_p0", "T_over_T0", "u_over_a0", "v_over_a0", "rho_over_rho0")
 TOP_E10 = dict(Rt=0.02, epsilon=10.0, length_pct=80.0, gamma=1.2, theta_n_deg=None, theta_e_deg=None)
 TOP_E10_SOURCE = "tests/experiments/nozzle/moc_ext_e10_top_fold_envelope.py:39 (RT, EPS, GAMMA, LPCT) and :57-58"
+# Rao/BVP bell at the TOP E10 conditions (IBR-41 follow-up): same eps, length, gamma and KL throat radii, so the
+# CFD comparison with top_fullconv isolates the bell contour.  Solver settings follow the Nozzle-B reference
+# profile (tests/experiments/nozzle/audit_moc_reference_profile.py, fine=True) with a larger optimizer budget.
+RAO_E10 = dict(Rt=1.0, epsilon=TOP_E10["epsilon"], gamma=TOP_E10["gamma"], pa_over_p0=0.0,
+               length_pct=TOP_E10["length_pct"], n_control=24, n_kernel=32, kernel_dtheta_limit_deg=0.125,
+               max_nfev=4000, residual_tol=0.005, evaluate_moc=True, wall_method="bde", solver_backend="numpy",
+               exact_d_attachment=True, physics_weight=1.0, throat_upstream_radius_factor=1.5,
+               throat_downstream_radius_factor=0.382)
 KL_VARIANTS = (("R1p5_g1p23", 1.5, 1.23), ("R0p625_g1p4", 0.625, 1.4))
 KL_GEOMETRY = dict(convergent_half_angle_deg=45.0, contraction_ratio=2.5, divergent_half_angle_deg=15.0,
                    exit_area_ratio=2.0, basis=("symmetric circular-arc throat R_u = R_d = R; 45 deg cone, contraction "
@@ -258,6 +268,69 @@ def top_contour_arrays(cr=2.5):
                 convergent_half_angle_deg=c["throat_geometry"]["convergent_half_angle_deg"], contraction_ratio=cr,
                 cone_note="45 deg cone from contraction ratio 2.5 prepended (repository convention, as Nozzle-B)",
                 call_arrays_sha256=contour_sha256(np.asarray(c["x"]), np.asarray(c["y"]), ["x"] * len(c["x"]), None))
+    return x, r, labels, throat, meta
+
+
+def rao_contour_arrays(cr=2.5, n_arc=400, n_bell=4000):
+    """Rao/BVP bell (solve_rao_bvp at RAO_E10) with the TOP convergent side (45 deg cone from contraction ratio cr
+    and the R_u = 1.5 R_t upstream arc) prepended, in the TOP call's units (R_t 0.02 m).
+
+    Downstream of the throat: the exact R_d circular arc up to the kernel's arc end B, then a C1 cubic Hermite
+    through B and the BDE wall nodes with the MOC flow angle as the slope at every node.  The solution must
+    pass every promotion gate."""
+    from dataclasses import asdict
+    from scipy.interpolate import CubicHermiteSpline
+    from lrekit.components.nozzle.geometry import bell_nozzle_contour
+    from lrekit.components.nozzle.solvers.variational import RaoSolverConfig, solve_rao_bvp
+    cfg = RaoSolverConfig(**RAO_E10)
+    sol = solve_rao_bvp(cfg)
+    diag = sol.construction_diagnostics
+    promo = diag["gate_report"]["promotion"]
+    gates = {k: bool(promo[k]) for k in ("bvp_passes", "moc_passes", "valid_region_passes", "thrust_passes")}
+    if not (sol.converged and all(gates.values())):
+        raise RuntimeError(f"Rao BVP at RAO_E10 did not pass its gates: {gates}")
+    kernel = diag["bde_artifacts"]["kernel"]
+    bde = [(float(n.x), float(n.r), float(n.theta)) for n in diag["bde_artifacts"]["bde_region"].wall_contour]
+    Rd, thB = RAO_E10["throat_downstream_radius_factor"], float(kernel.theta_B)
+    t = np.linspace(0.0, thB, n_arc)
+    xa, ra = Rd * np.sin(t), 1.0 + Rd * (1.0 - np.cos(t))
+    nodes = np.array([(xa[-1], ra[-1], thB)] + bde)
+    if np.any(np.diff(nodes[:, 0]) <= 0):
+        raise RuntimeError("Rao wall nodes are not strictly increasing in x")
+    herm = CubicHermiteSpline(nodes[:, 0], nodes[:, 1], np.tan(nodes[:, 2]))
+    xb = np.linspace(nodes[0, 0], nodes[-1, 0], n_bell)
+    rb = herm(xb)
+    chord = np.degrees(np.arctan2(np.diff(nodes[:, 1]), np.diff(nodes[:, 0])))
+    mean_node = np.degrees(0.5 * (nodes[1:, 2] + nodes[:-1, 2]))
+    top = bell_nozzle_contour(**TOP_E10)
+    rt = TOP_E10["Rt"]
+    xc, yc = np.asarray(top["x_conv"]), np.asarray(top["y_conv"])
+    if abs(top["Ru"] / rt - RAO_E10["throat_upstream_radius_factor"]) > 1e-12:
+        raise RuntimeError("TOP upstream arc radius differs from RAO_E10")
+    a = math.radians(top["throat_geometry"]["convergent_half_angle_deg"])
+    rc = rt * math.sqrt(cr)
+    x_in = xc[0] - (rc - yc[0]) / math.tan(a)
+    parts = [("cone", np.array([x_in, xc[0]]), np.array([rc, yc[0]])), ("upstream_arc", xc, yc),
+             ("downstream_arc", rt * xa, rt * ra), ("bell", rt * xb, rt * rb)]
+    x = np.concatenate([q[1] for q in parts])
+    r = np.concatenate([q[2] for q in parts])
+    labels = sum(([q[0]] * len(q[1]) for q in parts), [])
+    throat = 2 + len(xc) - 1
+    meta = dict(call="lrekit.components.nozzle.solvers.variational.solve_rao_bvp",
+                config={k: v for k, v in asdict(cfg).items() if k in RAO_E10}, reliability=sol.reliability.value,
+                gates=gates, max_scaled_residual=float(sol.residuals.max_scaled),
+                length_residual_rel=float(sol.residuals.length_residual_rel),
+                theta_n_deg=math.degrees(sol.theta_N), theta_b_deg=math.degrees(thB),
+                theta_e_deg=math.degrees(sol.theta_E), theta_wall_max_deg=float(np.degrees(nodes[:, 2]).max()),
+                cf_moc=float(sol.thrust_coefficient), Ru_m=top["Ru"], Rd_m=Rd * rt, Re_m=float(nodes[-1, 1]) * rt,
+                Ln_m=float(nodes[-1, 0]) * rt, n_bde_wall_nodes=len(bde),
+                node_chord_vs_mean_angle_max_deg=float(np.abs(chord - mean_node).max()),
+                bell_interpolation="cubic Hermite through B and the BDE wall nodes, slope tan(theta_MOC)",
+                wall_nodes_over_rt=nodes.tolist(),
+                convergent_half_angle_deg=top["throat_geometry"]["convergent_half_angle_deg"], contraction_ratio=cr,
+                convergent_source="bell_nozzle_contour(**TOP_E10) x_conv/y_conv: identical to top_fullconv",
+                cone_note="45 deg cone from contraction ratio 2.5 prepended (repository convention, as Nozzle-B)",
+                scale_note="solved at R_t = 1 and scaled to the TOP call's R_t 0.02 m")
     return x, r, labels, throat, meta
 
 
@@ -662,6 +735,23 @@ def family_plans(ctx, families=FAMILIES):
                                       wall_key=("top_matched", float(tplane["x_s_over_rt"])), plane=tplane,
                                       wall_fn=lambda p, c=ctop: build_wall_generic(c, p, ds),
                                       spec=dict(start_line_identity=top_sl, contour_source=top_cs, source_contour=top_cs)))
+    if "rao_fullconv" in families:
+        x, r, labels, th, meta = rao_contour_arrays()
+        path = os.path.join(inputs, "rao_e10_bvp_contour.csv")
+        write_contour_csv(path, x, r, labels, th)
+        rao = contour_from_csv(path)
+        rao_src = dict(Rt=1.0, kind="rao_e10_bvp", files={rao["source"]["path"]: rao["source"]["sha256"]},
+                       Ru=meta["Ru_m"] / TOP_E10["Rt"], Rd=meta["Rd_m"] / TOP_E10["Rt"], config={},
+                       gamma=RAO_E10["gamma"])
+        rao_p = dict(p0, gamma=RAO_E10["gamma"])
+        rao_cs = dict(rao["source"], contour_sha256=rao["sha256"], generator=meta, normalisation="x/R_t, r/R_t (R_t "
+                      "0.02 m in the CSV); mesh scale rt_m")
+        rao_sl = dict(kl_variants_to_compare=["KL-V0", "KL-V3"], Ru_over_rt=rao_src["Ru"], Rd_over_rt=rao_src["Rd"],
+                      moc_starting_line_method="kliegel_levine (solve_rao_bvp kernel)")
+        for lv in gc:
+            plans.append(dict(family="rao_fullconv", variant="", lv=lv, p=rao_p, src=rao_src, wall_key=("rao",),
+                              wall_fn=lambda p, c=rao: build_wall_generic(c, p, ds),
+                              spec=dict(start_line_identity=rao_sl, contour_source=rao_cs, source_contour=rao_cs)))
     if "janaf_fullconv" in families:
         n7 = ctx.get("nasa7")
         if n7 is None:
@@ -886,11 +976,17 @@ def main(argv=None):
                     help="auto (R2-D6 L* file if D6 Nozzle-B PASS, else synthetic), synthetic, or a file path")
     ap.add_argument("--nasa7-json", default=None, help="NASA-7 frozen set (input slot; default: none -> UNAVAILABLE)")
     ap.add_argument("--time-limit-s", type=int, default=1700)
+    ap.add_argument("--families", default=",".join(FAMILIES),
+                    help=f"comma-separated subset of {FAMILIES + OPTIONAL_FAMILIES} (default: the recorded B1 set)")
     ap.add_argument("--overwrite-default", action="store_true")
     ap.add_argument("--inputs", default=None,
                     help="directory for the generated contour CSVs and synthetic plane (default: <out>/../inputs; the "
                          "recorded rev2/opus_b_B1/inputs only with --overwrite-default)")
     args = ap.parse_args(argv)
+    families = tuple(f for f in args.families.split(",") if f)
+    unknown = set(families) - set(FAMILIES + OPTIONAL_FAMILIES)
+    if unknown:
+        ap.error(f"unknown families: {sorted(unknown)}")
     signal.signal(signal.SIGALRM, _alarm)
     signal.alarm(args.time_limit_s)
     t0 = time.time()
@@ -911,7 +1007,7 @@ def main(argv=None):
                inputs=inputs,
                include_l4_matched=True, kl_sensitivities=True, top_plane_search_dir=B3_D6_DIR,
                top_d6_status=d6_status(d6_result(), "top"))
-    plans, unavailable = family_plans(ctx)
+    plans, unavailable = family_plans(ctx, families)
     walls, manifests, cases = {}, [], {}
     for pl in plans:
         t1 = time.time()
@@ -944,7 +1040,7 @@ def main(argv=None):
     set_manifest = dict(
         schema="raosim.moc_ext.cfd_case_families.case_set.v1", template_version=E13.TEMPLATE_VERSION,
         status="PASS" if ok else "FAIL", runtime_compatibility=E13.RUNTIME_STATUS, solver_executed=False,
-        families=list(FAMILIES), cases=cases, unavailable=unavailable, inputs_sha256=inputs_sha,
+        families=list(families), cases=cases, unavailable=unavailable, inputs_sha256=inputs_sha,
         nozzleB_plane=dict(path=plane["path"], sha256=plane["sha256"], npz_sha256=plane.get("npz_sha256"),
                            synthetic=bool(plane.get("synthetic")), level=plane.get("level"),
                            selected_for_cfd1a=plane.get("selected_for_cfd1a"), x_s_over_rt=plane.get("x_s_over_rt"),

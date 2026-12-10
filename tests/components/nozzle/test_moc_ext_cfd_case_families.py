@@ -474,3 +474,33 @@ def test_fixup_library_inputs_required(world):
         fam.resolve_nozzleB_plane("synthetic", world["src"], world["p"])
     ids = [d["id"] for d in fam.DECISIONS_PENDING_OWNER]
     assert {"D-swirl-ratio", "D-inlet-pitch", "D-production-gate"} <= set(ids)
+
+
+def test_rao_family_is_opt_in():
+    assert "rao_fullconv" in fam.OPTIONAL_FAMILIES
+    assert "rao_fullconv" not in fam.FAMILIES
+
+
+@pytest.mark.slow
+def test_rao_contour_arrays_follow_the_solved_wall_and_top_convergent_side():
+    # Rao/BVP bell at the TOP E10 conditions (IBR-41 follow-up): gates pass, the throat is a section junction, the
+    # bell is C1 at B and matches every MOC wall node and slope, and the convergent side is the TOP one.
+    x, r, labels, throat, meta = fam.rao_contour_arrays()
+    tx, tr, tlabels, tthroat, _ = fam.top_contour_arrays()
+    rt = fam.TOP_E10["Rt"]
+    assert all(meta["gates"].values())
+    assert r[throat] == pytest.approx(rt) and x[throat] == pytest.approx(0.0, abs=1e-15)
+    n_conv = 2 + len([s for s in tlabels if s == "upstream_arc"])
+    np.testing.assert_array_equal(x[:n_conv], tx[:n_conv])
+    np.testing.assert_array_equal(r[:n_conv], tr[:n_conv])
+    nodes = np.asarray(meta["wall_nodes_over_rt"])
+    bell = np.array([lab == "bell" for lab in labels])
+    xb, rb = np.asarray(x)[bell] / rt, np.asarray(r)[bell] / rt
+    np.testing.assert_allclose(np.interp(nodes[:, 0], xb, rb), nodes[:, 1], atol=1e-9)
+    slope = np.gradient(rb, xb)
+    np.testing.assert_allclose(np.interp(nodes[1:-1, 0], xb, slope), np.tan(nodes[1:-1, 2]), atol=2e-3)
+    assert meta["theta_b_deg"] == pytest.approx(math.degrees(nodes[0, 2]))
+    assert nodes[-1, 0] * rt == pytest.approx(meta["Ln_m"])
+    assert meta["node_chord_vs_mean_angle_max_deg"] < 0.1
+    contour = fam.contour_from_arrays(x, r, labels, throat)
+    assert contour["section_names"] == ["cone", "upstream_arc", "downstream_arc", "bell"]
