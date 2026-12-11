@@ -514,3 +514,53 @@ def test_rao_e10_length_matches_the_top_bell():
     top = bell_nozzle_contour(**fam.TOP_E10)
     L = _target_length(1.0, fam.RAO_E10["epsilon"], fam.RAO_E10["length_pct"])
     assert L * fam.TOP_E10["Rt"] == pytest.approx(top["Ln"], rel=1e-12)
+
+
+def test_rao_eng13_family_is_opt_in_and_uses_the_reference_engine_point():
+    from lrekit.paths import repository_root
+    from lrekit.thermochemistry.propellants import get_propellant
+
+    assert "rao_eng13_fullconv" in fam.OPTIONAL_FAMILIES
+    assert "rao_eng13_fullconv" not in fam.FAMILIES
+    args = {}
+    path = repository_root() / "examples" / "cli" / "test_13kn_rao_bvp_flowfield.args"
+    for line in path.read_text().splitlines():
+        parts = line.split()
+        if len(parts) == 2 and parts[0].startswith("--"):
+            args[parts[0]] = parts[1]
+    cfg = fam.RAO_ENG13
+    assert cfg["epsilon"] == float(args["--epsilon"])
+    assert cfg["pa_over_p0"] == float(args["--pa-over-p0"])
+    assert cfg["length_pct"] == float(args["--length-pct"])
+    assert cfg["throat_upstream_radius_factor"] == float(args["--ru-factor"])
+    assert fam.ENG13_CONTRACTION_RATIO == float(args["--contraction-ratio"])
+    assert args["--propellant"] == "LOX/RP-1"
+    assert cfg["gamma"] == get_propellant("LOX/RP-1").gamma == 1.24
+    assert cfg["solver_backend"] == "jax"
+
+
+def test_convergent_arc_matches_bell_nozzle_contour():
+    from lrekit.components.nozzle.geometry import bell_nozzle_contour
+
+    c = bell_nozzle_contour(**fam.TOP_E10)
+    xc, yc = fam.convergent_arc(fam.TOP_E10["Rt"], 1.5)
+    np.testing.assert_allclose(xc, c["x_conv"], rtol=0, atol=1e-15)
+    np.testing.assert_allclose(yc, c["y_conv"], rtol=0, atol=1e-15)
+
+
+@pytest.mark.slow
+def test_rao_eng13_contour_arrays_follow_the_solved_wall():
+    x, r, labels, throat, meta = fam.rao_eng13_contour_arrays()
+    rt = 0.02
+    assert all(meta["gates"].values())
+    assert meta["config"]["solver_backend"] == "jax"
+    assert r[throat] == pytest.approx(rt) and x[throat] == pytest.approx(0.0, abs=1e-15)
+    assert r[0] == pytest.approx(rt * math.sqrt(fam.ENG13_CONTRACTION_RATIO), rel=1e-12)
+    nodes = np.asarray(meta["wall_nodes_over_rt"])
+    bell = np.array([lab == "bell" for lab in labels])
+    xb, rb = np.asarray(x)[bell] / rt, np.asarray(r)[bell] / rt
+    np.testing.assert_allclose(np.interp(nodes[:, 0], xb, rb), nodes[:, 1], atol=1e-9)
+    assert nodes[-1, 1] == pytest.approx(math.sqrt(fam.RAO_ENG13["epsilon"]), rel=1e-4)
+    assert meta["node_chord_vs_mean_angle_max_deg"] < 0.1
+    contour = fam.contour_from_arrays(x, r, labels, throat)
+    assert contour["section_names"] == ["cone", "upstream_arc", "downstream_arc", "bell"]

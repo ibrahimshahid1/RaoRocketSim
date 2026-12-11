@@ -44,7 +44,7 @@ PLANE_SCHEMA = "raosim.moc_ext.moc_inflow_plane.v1"
 NASA7_SCHEMA = "raosim.moc_ext.nasa7_frozen_set.v1"
 FAMILIES = ("nozzleB_fullconv", "nozzleB_matched", "top_fullconv", "top_matched", "janaf_fullconv", "kl_throat")
 # Opt-in families (--families): not part of the recorded B1 case set.
-OPTIONAL_FAMILIES = ("rao_fullconv",)
+OPTIONAL_FAMILIES = ("rao_fullconv", "rao_eng13_fullconv")
 BASE_LEVEL = dict(turn_limit_deg=0.125, coarse_dx_rt=0.01, coarse_nr=32)
 PLANE_ARRAYS = ("r_over_rt", "M", "theta_rad", "p_over_p0", "T_over_T0", "u_over_a0", "v_over_a0", "rho_over_rho0")
 TOP_E10 = dict(Rt=0.02, epsilon=10.0, length_pct=80.0, gamma=1.2, theta_n_deg=None, theta_e_deg=None)
@@ -67,6 +67,17 @@ RAO_E10 = dict(Rt=1.0, epsilon=TOP_E10["epsilon"], gamma=TOP_E10["gamma"], pa_ov
                max_nfev=4000, residual_tol=0.005, evaluate_moc=True, wall_method="bde", solver_backend="numpy",
                exact_d_attachment=True, physics_weight=1.0, throat_upstream_radius_factor=1.5,
                throat_downstream_radius_factor=0.382)
+# Rao/BVP bell for the 13 kN LOX/RP-1 sea-level reference engine (IBR-41 follow-up), solved on the JAX backend.
+# Operating point from examples/cli/test_13kn_rao_bvp_flowfield.args (Pc 3 MPa, matched expansion eps 4.524,
+# pa/p0 0.033775, 80 % length, contraction ratio 3.0, Ru 1.5 R_t) and gamma 1.24 from the LOX/RP-1 propellant table
+# (src/lrekit/thermochemistry/propellants.py).  length_pct is the runner's value (solve_rao_bvp's sharp-corner cone;
+# no TOP bell to match here).  Solver settings are the RAO_E10 reference profile: the runner's own settings
+# (runner.py _solve_contour: n_kernel 24, kernel_dtheta_limit 0.25, no exact-D attachment) fail the MOC promotion
+# gate at this point (wall export endpoint mismatch, BDE topology audit), so they cannot feed a CFD case.
+ENG13_SOURCE = ("examples/cli/test_13kn_rao_bvp_flowfield.args (operating point); "
+                "src/lrekit/thermochemistry/propellants.py LOX/RP-1 (gamma 1.24)")
+ENG13_CONTRACTION_RATIO = 3.0
+RAO_ENG13 = dict(RAO_E10, epsilon=4.524, gamma=1.24, pa_over_p0=0.033775, length_pct=80.0, solver_backend="jax")
 KL_VARIANTS = (("R1p5_g1p23", 1.5, 1.23), ("R0p625_g1p4", 0.625, 1.4))
 KL_GEOMETRY = dict(convergent_half_angle_deg=45.0, contraction_ratio=2.5, divergent_half_angle_deg=15.0,
                    exit_area_ratio=2.0, basis=("symmetric circular-arc throat R_u = R_d = R; 45 deg cone, contraction "
@@ -281,27 +292,22 @@ def top_contour_arrays(cr=2.5):
     return x, r, labels, throat, meta
 
 
-def rao_contour_arrays(cr=2.5, n_arc=400, n_bell=4000):
-    """Rao/BVP bell (solve_rao_bvp at RAO_E10) with the TOP convergent side (45 deg cone from contraction ratio cr
-    and the R_u = 1.5 R_t upstream arc) prepended, in the TOP call's units (R_t 0.02 m).
-
-    Downstream of the throat: the exact R_d circular arc up to the kernel's arc end B, then a C1 cubic Hermite
-    through B and the BDE wall nodes with the MOC flow angle as the slope at every node.  The solution must
-    pass every promotion gate."""
-    from dataclasses import asdict
+def _rao_bvp_bell(config, name, n_arc=400, n_bell=4000):
+    """Solve the Rao BVP at R_t = 1 and build the divergent wall: the exact R_d arc to the kernel's arc end B,
+    then a C1 cubic Hermite through B and the BDE wall nodes with slope tan(theta_MOC).  Raises unless the solve
+    converged and passed every promotion gate."""
     from scipy.interpolate import CubicHermiteSpline
-    from lrekit.components.nozzle.geometry import bell_nozzle_contour
     from lrekit.components.nozzle.solvers.variational import RaoSolverConfig, solve_rao_bvp
-    cfg = RaoSolverConfig(**RAO_E10)
+    cfg = RaoSolverConfig(**config)
     sol = solve_rao_bvp(cfg)
     diag = sol.construction_diagnostics
     promo = diag["gate_report"]["promotion"]
     gates = {k: bool(promo[k]) for k in ("bvp_passes", "moc_passes", "valid_region_passes", "thrust_passes")}
     if not (sol.converged and all(gates.values())):
-        raise RuntimeError(f"Rao BVP at RAO_E10 did not pass its gates: {gates}")
+        raise RuntimeError(f"Rao BVP at {name} did not pass its gates: {gates}")
     kernel = diag["bde_artifacts"]["kernel"]
     bde = [(float(n.x), float(n.r), float(n.theta)) for n in diag["bde_artifacts"]["bde_region"].wall_contour]
-    Rd, thB = RAO_E10["throat_downstream_radius_factor"], float(kernel.theta_B)
+    Rd, thB = config["throat_downstream_radius_factor"], float(kernel.theta_B)
     t = np.linspace(0.0, thB, n_arc)
     xa, ra = Rd * np.sin(t), 1.0 + Rd * (1.0 - np.cos(t))
     nodes = np.array([(xa[-1], ra[-1], thB)] + bde)
@@ -312,6 +318,22 @@ def rao_contour_arrays(cr=2.5, n_arc=400, n_bell=4000):
     rb = herm(xb)
     chord = np.degrees(np.arctan2(np.diff(nodes[:, 1]), np.diff(nodes[:, 0])))
     mean_node = np.degrees(0.5 * (nodes[1:, 2] + nodes[:-1, 2]))
+    return dict(cfg=cfg, sol=sol, gates=gates, nodes=nodes, thB=thB, Rd=Rd, xa=xa, ra=ra, xb=xb, rb=rb, bde=bde,
+                chord=chord, mean_node=mean_node)
+
+
+def rao_contour_arrays(cr=2.5, n_arc=400, n_bell=4000):
+    """Rao/BVP bell (solve_rao_bvp at RAO_E10) with the TOP convergent side (45 deg cone from contraction ratio cr
+    and the R_u = 1.5 R_t upstream arc) prepended, in the TOP call's units (R_t 0.02 m).
+
+    Downstream of the throat: the exact R_d circular arc up to the kernel's arc end B, then a C1 cubic Hermite
+    through B and the BDE wall nodes with the MOC flow angle as the slope at every node.  The solution must
+    pass every promotion gate."""
+    from dataclasses import asdict
+    from lrekit.components.nozzle.geometry import bell_nozzle_contour
+    b = _rao_bvp_bell(RAO_E10, "RAO_E10", n_arc, n_bell)
+    cfg, sol, gates, nodes, thB, Rd = b["cfg"], b["sol"], b["gates"], b["nodes"], b["thB"], b["Rd"]
+    xa, ra, xb, rb, bde, chord, mean_node = b["xa"], b["ra"], b["xb"], b["rb"], b["bde"], b["chord"], b["mean_node"]
     top = bell_nozzle_contour(**TOP_E10)
     rt = TOP_E10["Rt"]
     xc, yc = np.asarray(top["x_conv"]), np.asarray(top["y_conv"])
@@ -343,6 +365,51 @@ def rao_contour_arrays(cr=2.5, n_arc=400, n_bell=4000):
                 convergent_source="bell_nozzle_contour(**TOP_E10) x_conv/y_conv: identical to top_fullconv",
                 cone_note="45 deg cone from contraction ratio 2.5 prepended (repository convention, as Nozzle-B)",
                 scale_note="solved at R_t = 1 and scaled to the TOP call's R_t 0.02 m")
+    return x, r, labels, throat, meta
+
+
+def convergent_arc(rt, ru_factor, convergent_half_angle_deg=45.0, n_pts=200):
+    """The upstream throat arc exactly as bell_nozzle_contour builds it (geometry.py, x_conv/y_conv; throat at x = 0),
+    without the TOP chart lookup, which is limited to eps 5-50."""
+    Ru = ru_factor * rt
+    t = np.linspace(-(math.pi / 2.0 + math.radians(convergent_half_angle_deg)), -math.pi / 2.0, n_pts)
+    return 0.0 + Ru * np.cos(t), (rt + Ru) + Ru * np.sin(t)
+
+
+def rao_eng13_contour_arrays(cr=ENG13_CONTRACTION_RATIO, rt=0.02, n_arc=400, n_bell=4000):
+    """Rao/BVP bell for the 13 kN sea-level reference engine (RAO_ENG13, JAX backend) with a 45 deg cone from
+    contraction ratio cr and the R_u = 1.5 R_t upstream arc prepended, at mesh scale R_t = rt (inviscid and
+    constant-gamma, so every nondimensional result is independent of rt)."""
+    from dataclasses import asdict
+    b = _rao_bvp_bell(RAO_ENG13, "RAO_ENG13", n_arc, n_bell)
+    cfg, sol, nodes, thB, Rd = b["cfg"], b["sol"], b["nodes"], b["thB"], b["Rd"]
+    half = 45.0
+    xc, yc = convergent_arc(rt, RAO_ENG13["throat_upstream_radius_factor"], half)
+    a = math.radians(half)
+    rc = rt * math.sqrt(cr)
+    x_in = xc[0] - (rc - yc[0]) / math.tan(a)
+    parts = [("cone", np.array([x_in, xc[0]]), np.array([rc, yc[0]])), ("upstream_arc", xc, yc),
+             ("downstream_arc", rt * b["xa"], rt * b["ra"]), ("bell", rt * b["xb"], rt * b["rb"])]
+    x = np.concatenate([q[1] for q in parts])
+    r = np.concatenate([q[2] for q in parts])
+    labels = sum(([q[0]] * len(q[1]) for q in parts), [])
+    throat = 2 + len(xc) - 1
+    meta = dict(call="lrekit.components.nozzle.solvers.variational.solve_rao_bvp",
+                config={k: v for k, v in asdict(cfg).items() if k in RAO_ENG13}, config_source=ENG13_SOURCE,
+                reliability=sol.reliability.value, gates=b["gates"], max_scaled_residual=float(sol.residuals.max_scaled),
+                length_residual_rel=float(sol.residuals.length_residual_rel),
+                theta_n_deg=math.degrees(sol.theta_N), theta_b_deg=math.degrees(thB),
+                theta_e_deg=math.degrees(sol.theta_E), theta_wall_max_deg=float(np.degrees(nodes[:, 2]).max()),
+                cf_moc=float(sol.thrust_coefficient), pa_over_p0=RAO_ENG13["pa_over_p0"],
+                Ru_m=RAO_ENG13["throat_upstream_radius_factor"] * rt, Rd_m=Rd * rt, Re_m=float(nodes[-1, 1]) * rt,
+                Ln_m=float(nodes[-1, 0]) * rt, n_bde_wall_nodes=len(b["bde"]),
+                node_chord_vs_mean_angle_max_deg=float(np.abs(b["chord"] - b["mean_node"]).max()),
+                bell_interpolation="cubic Hermite through B and the BDE wall nodes, slope tan(theta_MOC)",
+                wall_nodes_over_rt=nodes.tolist(), convergent_half_angle_deg=half, contraction_ratio=cr,
+                convergent_source="convergent_arc(): bell_nozzle_contour's x_conv/y_conv construction",
+                cone_note=f"45 deg cone from contraction ratio {cr} prepended (repository convention, as Nozzle-B)",
+                scale_note=(f"solved at R_t = 1 and scaled to R_t {rt} m; the sized engine throat differs only in "
+                            "scale (inviscid, constant gamma)"))
     return x, r, labels, throat, meta
 
 
@@ -764,6 +831,23 @@ def family_plans(ctx, families=FAMILIES):
             plans.append(dict(family="rao_fullconv", variant="", lv=lv, p=rao_p, src=rao_src, wall_key=("rao",),
                               wall_fn=lambda p, c=rao: build_wall_generic(c, p, ds),
                               spec=dict(start_line_identity=rao_sl, contour_source=rao_cs, source_contour=rao_cs)))
+    if "rao_eng13_fullconv" in families:
+        x, r, labels, th, meta = rao_eng13_contour_arrays()
+        path = os.path.join(inputs, "rao_eng13_bvp_contour.csv")
+        write_contour_csv(path, x, r, labels, th)
+        eng = contour_from_csv(path)
+        eng_src = dict(Rt=1.0, kind="rao_eng13_bvp_jax", files={eng["source"]["path"]: eng["source"]["sha256"]},
+                       Ru=RAO_ENG13["throat_upstream_radius_factor"], Rd=RAO_ENG13["throat_downstream_radius_factor"],
+                       config={}, gamma=RAO_ENG13["gamma"])
+        eng_p = dict(p0, gamma=RAO_ENG13["gamma"])
+        eng_cs = dict(eng["source"], contour_sha256=eng["sha256"], generator=meta, normalisation="x/R_t, r/R_t (R_t "
+                      "0.02 m in the CSV); mesh scale rt_m")
+        eng_sl = dict(kl_variants_to_compare=["KL-V0", "KL-V3"], Ru_over_rt=eng_src["Ru"], Rd_over_rt=eng_src["Rd"],
+                      moc_starting_line_method="kliegel_levine (solve_rao_bvp kernel, JAX backend)")
+        for lv in gc:
+            plans.append(dict(family="rao_eng13_fullconv", variant="", lv=lv, p=eng_p, src=eng_src,
+                              wall_key=("rao_eng13",), wall_fn=lambda p, c=eng: build_wall_generic(c, p, ds),
+                              spec=dict(start_line_identity=eng_sl, contour_source=eng_cs, source_contour=eng_cs)))
     if "janaf_fullconv" in families:
         n7 = ctx.get("nasa7")
         if n7 is None:
