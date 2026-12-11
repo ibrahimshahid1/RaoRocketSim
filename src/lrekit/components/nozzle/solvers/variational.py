@@ -7318,6 +7318,7 @@ def rao_variational_moc_contour(
     physics_weight: float | None = None,
     kernel_dtheta_limit_deg: float = 0.5,
     kernel_massflow_rel_tol: float = 2.0e-2,
+    exact_d_attachment: bool = False,
 ) -> dict | RaoSolution:
     """
     Generate an auditable Rao variational/MOC contour attempt.
@@ -7347,6 +7348,7 @@ def rao_variational_moc_contour(
         kernel_d_fraction_max=kernel_d_fraction_max,
         kernel_dtheta_limit_deg=kernel_dtheta_limit_deg,
         kernel_massflow_rel_tol=kernel_massflow_rel_tol,
+        exact_d_attachment=exact_d_attachment,
     )
     solution = solve_rao_bvp(config)
     if return_solution:

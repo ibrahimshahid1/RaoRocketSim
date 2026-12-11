@@ -177,6 +177,7 @@ class HostRaoSolverSpec:
     physics_weight: float | None = None
     kernel_dtheta_limit_deg: float = 0.5
     kernel_massflow_rel_tol: float = 0.02
+    exact_d_attachment: bool = False
 
 
 @dataclass
@@ -1372,6 +1373,8 @@ def _validate_design_input(input: DesignInput) -> None:
         raise ValueError(
             "host Rao wall_method must be 'coupled', 'legacy', or 'bde'"
         )
+    if not isinstance(host_rao.exact_d_attachment, bool):
+        raise ValueError("host Rao exact_d_attachment must be a bool")
     for name in ("kernel_dtheta_limit_deg", "kernel_massflow_rel_tol"):
         raw = getattr(host_rao, name)
         if isinstance(raw, bool):
@@ -1730,6 +1733,7 @@ def _build_v2_contour(
             rao_moc_kernel_massflow_rel_tol=(
                 host_rao.kernel_massflow_rel_tol
             ),
+            rao_moc_exact_d_attachment=host_rao.exact_d_attachment,
             throat_geometry=throat_geometry,
         )
 

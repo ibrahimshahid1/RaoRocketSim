@@ -573,7 +573,33 @@ def test_mdo_rao_handoff_matches_traditional_cli_solver_controls():
         "physics_weight": 1.0,
         "kernel_dtheta_limit_deg": 0.25,
         "kernel_massflow_rel_tol": 0.02,
+        "exact_d_attachment": True,
     }
+
+
+def test_cli_rao_bvp_solve_uses_exact_d_attachment(monkeypatch):
+    # The exact-D attachment enables the one-sided length floor; without it the
+    # 13 kN sea-level benchmark point fails the MOC gate with a wall export
+    # endpoint mismatch (IBR-42).
+    import lrekit.application.runner as runner
+
+    captured = {}
+    monkeypatch.setattr(
+        runner.rv, "solve_rao_bvp", lambda cfg: captured.setdefault("cfg", cfg)
+    )
+    runner._solve(
+        SimpleNamespace(
+            contour_method="rao-bvp", rt=0.03, epsilon=4.524, gamma=1.24,
+            pa_over_p0=0.033775, length_pct=80.0, n_control=24, n_kernel=24,
+            max_nfev=4000, backend="jax", ru_factor=1.5, rd_factor=0.382,
+            theta_b_guess=30.0, kernel_dtheta_limit_deg=0.25,
+            kernel_massflow_rel_tol=0.02,
+        )
+    )
+    cfg = captured["cfg"]
+    assert cfg.exact_d_attachment is True
+    assert cfg.wall_method == "bde"
+    assert runner.rv._length_floor_weight(cfg) > 0.0
 
 
 @pytest.mark.parametrize(

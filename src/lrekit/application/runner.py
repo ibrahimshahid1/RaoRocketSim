@@ -1506,6 +1506,11 @@ def _solve(args):
         max_nfev=args.max_nfev,
         solver_backend=args.backend,
         wall_method="bde",
+        # Exact-D attachment also enables the one-sided length floor, which
+        # keeps the BDE wall from ending short of the requested length (at
+        # the 13 kN sea-level point it otherwise fails the MOC gate with a
+        # wall export endpoint mismatch; IBR-42).
+        exact_d_attachment=True,
         throat_upstream_radius_factor=args.ru_factor,
         throat_downstream_radius_factor=args.rd_factor,
         kernel_d_fraction_max=0.7,
@@ -1920,6 +1925,7 @@ def _mdo_authoritative_contour_handoff(
         "kernel_massflow_rel_tol": float(
             getattr(args, "kernel_massflow_rel_tol", 0.02)
         ),
+        "exact_d_attachment": True,
     }
 
 

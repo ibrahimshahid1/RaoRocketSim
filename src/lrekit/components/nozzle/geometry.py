@@ -151,6 +151,7 @@ def bell_nozzle_contour(
     rao_moc_physics_weight: float | None = None,
     rao_moc_kernel_dtheta_limit_deg: float = 0.5,
     rao_moc_kernel_massflow_rel_tol: float = 0.02,
+    rao_moc_exact_d_attachment: bool = False,
 ) -> dict:
     """
     Generate a Rao TOP bell nozzle contour.
@@ -178,7 +179,8 @@ def bell_nozzle_contour(
     rao_moc_evaluate_moc, rao_moc_theta_n_guess_deg,
     rao_moc_solver_backend, rao_moc_wall_method,
     rao_moc_kernel_d_fraction_max, rao_moc_physics_weight,
-    rao_moc_kernel_dtheta_limit_deg, rao_moc_kernel_massflow_rel_tol :
+    rao_moc_kernel_dtheta_limit_deg, rao_moc_kernel_massflow_rel_tol,
+    rao_moc_exact_d_attachment :
         Rao-variational-MOC-only residual solve controls
 
     Returns
@@ -255,6 +257,7 @@ def bell_nozzle_contour(
             physics_weight=rao_moc_physics_weight,
             kernel_dtheta_limit_deg=rao_moc_kernel_dtheta_limit_deg,
             kernel_massflow_rel_tol=rao_moc_kernel_massflow_rel_tol,
+            exact_d_attachment=rao_moc_exact_d_attachment,
         )
         _shift_contour_x(contour, throat_x)
         contour["throat_geometry"] = spec.to_dict()
