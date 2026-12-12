@@ -620,7 +620,13 @@ V2_SWIRL_POLICY = {"block_ratio_max": 1.25, "n_blocks": 10, "no_monotone_rise_la
                    # FINAL_PLAN F5 states the 1.25 limit on block means of volAverage(magSqr(U_z)) ("mean_sq"); its
                    # V2/V3 text states it on the vol-rms ("rms"); 1.25 on mean_sq = 1.118 on rms.  Both ratios are
                    # always reported; the gate uses ratio_basis until the owner settles D-swirl-ratio.
-                   "ratio_basis": "mean_sq", "ratio_basis_status": "PENDING owner D-swirl-ratio (FINAL_PLAN F5 text)"}
+                   "ratio_basis": "mean_sq", "ratio_basis_status": "PENDING owner D-swirl-ratio (FINAL_PLAN F5 text)",
+                   # Owner decision D-swirl-peak (2026-12-12, IBR-41): the peak |U_z| is REPORTED, not binding.  The
+                   # swirl verdict rests on the volume-rms level and the growth tests (block ratio, no monotone rise).
+                   # A single-cell maximum against an unsourced limit says little about solution health: on the
+                   # Rao/BVP runs it was exceeded by a few wall cells while the rms was flat and swirl carried ~1e-5
+                   # of the exit kinetic energy.  Applies to runs evaluated after the decision; earlier verdicts stand.
+                   "maxmag_role": "reported", "maxmag_decision": "D-swirl-peak 2026-12-12 (IBR-41)"}
 SWIRL_RATIO_BASES = ("mean_sq", "rms")
 
 
@@ -776,22 +782,35 @@ def stationarity_report_v2(per_step, *, t_ft_s, e21=None, u_exit_m_s=None, swirl
                  ratio_basis_status=V2_SWIRL_POLICY["ratio_basis_status"],
                  mean_sq_growth_per_t_ft=growth, monotone_rise_last5=bool(mono),
                  rms_last_block=float(math.sqrt(max(bs[-1], 0.0))))
-        ok = ratio <= V2_SWIRL_POLICY["block_ratio_max"] and not mono
         flat_both = (r_msq <= V2_SWIRL_POLICY["block_ratio_max"] and not mono)
         g["saturation"] = ("flat over the last T_ft on both ratio definitions" if flat_both else
                            "bounded, saturation not established")
+        # Per-test values next to their limits, so a verdict can be read, not only counted.  role "binding" tests
+        # decide ok; role "reported" tests are shown with their reference and never change ok.
+        checks = {"growth_ratio": dict(value=float(ratio), limit=V2_SWIRL_POLICY["block_ratio_max"], basis=basis,
+                                       role="binding", ok=bool(ratio <= V2_SWIRL_POLICY["block_ratio_max"])),
+                  "no_monotone_rise": dict(value=bool(mono), n_blocks=V2_SWIRL_POLICY["no_monotone_rise_last"],
+                                           role="binding", ok=not mono)}
         if "max" in swirl:
             bmax = _blocks(ts, np.asarray(swirl["max"], float), t0, t_end, n_blocks)
             g["block_mean_maxmag"] = bmax
         if u_exit_m_s:
-            ok = ok and g["rms_last_block"] <= V2_SWIRL_POLICY["rms_over_u_exit_max"] * u_exit_m_s
+            lim = V2_SWIRL_POLICY["rms_over_u_exit_max"] * u_exit_m_s
+            checks["rms_level"] = dict(value=g["rms_last_block"], limit=lim, over_u_exit=g["rms_last_block"] / u_exit_m_s,
+                                       role="binding", ok=bool(g["rms_last_block"] <= lim))
             if "max" in swirl:
-                ok = ok and max(g["block_mean_maxmag"]) <= V2_SWIRL_POLICY["maxmag_over_u_exit_max"] * u_exit_m_s
+                ref = V2_SWIRL_POLICY["maxmag_over_u_exit_max"] * u_exit_m_s
+                pk = float(max(bmax))
+                checks["peak_maxmag"] = dict(value=pk, reference=ref, over_u_exit=pk / u_exit_m_s,
+                                             above_reference=bool(pk > ref), role=V2_SWIRL_POLICY["maxmag_role"],
+                                             decision=V2_SWIRL_POLICY["maxmag_decision"])
         if inlet_uz is not None:
             uz = float(np.max(np.abs(np.asarray(inlet_uz, float))))
             g["inlet_uz_abs_max"] = uz
-            ok = ok and uz <= V2_SWIRL_POLICY["inlet_uz_abs_max_m_s"]
-        g.update(policy=V2_SWIRL_POLICY, ok=bool(ok))
+            checks["inlet_uz"] = dict(value=uz, limit=V2_SWIRL_POLICY["inlet_uz_abs_max_m_s"], role="binding",
+                                      ok=bool(uz <= V2_SWIRL_POLICY["inlet_uz_abs_max_m_s"]))
+        ok = all(c["ok"] for c in checks.values() if c["role"] == "binding")
+        g.update(checks=checks, policy=V2_SWIRL_POLICY, ok=bool(ok))
         gates["swirl"] = g
     else:
         gates["swirl"] = dict(status=UNAVAILABLE, reason="no swirl monitor", ok=None)

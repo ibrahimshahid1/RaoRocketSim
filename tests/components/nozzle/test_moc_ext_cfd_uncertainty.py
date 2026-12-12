@@ -432,3 +432,28 @@ def test_v2_swirl_input_adapter_from_swirl_series_shape():
     rep = U.stationarity_report_v2(ps, t_ft_s=1e-3, u_exit_m_s=2100.0, swirl=sw, inlet_uz=uz)
     assert rep["gates"]["swirl"]["ok"] and "block_mean_maxmag" in rep["gates"]["swirl"]
     assert U.swirl_input({"status": U.UNAVAILABLE}) == (None, None)
+
+
+# --------------------------------------------------------------------------- D-swirl-peak (2026-12-12, IBR-41)
+def test_v2_swirl_peak_is_reported_not_binding():
+    # The Rao/BVP L2 case: a few wall cells at 8.1 m/s (above 3e-3 U_exit = 6.9 m/s) with a flat, small rms.
+    ps = _series()
+    sw = _swirl(ps["t_s"]); sw["max"] = 8.12 * np.ones_like(ps["t_s"])
+    g = U.stationarity_report_v2(ps, t_ft_s=1e-3, u_exit_m_s=2313.8, swirl=sw, inlet_uz=np.zeros(10))["gates"]["swirl"]
+    pk = g["checks"]["peak_maxmag"]
+    assert pk["role"] == "reported" and "ok" not in pk and pk["above_reference"]
+    assert pk["value"] == pytest.approx(8.12) and pk["reference"] == pytest.approx(3e-3 * 2313.8)
+    assert all(c["ok"] for c in g["checks"].values() if c["role"] == "binding") and g["ok"]
+
+
+def test_v2_swirl_verdict_rests_on_rms_level_and_growth():
+    ps = _series()
+    sw = _swirl(ps["t_s"]); sw["mean_sq"] = 9.0 * sw["mean_sq"] / 1e-3   # rms 3 m/s, flat
+    g = U.stationarity_report_v2(ps, t_ft_s=1e-3, u_exit_m_s=2313.8, swirl=sw)["gates"]["swirl"]
+    assert not g["checks"]["rms_level"]["ok"] and not g["ok"]
+    assert g["checks"]["growth_ratio"]["ok"] and g["checks"]["no_monotone_rise"]["ok"]
+    grow = U.stationarity_report_v2(ps, t_ft_s=1e-3, u_exit_m_s=2313.8,
+                                    swirl=_swirl(ps["t_s"], growth=0.64))["gates"]["swirl"]
+    assert grow["checks"]["rms_level"]["ok"] and not grow["checks"]["growth_ratio"]["ok"] and not grow["ok"]
+    assert {k: c["role"] for k, c in grow["checks"].items()} == {
+        "growth_ratio": "binding", "no_monotone_rise": "binding", "rms_level": "binding", "peak_maxmag": "reported"}
