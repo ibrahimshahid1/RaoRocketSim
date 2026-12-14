@@ -27,8 +27,28 @@ from lrekit.optimization.coolant_htd import ModelCoverageError
 from lrekit.optimization.schema import MissionSpec, default_design_space
 
 
+# Synthetic eps window.  ``bounds=`` can only narrow the mission search space,
+# and that space's eps window is the Rao/TOP chart box from
+# ``expansion_ratio_bounds`` (eps 5-50 since D-02, 2026-12-12; it began at 4
+# under the superseded v1 chart).  These problems were designed on [4, 7]; they
+# are translated rigidly by +1 to [5, 8], with every eps landmark and the Isp
+# line shifted with them, so the unit coordinate u = (eps - 5) / 3 and every
+# u-space landmark (failing bands, optima, warm starts, multipliers) is the
+# same as in the original design.
+_EPS_WINDOW = (5.0, 8.0)
+
+
 def _references(mission):
     return {spec.name: float(spec.ref()) for spec in default_design_space(mission)}
+
+
+def test_synthetic_eps_window_is_inside_the_mission_search_space():
+    """If the chart box moves, these synthetic problems must be re-placed
+    rather than silently clipped (clipping changed u-space dynamics before)."""
+    from lrekit.optimization.bounds import expansion_ratio_bounds
+
+    lo, hi = expansion_ratio_bounds()
+    assert lo <= _EPS_WINDOW[0] < _EPS_WINDOW[1] <= hi
 
 
 def _eps_only(mission=None):
@@ -40,7 +60,7 @@ def _eps_only(mission=None):
 
 
 @jax.custom_vjp
-def _nan_gradient_above_six(eps):
+def _nan_gradient_above_seven(eps):
     return eps
 
 
@@ -50,13 +70,13 @@ def _poison_fwd(eps):
 
 def _poison_bwd(eps, cotangent):
     # The primal is untouched; only the reverse-mode derivative is lost.
-    return (jnp.where(eps > 6.0, jnp.nan, cotangent),)
+    return (jnp.where(eps > 7.0, jnp.nan, cotangent),)
 
 
-_nan_gradient_above_six.defvjp(_poison_fwd, _poison_bwd)
+_nan_gradient_above_seven.defvjp(_poison_fwd, _poison_bwd)
 
 
-def _engine(objective, *, isp=lambda eps: 10.0 * eps + 180.0, fails=None,
+def _engine(objective, *, isp=lambda eps: 10.0 * eps + 170.0, fails=None,
             poison_gradient=False):
     """Analytic stand-in for ``solve_engine``.
 
@@ -67,7 +87,7 @@ def _engine(objective, *, isp=lambda eps: 10.0 * eps + 180.0, fails=None,
     def solve(design, mission, **kwargs):
         eps = design.eps
         if poison_gradient:
-            eps = _nan_gradient_above_six(eps)
+            eps = _nan_gradient_above_seven(eps)
         if fails is not None:
             eps = eqx.error_if(eps, fails(eps), "synthetic linear-solve failure")
         value = objective(eps) + design.Pc / 1.0e6
@@ -102,37 +122,37 @@ def patch_engine(monkeypatch):
 # R1: a bad iterate is rejected, not fatal                                    #
 # --------------------------------------------------------------------------- #
 def test_trial_point_failure_is_backtracked_not_raised(patch_engine):
-    # min (eps-5)^2 on eps in [4, 7] from eps = 7: SLSQP's first full step
-    # lands near eps = 6.3, inside the failing band; the penalty makes the line
+    # min (eps-6)^2 on eps in [5, 8] from eps = 8: SLSQP's first full step
+    # lands near eps = 7.3, inside the failing band; the penalty makes the line
     # search backtrack and the BFGS-updated step then jumps the band.
-    patch_engine(_engine(lambda eps: (eps - 5.0) ** 2,
-                         fails=lambda eps: (eps > 6.1) & (eps < 6.5)))
+    patch_engine(_engine(lambda eps: (eps - 6.0) ** 2,
+                         fails=lambda eps: (eps > 7.1) & (eps < 7.5)))
     result = nlp.solve_min_mass(
         MissionSpec(), 0.0, fixed_variables=_eps_only(),
-        bounds={"eps": (4.0, 7.0)}, enforced=("isp_epsilon",),
+        bounds={"eps": _EPS_WINDOW}, enforced=("isp_epsilon",),
         u0=np.array([1.0]),
     )
     assert result.evaluation_failures >= 1
     assert result.success
     assert result.numerical_status == "pass"
-    assert result.design["eps"] == pytest.approx(5.0, abs=1e-5)
+    assert result.design["eps"] == pytest.approx(6.0, abs=1e-5)
     assert "failed numerically" in result.message
     assert result.kkt_status == "pass"
 
 
 def test_nonfinite_derivative_falls_back_to_central_differences(patch_engine):
-    # Exact reverse-mode gradient is NaN above eps = 6; the primal is finite,
+    # Exact reverse-mode gradient is NaN above eps = 7; the primal is finite,
     # so the fallback recovers the derivative and the solve still converges.
-    patch_engine(_engine(lambda eps: (eps - 5.0) ** 2, poison_gradient=True))
+    patch_engine(_engine(lambda eps: (eps - 6.0) ** 2, poison_gradient=True))
     result = nlp.solve_min_mass(
         MissionSpec(), 0.0, fixed_variables=_eps_only(),
-        bounds={"eps": (4.0, 7.0)}, enforced=("isp_epsilon",),
+        bounds={"eps": _EPS_WINDOW}, enforced=("isp_epsilon",),
         u0=np.array([1.0]),
     )
     assert result.derivative_fallbacks >= 1
     assert result.evaluation_failures == 0
     assert result.success
-    assert result.design["eps"] == pytest.approx(5.0, abs=1e-5)
+    assert result.design["eps"] == pytest.approx(6.0, abs=1e-5)
 
 
 def test_guarded_problem_fd_fallback_matches_exact_derivative():
@@ -213,7 +233,7 @@ def test_configuration_errors_still_raise(patch_engine, monkeypatch):
 def test_pareto_frontier_records_failed_floor_and_warm_starts_from_good_points(
     patch_engine, monkeypatch,
 ):
-    patch_engine(_engine(lambda eps: (eps - 2.0) ** 2))
+    patch_engine(_engine(lambda eps: (eps - 3.0) ** 2))
     real = nlp.solve_min_mass
     seen_u0 = []
 
@@ -227,35 +247,35 @@ def test_pareto_frontier_records_failed_floor_and_warm_starts_from_good_points(
     monkeypatch.setattr(nlp, "solve_min_mass", flaky)
     results = nlp.pareto_frontier(
         MissionSpec(), [230.0, 240.0, 250.0], fixed_variables=_eps_only(),
-        bounds={"eps": (4.0, 7.0)}, enforced=("isp_epsilon",),
+        bounds={"eps": _EPS_WINDOW}, enforced=("isp_epsilon",),
     )
     assert len(results) == 3
     assert results[0].success and results[2].success
     assert not results[1].success
     assert results[1].numerical_status == "fail"
     assert "synthetic Lineax failure" in results[1].message
-    assert results[2].design["eps"] == pytest.approx(7.0, abs=1e-6)
-    # The 250 s floor warm-started from the 230 s point (eps = 5), not from
+    assert results[2].design["eps"] == pytest.approx(8.0, abs=1e-6)
+    # The 250 s floor warm-started from the 230 s point (eps = 6), not from
     # the failed 240 s floor.
-    np.testing.assert_allclose(seen_u0[2], [(5.0 - 4.0) / 3.0], atol=1e-6)
+    np.testing.assert_allclose(seen_u0[2], [(6.0 - 5.0) / 3.0], atol=1e-6)
 
 
 def test_pareto_frontier_survives_engine_failure_at_one_floor(patch_engine):
-    # The engine itself raises around eps = 6, the 240 s optimum.
-    patch_engine(_engine(lambda eps: (eps - 2.0) ** 2,
-                         fails=lambda eps: jnp.abs(eps - 6.0) < 0.2))
+    # The engine itself raises around eps = 7, the 240 s optimum.
+    patch_engine(_engine(lambda eps: (eps - 3.0) ** 2,
+                         fails=lambda eps: jnp.abs(eps - 7.0) < 0.2))
     results = nlp.pareto_frontier(
         MissionSpec(), [230.0, 240.0, 250.0], fixed_variables=_eps_only(),
-        bounds={"eps": (4.0, 7.0)}, enforced=("isp_epsilon",),
+        bounds={"eps": _EPS_WINDOW}, enforced=("isp_epsilon",),
     )
     assert len(results) == 3
     assert results[0].feasible
-    assert results[0].design["eps"] == pytest.approx(5.0, abs=1e-6)
+    assert results[0].design["eps"] == pytest.approx(6.0, abs=1e-6)
     assert results[2].feasible
-    assert results[2].design["eps"] == pytest.approx(7.0, abs=1e-6)
+    assert results[2].design["eps"] == pytest.approx(8.0, abs=1e-6)
     middle = results[1]
     assert middle.evaluation_failures >= 1
-    # The 240 s optimum (eps = 6) lies inside the failing band, so no solved
+    # The 240 s optimum (eps = 7) lies inside the failing band, so no solved
     # optimum exists for this floor.  SLSQP may stall on the band edge, where
     # the Isp row is inactive and nothing balances the objective gradient;
     # the independent KKT check must refuse that point, so the floor is never
@@ -283,14 +303,14 @@ _nan_gradient_everywhere.defvjp(_nan_fwd, _nan_bwd)
 
 
 def test_stall_at_failing_band_edge_is_not_reported_as_success(patch_engine):
-    # The true optimum (eps = 5.5) is inside the failing band (5, 6); SLSQP
-    # from eps = 7 can only stop on the band edge.  Before the KKT gate the
+    # The true optimum (eps = 6.5) is inside the failing band (6, 7); SLSQP
+    # from eps = 8 can only stop on the band edge.  Before the KKT gate the
     # run reported a complete pass there.
-    patch_engine(_engine(lambda eps: (eps - 5.5) ** 2,
-                         fails=lambda eps: (eps > 5.0) & (eps < 6.0)))
+    patch_engine(_engine(lambda eps: (eps - 6.5) ** 2,
+                         fails=lambda eps: (eps > 6.0) & (eps < 7.0)))
     result = nlp.solve_min_mass(
         MissionSpec(), 0.0, fixed_variables=_eps_only(),
-        bounds={"eps": (4.0, 7.0)}, enforced=("isp_epsilon",),
+        bounds={"eps": _EPS_WINDOW}, enforced=("isp_epsilon",),
         u0=np.array([1.0]),
     )
     assert result.evaluation_failures >= 1
@@ -305,17 +325,17 @@ def test_unrecoverable_derivative_ends_the_run_instead_of_zero_filling(
     patch_engine,
 ):
     # Exact gradients are NaN everywhere, the start sits on the lower face
-    # (eps = 4) and the only finite-difference probe (eps slightly above 4)
+    # (eps = 5) and the only finite-difference probe (eps slightly above 5)
     # is inside a failing band, so no derivative exists at the start.  A
-    # zero-filled gradient made SLSQP declare convergence at eps = 4.
+    # zero-filled gradient made SLSQP declare convergence at eps = 5.
     def objective(eps):
-        return (_nan_gradient_everywhere(eps) - 5.0) ** 2
+        return (_nan_gradient_everywhere(eps) - 6.0) ** 2
 
     patch_engine(_engine(objective,
-                         fails=lambda eps: (eps > 4.0) & (eps < 4.5)))
+                         fails=lambda eps: (eps > 5.0) & (eps < 5.5)))
     result = nlp.solve_min_mass(
         MissionSpec(), 0.0, fixed_variables=_eps_only(),
-        bounds={"eps": (4.0, 7.0)}, enforced=("isp_epsilon",),
+        bounds={"eps": _EPS_WINDOW}, enforced=("isp_epsilon",),
         u0=np.array([0.0]),
     )
     assert result.derivative_failures >= 1
@@ -401,16 +421,16 @@ def test_kkt_check_is_unknown_without_finite_derivatives():
 
 
 def test_solve_reports_kkt_with_active_isp_row(patch_engine):
-    patch_engine(_engine(lambda eps: (eps - 2.0) ** 2))
+    patch_engine(_engine(lambda eps: (eps - 3.0) ** 2))
     result = nlp.solve_min_mass(
         MissionSpec(), 240.0, fixed_variables=_eps_only(),
-        bounds={"eps": (4.0, 7.0)}, enforced=("isp_epsilon",),
+        bounds={"eps": _EPS_WINDOW}, enforced=("isp_epsilon",),
     )
-    assert result.design["eps"] == pytest.approx(6.0, abs=1e-7)
+    assert result.design["eps"] == pytest.approx(7.0, abs=1e-7)
     assert result.kkt_status == "pass"
     assert result.kkt_stationarity <= 1e-4
     assert result.active_constraints == ("isp_epsilon",)
-    # Unit box: eps = 4 + 3u.  d obj/du = 2 (eps-2) * 3 / 50 = 0.48 and
+    # Unit box: eps = 5 + 3u.  d obj/du = 2 (eps-3) * 3 / 50 = 0.48 and
     # d g/du = 10 * 3 / 50 = 0.6 (scale 50 s), so lambda = 0.8.
     assert result.multipliers["isp_epsilon"] == pytest.approx(0.8, rel=1e-6)
     assert result.optimizer_status == "pass"
@@ -429,18 +449,18 @@ def test_all_fixed_evaluation_has_unknown_kkt(patch_engine):
 # R4: multi-start                                                             #
 # --------------------------------------------------------------------------- #
 def _double_well(eps):
-    # Two local minima, near eps = 4.5 (lower, by the tilt) and eps = 6.5.
-    return (eps - 4.5) ** 2 * (eps - 6.5) ** 2 + 0.1 * eps
+    # Two local minima, near eps = 5.5 (lower, by the tilt) and eps = 7.5.
+    return (eps - 5.5) ** 2 * (eps - 7.5) ** 2 + 0.1 * eps
 
 
 def test_single_start_from_upper_well_stays_local(patch_engine):
     patch_engine(_engine(_double_well))
     result = nlp.solve_min_mass(
         MissionSpec(), 0.0, fixed_variables=_eps_only(),
-        bounds={"eps": (4.0, 7.0)}, enforced=("isp_epsilon",),
+        bounds={"eps": _EPS_WINDOW}, enforced=("isp_epsilon",),
         u0=np.array([0.95]),
     )
-    assert result.design["eps"] > 6.0
+    assert result.design["eps"] > 7.0
     assert result.n_starts == 1
     assert result.n_basins == 1
     assert len(result.start_summaries) == 1
@@ -458,13 +478,13 @@ def test_multistart_finds_global_basin_and_counts_basins(patch_engine, monkeypat
     monkeypatch.setattr(nlp, "_make_callables", counting)
     result = nlp.solve_min_mass(
         MissionSpec(), 0.0, fixed_variables=_eps_only(),
-        bounds={"eps": (4.0, 7.0)}, enforced=("isp_epsilon",),
+        bounds={"eps": _EPS_WINDOW}, enforced=("isp_epsilon",),
         u0=np.array([0.95]), n_starts=8, start_seed=3,
     )
     assert len(compiled) == 1            # compiled once, reused for every start
     assert result.n_starts == 8
     assert len(result.start_summaries) == 8
-    assert result.design["eps"] < 5.0    # the lower well wins
+    assert result.design["eps"] < 6.0    # the lower well wins
     assert result.n_basins == 2
     assert result.selected_start != 0
     summary = result.start_summaries[result.selected_start]
@@ -475,7 +495,7 @@ def test_multistart_finds_global_basin_and_counts_basins(patch_engine, monkeypat
     # Reproducible from the seed.
     again = nlp.solve_min_mass(
         MissionSpec(), 0.0, fixed_variables=_eps_only(),
-        bounds={"eps": (4.0, 7.0)}, enforced=("isp_epsilon",),
+        bounds={"eps": _EPS_WINDOW}, enforced=("isp_epsilon",),
         u0=np.array([0.95]), n_starts=8, start_seed=3,
     )
     np.testing.assert_array_equal(
@@ -485,10 +505,10 @@ def test_multistart_finds_global_basin_and_counts_basins(patch_engine, monkeypat
 
 def test_multistart_with_no_feasible_start_returns_least_violating(patch_engine):
     # Isp floor above anything the box can reach: every start is infeasible.
-    patch_engine(_engine(lambda eps: (eps - 2.0) ** 2))
+    patch_engine(_engine(lambda eps: (eps - 3.0) ** 2))
     result = nlp.solve_min_mass(
         MissionSpec(), 1000.0, fixed_variables=_eps_only(),
-        bounds={"eps": (4.0, 7.0)}, enforced=("isp_epsilon",),
+        bounds={"eps": _EPS_WINDOW}, enforced=("isp_epsilon",),
         n_starts=4,
     )
     assert result.optimizer_status == "fail"
@@ -501,7 +521,7 @@ def test_pareto_frontier_passes_multistart_through(patch_engine):
     patch_engine(_engine(_double_well))
     results = nlp.pareto_frontier(
         MissionSpec(), [0.0], fixed_variables=_eps_only(),
-        bounds={"eps": (4.0, 7.0)}, enforced=("isp_epsilon",),
+        bounds={"eps": _EPS_WINDOW}, enforced=("isp_epsilon",),
         n_starts=4, start_seed=1,
     )
     assert results[0].n_starts == 4

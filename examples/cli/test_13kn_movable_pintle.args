@@ -4,8 +4,12 @@
 # Companion to examples/cli/test_13kn_sealevel_regen_allstl.args — the movable
 # architecture (--injector-architecture son_continuous_movable) replaces the
 # fixed discrete radial exits, so it cannot share the machined coaxial CAD
-# benchmark run.  Operating point, chamber, and feed values are identical to
-# the main benchmark file (provenance documented there).  Without a measured
+# benchmark run.  Operating point, chamber, and feed fractions are identical
+# to the main benchmark file (provenance documented there).  One feed value
+# differs: the main file's fuel supply is 65 bar (D-02 re-baseline, set to
+# cover its 18.4 bar regen loss), but this variant runs without regen.  Its
+# fuel requirement is 38.59 bar, so it keeps 50 bar (+11.41 bar, more than
+# the repository rule's 5 bar headroom).  Without a measured
 # Cd map / metrology / actuator artifacts the movable model runs in its
 # labelled constant-Cd screening mode and the release gates stay
 # evidence-blocked — that is the expected result of this check, not a FAIL.
@@ -14,13 +18,20 @@
 
 --no-banner
 
-# Operating point (same as main benchmark).
+# Operating point (same as main benchmark).  epsilon 5.0 since decision
+# D-02 (accepted 2026-12-12): the SP-125 Fig. 4-14 v2 Rao/TOP chart holds
+# epsilon 5-50 with no extrapolation.  The former sea-level matched value
+# 4.524 is refused by the default Bezier contour, and --max-nfev 0 does not
+# bypass it (the Bezier path always looks up the chart angles).  5.0 is the
+# smallest in-domain value and an exact knot: lookup_angles(5.0, 80.0) =
+# (23.46, 12.91) deg.  pe/pa = 0.868 at sea level, mildly overexpanded and
+# attached on all four separation screens (provenance in the main file).
 --propellant LOX/RP-1
 --oxidizer LOX
 --fuel RP-1
 --pc 3.0e6
 --target-thrust 13000
---epsilon 4.524
+--epsilon 5.0
 --pa-over-p0 0.033775
 --length-pct 80
 

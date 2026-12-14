@@ -86,10 +86,18 @@ page-verified):
   hot-channel value as "Depends on Material").  800 K itself is not in the
   paper (its 900 °F = 755 K is an H2/O2 copper compatibility value, PDF
   p. 4); repository rule.
-* ``chart_domain``: ε ∈ [4, 50], L_f ∈ [60, 100] % match the extent of the
-  held Rao/TOP angle charts (SP-125 Fig. 4-14, PDF p. 100; SP-8120 Fig. 5(b),
-  PDF p. 29), graphs only.  The extent is cited, not the tabulated
-  ordinates (see the adjudication note in ``raosim.nozzle_geometry``).
+* ``chart_domain``: ε ∈ [5, 50], L_f ∈ [60, 100] % match the extent of the
+  held Rao/TOP angle chart, the SP-125 Fig. 4-14 v2 re-digitization
+  (PDF p. 100) accepted under decision D-02 (2026-12-12), with no
+  extrapolation.  The code does not hard-code these limits:
+  ``grid._EPS_GRID`` and ``grid._LPCT_GRID`` are read (through
+  ``components.nozzle.geometry``) from ``top_chart.EPSILON`` (5 … 50) and
+  ``top_chart.LENGTH_PERCENT`` (60 … 100).  SP-8120 Fig. 5(b) (PDF p. 29),
+  also cited in the row's source id, draws solid curves over ε 4-50 (P1
+  chart comparison, ``chart_extent``), so it contains this box; its angle
+  readings are not averaged into the table
+  (``top_chart.EVIDENCE["secondary_comparison"]``).  The extent before D-02
+  was ε ∈ [4, 50], from the superseded v1 table.
 * ``land_fit``, ``wall_monotonic``: geometric definitions;
   ``pintle_wall_fit``: the host CAD layout cap 0.8 r_o
   (``injector_cad.resolve_machined_pintle_layout``), a repository rule;

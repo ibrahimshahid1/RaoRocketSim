@@ -941,16 +941,20 @@ def test_v2_explicit_film_split_reaches_feed_ledger_without_false_failure():
     )
 
 
-def test_v2_blocks_unbenchmarked_bezier_chart_extrapolation():
-    result = design_nozzle_v2(_prelim_input(epsilon=60.0))
-    benchmark = result.report_sections["benchmark_status"]
-
-    assert benchmark["validated_for_design"] is False
-    assert benchmark["status"] == "unvalidated_rao_chart_extrapolation"
-    assert any(
-        check.name == "benchmark_status" and not check.passed
-        for check in result.gate_report.checks
-    )
+@pytest.mark.parametrize(
+    "epsilon",
+    (
+        60.0,   # above the held chart, top_chart.EPSILON[-1] = 50
+        4.524,  # retired 13 kN sea-level example, below EPSILON[0] = 5
+    ),
+)
+def test_v2_refuses_bezier_chart_extrapolation(epsilon):
+    """D-02 (owner decision 2026-12-12): the SP-125 Fig. 4-14 v2 chart is
+    held over eps 5-50 with no extrapolation, so chart-angle Bezier
+    designs outside it are refused by the chart lookup instead of being
+    built and then flagged ``unvalidated_rao_chart_extrapolation``."""
+    with pytest.raises(ValueError, match="outside the held SP-125 chart domain"):
+        design_nozzle_v2(_prelim_input(epsilon=epsilon))
 
 
 def test_v2_pintle_resolves_matching_chamber_and_injector_interface():
@@ -1217,10 +1221,12 @@ def test_mocked_rocketcea_feeds_validated_thermochemistry(monkeypatch):
     # (coupled Sieder-Tate / 1-D conduction) are now real, so the
     # fixture must be a real high-performance regen wall: thin copper,
     # small fast channels (high coolant velocity -> high h_c).  Probed
-    # margins: peak gas-side wall ~1020 K, cooling margin ~1.1.  The
-    # pre-2026-06 fixture (20 MPa through a 4 mm k=20 wall) only passed
-    # because the old screening under-predicted flux ~1000× and the old
-    # cooling film model was ad-hoc.  This test checks CEA
+    # margins at eps 5 (the lowest knot of the SP-125 v2 chart; the
+    # former eps 4 is outside its domain since D-02): peak gas-side wall
+    # ~945 K, cooling margin ~1.27.  The pre-2026-06 fixture (20 MPa
+    # through a 4 mm k=20 wall) only passed because the old screening
+    # under-predicted flux ~1000× and the old cooling film model was
+    # ad-hoc.  This test checks CEA
     # thermochemistry feed-through, not the thermal margins themselves.
     request = _prelim_input(
         mode="validated",
@@ -1232,7 +1238,7 @@ def test_mocked_rocketcea_feeds_validated_thermochemistry(monkeypatch):
             mixture_ratio=2.6,
         ),
         Pc=70e5,
-        epsilon=4.0,
+        epsilon=5.0,
         L_star=1.0,
         contraction_ratio=2.5,
         minimum_cylindrical_length=0.01,

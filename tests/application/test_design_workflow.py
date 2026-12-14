@@ -144,7 +144,9 @@ def test_station_wise_normal_wall_offset_and_step_export(tmp_path):
 
 def test_require_brep_rejects_faceted_fallback(tmp_path, monkeypatch):
     import lrekit.geometry.export as export_module
-    contour = bell_nozzle_contour(Rt=0.020, epsilon=4.0, length_pct=80.0)
+    # CAD-export fixture only; no chart value is asserted.  eps 5 is the
+    # lowest knot of the SP-125 v2 chart (eps 4 is outside it since D-02).
+    contour = bell_nozzle_contour(Rt=0.020, epsilon=5.0, length_pct=80.0)
     monkeypatch.setattr(export_module, "_export_step_with_cadquery",
                         lambda profile, path: False)
     with pytest.raises(RuntimeError, match="CadQuery/OpenCascade"):
@@ -161,7 +163,7 @@ def test_design_nozzle_api_writes_report_and_step(tmp_path):
         Pc=100e5,
         Pa=101325,
         Rt=0.020,
-        epsilon=4.0,
+        epsilon=5.0,  # lowest SP-125 v2 chart knot; eps 4 is refused (D-02)
         method="bezier",
         output_dir=tmp_path,
         cad="step",

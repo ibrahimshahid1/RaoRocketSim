@@ -517,6 +517,27 @@ def test_rao_e10_length_matches_the_top_bell():
 
 
 def test_rao_eng13_family_is_opt_in_and_uses_the_reference_engine_point():
+    """RAO_ENG13 matches the 13 kN reference engine argfile, except epsilon.
+
+    Epsilon (decision D-02, accepted 2026-12-12): RAO_ENG13 is the CFD input
+    recorded on 2026-12-11 (commit bb3ebe4) in tests/experiments, a frozen
+    experiment record that the D-02 re-baseline does not edit.  Its epsilon
+    4.524 is the argfile value before D-02: the sea-level matched expansion
+    Pe = Pa for the argfile's Pc and pa/p0 at gamma 1.24
+    (core.gas_dynamics.expansion_ratio_from_pressure gives 4.5235), rounded to
+    the 3 decimals the argfile carried.  D-02 moved the argfile to epsilon
+    5.0, the lowest knot of the held SP-125 Fig. 4-14 v2 chart, so the two now
+    differ on purpose.  The epsilon check therefore compares RAO_ENG13 with
+    the matched-expansion derivation instead of with the argfile.  4.524 is
+    below the chart domain: the RAO_ENG13 solve takes its theta_N/theta_E
+    chart diagnostics (and the export-wall start point) from the 30/15 deg
+    fallback in variational._design_angles_rad, not from the chart
+    (RW-S06-06).  Moving RAO_ENG13 to 5.0 is an experiment-record change that
+    needs the slow family test re-run; when it lands, restore the direct
+    argfile comparison here.
+    """
+    from lrekit.components.nozzle.geometry import rao_chart_domain_status
+    from lrekit.core.gas_dynamics import expansion_ratio_from_pressure
     from lrekit.paths import repository_root
     from lrekit.thermochemistry.propellants import get_propellant
 
@@ -529,7 +550,17 @@ def test_rao_eng13_family_is_opt_in_and_uses_the_reference_engine_point():
         if len(parts) == 2 and parts[0].startswith("--"):
             args[parts[0]] = parts[1]
     cfg = fam.RAO_ENG13
-    assert cfg["epsilon"] == float(args["--epsilon"])
+    pc = float(args["--pc"])
+    eps_matched, _ = expansion_ratio_from_pressure(
+        pc, float(args["--pa-over-p0"]) * pc, get_propellant("LOX/RP-1").gamma
+    )
+    assert eps_matched == pytest.approx(4.5235, abs=5e-5)
+    assert cfg["epsilon"] == round(eps_matched, 3) == 4.524
+    # D-02: the frozen CFD point is off the held chart, the argfile point is on it.
+    assert rao_chart_domain_status(cfg["epsilon"], cfg["length_pct"])["in_domain"] is False
+    assert rao_chart_domain_status(
+        float(args["--epsilon"]), float(args["--length-pct"])
+    )["in_domain"] is True
     assert cfg["pa_over_p0"] == float(args["--pa-over-p0"])
     assert cfg["length_pct"] == float(args["--length-pct"])
     assert cfg["throat_upstream_radius_factor"] == float(args["--ru-factor"])

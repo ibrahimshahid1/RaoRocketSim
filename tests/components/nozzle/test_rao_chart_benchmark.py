@@ -2,9 +2,11 @@
 Phase 7 — Rao TOP chart benchmark sweep.
 
 Run :func:`lrekit.components.nozzle.solvers.variational.solve_rao_bvp` with
-``angle_boundary_mode='free'`` across the published (eps, length_pct)
-chart grid (NASA SP-8120 / Rao TOP) and compare the BVP's *reported*
-theta_N / theta_E against the chart tables in
+``angle_boundary_mode='free'`` across the (eps, length_pct) chart grid
+(NASA SP-125 Figure 4-14, v2 reviewer digitization held in
+:mod:`lrekit.components.nozzle.top_chart`: eps 5-50, length 60-100 %, no
+extrapolation; owner decision D-02, 2026-12-12) and compare the BVP's
+*reported* theta_N / theta_E against the chart tables in
 :mod:`lrekit.components.nozzle.geometry` (``_THETA_N_TABLE`` / ``_THETA_E_TABLE``).
 
 J5 DE-CIRCULARIZATION (2026-06-12) — what the columns mean now:
@@ -17,12 +19,17 @@ J5 DE-CIRCULARIZATION (2026-06-12) — what the columns mean now:
   (with ``evaluate_moc=False`` the export wall *is* that chord;
   pure geometry reproduces the old "solved theta_E" record table to
   ~0.1 deg) — neither contained solver information.
-* The chart is Rao's 1960 ARS J. *parabola fit* (gamma=1.23;
-  contours gamma-insensitive per Rao 1961 p. 1490).  The exact
-  variational solution is not expected to match it to plan-target
-  precision: at eps=10/L80 the smooth stationary-DE root sits at
-  theta_B = 25.57 deg / theta_E = 11.12 deg vs chart 30 / 15.5 deg
-  (test_smooth_existence_root_regression).  Deltas are the
+* The chart is the thrust-optimized-parabola (TOP) wall-angle chart,
+  i.e. a parabola-approximation model, not the exact variational
+  solution (the originating Rao 1960 chart paper is not held).  At
+  eps=10/L80 the smooth stationary-DE root sits at theta_B = 25.57 deg
+  / theta_E = 11.12 deg (test_smooth_existence_root_regression) vs the
+  v2 chart knot 25.74 / 10.49 deg (lookup_angles(10, 80)); the
+  superseded v1 table read 30 / 15.5 deg there.  Because the v2 chart
+  sits within ~1 deg of the exact root at this corner, closeness to the
+  chart is no longer evidence either way about a chart echo;
+  de-circularization is shown by chart perturbation instead
+  (test_reported_angles_are_solver_outputs_not_chart).  Deltas are the
   benchmark's documented FINDING; the right ground-truth question is
   "what does the exact variational solution say across the grid".
 
@@ -70,11 +77,13 @@ def _full_chart_sweep():
 
 
 def test_chart_corner_e10_l80_within_tolerance():
-    """Single representative case (eps=10, length_pct=80): chart
-    parabola fit says theta_N = 30 deg / theta_E = 15.5 deg; the exact
-    smooth root sits at theta_B = 25.57 / theta_E = 11.12 deg, so the
-    expected deltas are ~4.4 deg each.  The 8-deg band catches basin
-    escapes without punishing the documented exact-vs-parabola gap."""
+    """Single representative case (eps=10, length_pct=80): the v2
+    chart reads theta_N = 25.74 deg / theta_E = 10.49 deg (exact knot of
+    lookup_angles); the exact smooth root sits at theta_B = 25.57 /
+    theta_E = 11.12 deg, so the expected deltas are under 1 deg each
+    (they were ~4.4 deg against the superseded v1 30 / 15.5 deg).  The
+    8-deg band is a basin-escape catch, not a chart-agreement gate, so
+    it is deliberately left unchanged by the chart re-baseline."""
     theta_n_chart, theta_e_chart = lookup_angles(10.0, 80.0)
     cfg = RaoSolverConfig(
         Rt=0.020, epsilon=10.0, gamma=1.4, pa_over_p0=0.0,
@@ -123,23 +132,43 @@ def _reporting_only_config(**overrides):
     return RaoSolverConfig(**base)
 
 
-def test_reported_angles_are_solver_outputs_not_chart():
+def test_reported_angles_are_solver_outputs_not_chart(monkeypatch):
     """Characteristic formulation: theta_N is the kernel theta_B (the
-    fixed-end secant closure, ~25.6 deg at the reference — NOT the
-    chart's 30 deg) and theta_E is the CE exit flow angle (NOT the
-    export-wall chord, which sits at ~18.6 deg here)."""
+    fixed-end secant closure, ~24.7 deg at the reference, within 1 deg of
+    the 25.57 deg smooth existence root) and theta_E is the CE exit flow
+    angle (NOT the export-wall chord, which sits at ~18.6 deg here).
+
+    The v2 chart knot at the reference (25.74 / 10.49 deg) lies close to
+    the solver's answer, so distance from the chart cannot show
+    de-circularization (the retired guard ``|theta_N - chart| > 1.5``
+    only held against the superseded v1 value of 30 deg).  Instead the
+    chart is perturbed to (35, 20) deg and the reported angles must not
+    move while the chart diagnostics do."""
+    import lrekit.components.nozzle.geometry as geometry
+
     sol = solve_rao_bvp(_reporting_only_config())
-    theta_n_chart, _ = lookup_angles(10.0, 80.0)
+    theta_n_chart, theta_e_chart = lookup_angles(10.0, 80.0)
 
     assert sol.topology is not None
     # Exactly the kernel/topology angle, by identity not coincidence.
     assert sol.theta_N == pytest.approx(sol.topology.theta_B, abs=1e-12)
-    # Demonstrably de-circularized: the fixed-end closure is well away
-    # from the chart parabola fit at this corner.
-    assert abs(math.degrees(sol.theta_N) - theta_n_chart) > 1.5
     # Near the solver-independent smooth existence root (the seed
     # secant localizes theta_B to ~0.2 deg in 8 bisections).
     assert math.degrees(sol.theta_N) == pytest.approx(25.5659, abs=1.0)
+
+    # Demonstrably de-circularized: the solver reads the chart (the
+    # perturbed values reach the diagnostics) but the reported angles
+    # are independent of it.
+    monkeypatch.setattr(
+        geometry, "lookup_angles", lambda epsilon, length_pct: (35.0, 20.0)
+    )
+    perturbed = solve_rao_bvp(_reporting_only_config())
+    perturbed_diag = perturbed.construction_diagnostics["design_angles"]
+    assert perturbed_diag["theta_N_chart_deg"] == pytest.approx(35.0, abs=1e-9)
+    assert perturbed_diag["theta_E_chart_deg"] == pytest.approx(20.0, abs=1e-9)
+    assert perturbed.theta_N == pytest.approx(sol.theta_N, abs=1e-12)
+    assert perturbed.theta_E == pytest.approx(sol.theta_E, abs=1e-12)
+    monkeypatch.undo()
 
     # theta_E is the CE exit flow angle, exactly.
     ce_exit = float(sol.control_surface.theta[-1])
@@ -153,8 +182,12 @@ def test_reported_angles_are_solver_outputs_not_chart():
     diag = sol.construction_diagnostics["design_angles"]
     assert diag["theta_N_source"] == "kernel_theta_B:fixed_end_secant"
     assert diag["theta_E_source"] == "ce_exit_flow_angle"
-    assert diag["theta_N_chart_deg"] == pytest.approx(30.0, abs=1e-9)
-    assert diag["theta_E_chart_deg"] == pytest.approx(15.5, abs=1e-9)
+    # Unperturbed chart diagnostics carry the v2 knot at (10, 80):
+    # top_chart.THETA_N_DEG[3][2] / THETA_E_DEG[3][2] = 25.74 / 10.49.
+    assert (theta_n_chart, theta_e_chart) == pytest.approx(
+        (25.74, 10.49), abs=1e-9)
+    assert diag["theta_N_chart_deg"] == pytest.approx(25.74, abs=1e-9)
+    assert diag["theta_E_chart_deg"] == pytest.approx(10.49, abs=1e-9)
 
 
 def test_legacy_formulation_keeps_chart_reporting():
@@ -234,7 +267,9 @@ def test_chart_benchmark_passes_method_returns_bool():
 
 @pytest.mark.slow
 def test_rao_chart_benchmark_full_grid():
-    """Full chart sweep against the NASA SP-8120 / Rao TOP tables.
+    """Full chart sweep against the SP-125 Fig. 4-14 v2 table
+    (DEFAULT_CHART_EPSILON_GRID = the 12 eps knots >= 6, times lengths
+    70/80/90 %: 36 cases, all inside the chart domain).
 
     Post-J5 the err columns are exact-variational vs parabola-fit
     deltas (see the module docstring), so this test asserts sweep
@@ -253,7 +288,8 @@ def test_rao_chart_benchmark_full_grid():
     if result.n_completed == 0:
         pytest.fail("Chart sweep produced no successful runs")
 
-    # Every grid case must complete (J5 record precedent: 33/33).
+    # Every grid case must complete (36 cases on the v2 grid; the
+    # earlier J5 record's 33/33 predates the v2 chart).
     assert result.n_failed == 0, (
         f"{result.n_failed} grid cases raised: "
         + "; ".join(
@@ -299,7 +335,18 @@ def test_rao_chart_benchmark_full_grid():
 
 @pytest.mark.slow
 def test_parabola_fit_plan_target_is_inapplicable_to_exact_solution():
-    """Do not certify the exact solution with the old parabola-fit target."""
+    """Do not certify the exact solution with the old parabola-fit target.
+
+    D-02 note: the ``max > 3 deg`` premise below was measured against
+    the superseded v1 table (30 / 15.5 deg at eps=10/L80).  The v2 knots
+    sit within ~1 deg of the exact root there, and CI run 48998446876
+    (main 391385c) measured RMS (1.16, 0.60) / max (1.55, 1.11) deg on
+    the 16 of 36 rows that completed (``passes()`` aggregates completed
+    rows only).  The remaining 20 rows stop with IncompleteKernelError at
+    the set_theta_b 37-deg bisection probe, a solver robustness issue
+    separate from D-02.  A v2 re-baseline of this gate needs a complete
+    grid; until then the assertions are left as written (no new value
+    can be justified from a partial sweep)."""
     result = _full_chart_sweep()
     assert not result.passes(rms_tol_deg=1.5, max_tol_deg=3.0), (
         "the exact-variational sweep unexpectedly became indistinguishable "
@@ -332,7 +379,8 @@ def test_is_within_benchmarked_chart_grid_rejects_outside_corners():
     assert not is_within_benchmarked_chart_grid(4.0, 80.0)
     # length_pct too short (Phase 5 valid-region territory)
     assert not is_within_benchmarked_chart_grid(10.0, 60.0)
-    # length_pct too long (chart extrapolation)
+    # length_pct = 100: a chart knot, but outside the benchmarked 70-90 %
+    # sub-grid (15-deg-cone limit)
     assert not is_within_benchmarked_chart_grid(10.0, 100.0)
     # eps off the chart upper edge
     assert not is_within_benchmarked_chart_grid(75.0, 80.0)

@@ -14,12 +14,21 @@
 --no-banner
 
 # Operating point (same as main benchmark; provenance documented there).
+# epsilon 5.0 since decision D-02 (accepted 2026-12-12): the SP-125
+# Fig. 4-14 v2 Rao/TOP chart holds epsilon 5-50 with no extrapolation;
+# pe/pa = 0.868 at sea level, mildly overexpanded and attached on all four
+# separation screens.  The rao-bvp path (wall_method bde) reads the chart
+# only for the export-wall start point N (also the two-point fallback wall
+# if wall construction fails) and the theta_N/E_chart diagnostics
+# (variational._design_angles_rad).  At the former 4.524 that lookup was
+# refused and a 30/15 deg guess was silently used in its place (RW-S06-06);
+# at 5.0 it returns the chart knot lookup_angles(5.0, 80.0) = (23.46, 12.91).
 --propellant LOX/RP-1
 --oxidizer LOX
 --fuel RP-1
 --pc 3.0e6
 --target-thrust 13000
---epsilon 4.524
+--epsilon 5.0
 --pa-over-p0 0.033775
 --length-pct 80
 

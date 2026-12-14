@@ -75,15 +75,25 @@ def test_jax_rao_angles_match_repository_linear_chart_between_knots():
     assert float(jnp.rad2deg(te)) == pytest.approx(ref_e, rel=1e-12)
 
 
-@pytest.mark.parametrize(
-    ("eps", "length_pct"),
-    (
-        (4.0, 60.0),
-        (4.0, 100.0),
-        (50.0, 60.0),
-        (50.0, 100.0),
-    ),
-)
+def _chart_domain_corners():
+    """The four corners of the held SP-125 Fig. 4-14 v2 chart box
+    (D-02: eps 5-50, length 60-100 %), read from the table itself."""
+    from lrekit.components.nozzle import top_chart
+
+    return tuple(
+        (float(eps), float(lpct))
+        for eps in (top_chart.EPSILON[0], top_chart.EPSILON[-1])
+        for lpct in (top_chart.LENGTH_PERCENT[0], top_chart.LENGTH_PERCENT[-1])
+    )
+
+
+def test_chart_domain_corners_are_the_d02_box():
+    assert _chart_domain_corners() == (
+        (5.0, 60.0), (5.0, 100.0), (50.0, 60.0), (50.0, 100.0),
+    )
+
+
+@pytest.mark.parametrize(("eps", "length_pct"), _chart_domain_corners())
 def test_jax_rao_angles_match_all_chart_domain_corners(eps, length_pct):
     from lrekit.components.nozzle.geometry import lookup_angles
 
@@ -99,9 +109,25 @@ def test_jax_rao_angles_match_all_chart_domain_corners(eps, length_pct):
     )
 
 
+def test_jax_rao_below_chart_corner_is_refused_and_infeasible():
+    """eps 4 (the superseded v1 lower corner) is outside the v2 chart: the
+    SciPy oracle refuses it and the JAX constraint marks it infeasible by
+    exactly EPSILON[0] - 4 = 1."""
+    from lrekit.components.nozzle.geometry import lookup_angles
+
+    with pytest.raises(ValueError, match="outside the held SP-125 chart domain"):
+        lookup_angles(4.0, 60.0)
+    violation = np.asarray(rao_chart_domain_violation(4.0, 60.0))
+    assert violation[0] == pytest.approx(1.0)
+    assert np.max(violation) > 0.0
+
+
 def test_jax_rao_out_of_domain_clipping_is_finite_and_explicitly_infeasible():
+    # (3, 55) clips to the true lower corner (EPSILON[0], LENGTH_PERCENT[0])
+    # = (5, 60) of the v2 chart.
     outside = rao_wall_angles(jnp.asarray(3.0), jnp.asarray(55.0))
-    clipped = rao_wall_angles(jnp.asarray(4.0), jnp.asarray(60.0))
+    clipped = rao_wall_angles(jnp.asarray(5.0), jnp.asarray(60.0))
+    assert np.all(np.isfinite(np.asarray(outside)))
     assert np.allclose(np.asarray(outside), np.asarray(clipped))
 
     violation = np.asarray(
@@ -110,7 +136,9 @@ def test_jax_rao_out_of_domain_clipping_is_finite_and_explicitly_infeasible():
             jnp.asarray(55.0),
         )
     )
-    assert violation == pytest.approx([1.0, -47.0, 5.0, -45.0])
+    # [EPSILON[0] - 3, 3 - EPSILON[-1], LENGTH_PERCENT[0] - 55,
+    #  55 - LENGTH_PERCENT[-1]] = [5 - 3, 3 - 50, 60 - 55, 55 - 100].
+    assert violation == pytest.approx([2.0, -47.0, 5.0, -45.0])
     assert np.max(violation) > 0.0
 
 

@@ -16,9 +16,30 @@
 #     sizing at this thrust class; Bartz throat heat flux scales ~Pc^0.8
 #     (Bartz 1957, propulsion_texts/technical-notes-1957.pdf), and 7 MPa was
 #     probed thermally infeasible for every catalog liner at 13 kN.
-#   - Sea-level matched expansion Pe = Pa = 101325 Pa (optimum CF when
-#     Pe = Pa, Sutton RPE; repo relation expansion_ratio_from_pressure):
-#     epsilon = 4.524, pa/p0 = 101325/3.0e6 = 0.033775.
+#   - epsilon = 5.0 (decision D-02, accepted 2026-12-12): the SP-125
+#     Fig. 4-14 v2 re-digitization of the Rao/TOP angle chart is the held
+#     chart, with domain epsilon 5-50 and length 60-100 % and no
+#     extrapolation (components/nozzle/top_chart.py EPSILON[0] = 5).  The
+#     sea-level matched point Pe = Pa = 101325 Pa (optimum CF, Sutton RPE;
+#     core.gas_dynamics.expansion_ratio_from_pressure(3.0e6, 101325, 1.24))
+#     is epsilon = 4.5235, the value this file used until D-02.  It lies
+#     below the chart domain, so the default Bezier contour refuses it.
+#     5.0 is the smallest in-domain value and an exact chart knot:
+#     components.nozzle.geometry.lookup_angles(5.0, 80.0) returns
+#     theta_n = 23.46 deg, theta_e = 12.91 deg with no interpolation.  The
+#     chart evidence gives a 0.6 deg reading uncertainty at epsilon 5-6
+#     (0.3 deg elsewhere).
+#     Result at sea level, isentropic at gamma 1.24: Me 2.858,
+#     pe/pc 0.02930, pe 87.9 kPa, pe/pa 0.868 (mildly overexpanded).
+#     components.nozzle.separation.check_separation on the epsilon-5 / 80 %
+#     Bezier contour predicts attached flow for all four criteria, with
+#     Pe/p_sep = 2.17 Summerfield, 2.56 Kalt-Badal, 2.23 Schmucker and
+#     2.89 Schilling, all above the SP-8120 design factor 1.2.  Ideal CF
+#     is 1.4617 against 1.4628 at the matched point (-0.08 %), so the mass
+#     flow at 13 kN rises by about 0.08 %.
+#   - pa/p0 = 101325/3.0e6 = 0.033775 is the sea-level ambient (the runner
+#     sets Pa = pa_over_p0 * Pc).  It does not depend on epsilon and is
+#     unchanged by D-02.
 #   - GRCop-84 liner + Inconel 718 closeout per NASA GRCop chamber work
 #     (propulsion_texts/gradl2016..2020.pdf); catalog T_max 1000 K, S_y 186 MPa.
 #   - SP-125 station-wise liner stress screens (eqs 4-28/29/31/32, audited
@@ -35,13 +56,14 @@
 
 --no-banner
 
-# Operating point: 13 kN at sea level, matched expansion.
+# Operating point: 13 kN at sea level, epsilon 5.0 (D-02: smallest
+# in-domain SP-125 v2 chart value; pe/pa 0.868, attached; see header).
 --propellant LOX/RP-1
 --oxidizer LOX
 --fuel RP-1
 --pc 3.0e6
 --target-thrust 13000
---epsilon 4.524
+--epsilon 5.0
 --pa-over-p0 0.033775
 --length-pct 80
 
@@ -88,11 +110,29 @@
 --fuel-tank-pressure 500000
 --oxidizer-tank-pressure 600000
 # Feed ledger availability for the 13 kN, Pc=3 MPa sea-level point.
-# Fast-probe cycle flow is ~1.595 kg/s RP-1 and ~3.620 kg/s LOX; capacities
-# below carry ~20% margin. Required outlet pressure is ~42.8 bar fuel
-# including regen and ~37.2 bar LOX before the control margin, so the supply
-# pressures retain several bar of positive feed_pump_pressure margin.
---fuel-supply-pressure 5000000
+# Cycle flow at epsilon 5.0 is 1.596 kg/s RP-1 and 3.623 kg/s LOX; the
+# capacities below carry ~20% margin (0.35 and 0.78 kg/s).
+# Supply-pressure rule (a repository rule, not literature-anchored; stated
+# here for the first time at the D-02 re-baseline): the injector feed
+# ledger's required outlet pressure (components.injector.design: Pc +
+# injector dp + manifold + regen + line + control margin) plus at least
+# 5 bar, rounded up to the next 5 bar.  The original file did not state a
+# rule; this one was reconstructed afterwards because it reproduces the
+# original LOX value (38.7 + 5 -> 45 bar) and the original fuel value
+# (44.3 + 5 -> 50 bar).
+# Fuel re-baselined for D-02 (2026-12-12): at epsilon 5.0 the regen loss is
+# 18.44 bar (hydraulic network), so the fuel requirement is 30 + 5.89 + 0.60
+# + 18.44 + 0.60 + 1.50 = 57.03 bar, and 50 bar failed feed_pump_pressure_fuel
+# by -7.03 bar.  Most of the increase comes from the epsilon move: a
+# same-code diagnostic at epsilon 4.524, with the wall angles held at the
+# epsilon-5 knot, gives 10.94 bar regen loss and 49.53 bar required (+0.47
+# bar at 50 bar).  The regen-sized wall is on its thermal edge (feasible
+# hot-wall band 0.60-0.60 mm), so regen dp rises steeply with epsilon
+# (38.2 bar at epsilon 6, where thermal sizing is infeasible).
+# 57.03 + 5 -> 65 bar, which covers epsilon 5.0 only.  supply_pressure
+# enters only this gate; the pump is sized from the required rise, not from
+# it.  LOX is unchanged (38.70 bar required, 45 bar, +6.30 bar).
+--fuel-supply-pressure 6500000
 --oxidizer-supply-pressure 4500000
 --fuel-flow-capacity 1.95
 --oxidizer-flow-capacity 4.40

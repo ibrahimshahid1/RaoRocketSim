@@ -2850,9 +2850,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument(
         "--allow-chart-extrapolation", action="store_true",
-        help="write diagnostic Bezier artifacts when epsilon/length lies "
-             "outside the digitized Rao/TOP chart domain; such artifacts are "
-             "not benchmark-qualified",
+        help="deprecated, no effect (decision D-02, 2026-12-12): the held "
+             "SP-125 Fig. 4-14 v2 Rao/TOP chart (epsilon 5-50, length "
+             "60-100 %%) has no extrapolated values, so Bezier points outside "
+             "it are refused (exit 2) with or without this flag; kept so "
+             "existing command lines still parse",
     )
     ap.add_argument("--gamma", type=float, default=1.24,
                     help="combustion-product gamma; overridden by the resolved "
@@ -4468,7 +4470,38 @@ def main(argv: list[str] | None = None) -> int:
           dim(f"  ({contour_label})"))
     if bvp_mode and args.backend == "jax" and args.max_nfev > 200:
         print(yellow("    note: full JAX LM solve — this runs for minutes."))
-    sol = _solve(args)
+    try:
+        sol = _solve(args)
+    except ValueError as exc:
+        # Decision D-02 (2026-12-12): the Bezier contour reads the held
+        # SP-125 Fig. 4-14 v2 chart (epsilon 5-50, length 60-100 %) with no
+        # extrapolation, so lookup_angles raises for points outside it.
+        # Turn that into the typed refusal (exit 2, nothing written), as the
+        # pre-D-02 chart-domain export gate did.  Only that refusal is
+        # converted: any other ValueError (or any error on the rao-bvp path,
+        # which does not raise for off-chart points) propagates unchanged.
+        from lrekit.components.nozzle.geometry import rao_chart_domain_status
+
+        chart_refusal = (
+            not bvp_mode
+            and "outside the held SP-125 chart domain" in str(exc)
+            and not rao_chart_domain_status(
+                args.epsilon, args.length_pct
+            )["in_domain"]
+        )
+        if not chart_refusal:
+            raise
+        print(red(
+            f"    contour refused: {exc}  No contour or CAD artifacts "
+            "were written."
+        ), flush=True)
+        if args.allow_chart_extrapolation:
+            print(red(
+                "    --allow-chart-extrapolation no longer unlocks anything: "
+                "decision D-02 holds the SP-125 Fig. 4-14 v2 chart with no "
+                "extrapolated values."
+            ), flush=True)
+        return 2
     r = sol.residuals
     residual_tol = 2e-3
     gate = r.max_scaled <= residual_tol

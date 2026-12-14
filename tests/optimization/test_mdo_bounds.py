@@ -49,15 +49,21 @@ def test_eps_bounds_are_read_from_the_chart_grid_not_restated():
 def test_old_hardcoded_eps_box_was_wrong_in_both_directions():
     """Regression pin for the specific defect.
 
-    The chart is tabulated over eps 4-50.  The retired box was [3, 40]: its
-    lower end admitted designs the chart cannot evaluate (which the domain
-    constraint then had to reject), and its upper end capped the optimiser 20 %
-    below what the model actually supports.
+    The chart is tabulated over eps 5-50 (SP-125 Fig. 4-14 v2, the domain
+    accepted by owner decision D-02 on 2026-12-12; the superseded v1 table
+    started at eps 4).  The retired box was [3, 40]: its lower end admitted
+    designs the chart cannot evaluate (which the domain constraint then had
+    to reject), and its upper end capped the optimiser 20 % below what the
+    model actually supports.
     """
+    from lrekit.components.nozzle import top_chart
+
     lo, hi = expansion_ratio_bounds()
     assert lo > 3.0, "old lower bound admitted off-chart designs"
     assert hi > 40.0, "old upper bound capped below the chart"
-    assert (lo, hi) == pytest.approx((4.0, 50.0))
+    assert (float(top_chart.EPSILON[0]), float(top_chart.EPSILON[-1])) == (
+        5.0, 50.0)
+    assert (lo, hi) == pytest.approx((5.0, 50.0))
 
 
 def test_every_eps_in_the_box_is_chart_admissible():

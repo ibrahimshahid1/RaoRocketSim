@@ -2,20 +2,54 @@
 Tests for lrekit.components.nozzle.geometry
 
 Verifies geometric correctness: continuity, dimensions, monotonicity.
+
+Chart basis (D-02, owner decision 2026-12-12): the Rao/TOP angles are the
+SP-125 Figure 4-14 v2 reviewer digitization in
+``lrekit.components.nozzle.top_chart``, held over epsilon 5-50 and length
+60-100 %.  Lookups outside that box are refused; nothing is extrapolated.
 """
 
 import math
 import pytest
 import numpy as np
-from lrekit.components.nozzle.geometry import bell_nozzle_contour, lookup_angles
+from lrekit.components.nozzle import top_chart
+from lrekit.components.nozzle.geometry import (
+    bell_nozzle_contour,
+    lookup_angles,
+    rao_chart_domain_status,
+)
+
+_CHART_DOMAIN_REFUSAL = "outside the held SP-125 chart domain"
 
 
 class TestLookupAngles:
     def test_known_point(self):
-        """At ε=10, L%=80: θ_n ≈ 30°, θ_e ≈ 15.5° (from table)."""
+        """At ε=10, L%=80 the v2 chart reads θ_n = 25.74°, θ_e = 10.49°.
+
+        (10, 80) is an exact table knot (EPSILON[3], LENGTH_PERCENT[2]), so
+        the lookup must return the stored reading with no interpolation.
+        The superseded v1 table read 30 / 15.5 deg here.
+        """
+        assert top_chart.EPSILON[3] == 10.0
+        assert top_chart.LENGTH_PERCENT[2] == 80.0
         tn, te = lookup_angles(10.0, 80.0)
-        assert 28.0 <= tn <= 32.0
-        assert 14.0 <= te <= 17.0
+        assert tn == pytest.approx(25.74, abs=1e-9)
+        assert te == pytest.approx(10.49, abs=1e-9)
+        assert (tn, te) == pytest.approx(
+            (float(top_chart.THETA_N_DEG[3][2]),
+             float(top_chart.THETA_E_DEG[3][2])),
+            abs=1e-12,
+        )
+
+    def test_source_printed_worked_point(self):
+        """SP-125 worked example (PDF p.107): ε=14, L%=80 gives 27.4 / 9.8 deg.
+
+        This is the only source-printed point; top_chart.EVIDENCE['processing']
+        states it overrides the reviewer's reading (27.36 / 9.64).
+        """
+        tn, te = lookup_angles(14.0, 80.0)
+        assert tn == pytest.approx(27.4, abs=1e-9)
+        assert te == pytest.approx(9.8, abs=1e-9)
 
     def test_interpolation_runs(self):
         """Interpolation should work for intermediate values."""
@@ -23,13 +57,34 @@ class TestLookupAngles:
         assert 20.0 < tn < 45.0
         assert 5.0 < te < 25.0
 
-    def test_chart_extrapolation_is_explicitly_unqualified(self):
-        contour = bell_nozzle_contour(
-            Rt=0.020, epsilon=60.0, length_pct=80.0
-        )
-        assert contour["rao_chart_domain"]["in_domain"] is False
-        assert contour["rao_chart_extrapolated"] is True
-        assert any("extrapolated" in warning for warning in contour["warnings"])
+    @pytest.mark.parametrize(
+        ("epsilon", "length_pct"),
+        (
+            (4.0, 80.0),     # below EPSILON[0] = 5
+            (4.524, 80.0),   # retired 13 kN sea-level example point
+            (60.0, 80.0),    # above EPSILON[-1] = 50
+            (10.0, 59.0),    # below LENGTH_PERCENT[0] = 60
+            (10.0, 101.0),   # above LENGTH_PERCENT[-1] = 100
+        ),
+    )
+    def test_chart_lookup_refuses_out_of_domain(self, epsilon, length_pct):
+        """D-02: no chart extrapolation.  Out-of-domain lookups raise the
+        chart's domain error, both directly and through the Bezier contour."""
+        status = rao_chart_domain_status(epsilon, length_pct)
+        assert status["in_domain"] is False
+        assert status["epsilon_range"] == [
+            float(top_chart.EPSILON[0]), float(top_chart.EPSILON[-1])
+        ]
+        assert status["length_pct_range"] == [
+            float(top_chart.LENGTH_PERCENT[0]),
+            float(top_chart.LENGTH_PERCENT[-1]),
+        ]
+        with pytest.raises(ValueError, match=_CHART_DOMAIN_REFUSAL):
+            lookup_angles(epsilon, length_pct)
+        with pytest.raises(ValueError, match=_CHART_DOMAIN_REFUSAL):
+            bell_nozzle_contour(
+                Rt=0.020, epsilon=epsilon, length_pct=length_pct
+            )
 
     def test_explicit_angles_do_not_claim_chart_extrapolation(self):
         contour = bell_nozzle_contour(
@@ -57,12 +112,26 @@ class TestBellNozzleContour:
         assert c['y'][-1] == pytest.approx(Re_expected, rel=1e-3)
 
     def test_bell_length(self, contour_default):
-        """Nozzle length should be 80% of 15° cone length."""
+        """Nozzle length is 80 % of the SP-125 Eq. 4-7 reference cone.
+
+        Figure 4-14's percent-length axis is defined against a 15° cone with
+        the same rounded throat (downstream radius Rd = 0.382 Rt), Eq. 4-7
+        (PDF p.100, worked on p.107):
+            L15 = (Re - Rt + Rd (sec 15° - 1)) / tan 15°.
+        The superseded sharp-corner cone (Re - Rt) / tan 15° is 0.62 % shorter
+        here and is not the length the chart's axis refers to.
+        """
         c = contour_default
-        Re = math.sqrt(10.0) * 0.020
-        L15 = (Re - 0.020) / math.tan(math.radians(15.0))
+        Rt = 0.020
+        Re = math.sqrt(10.0) * Rt
+        Rd = 0.382 * Rt
+        alpha = math.radians(15.0)
+        L15 = (Re - Rt + Rd * (1.0 / math.cos(alpha) - 1.0)) / math.tan(alpha)
         expected_Ln = 0.80 * L15
         assert c['Ln'] == pytest.approx(expected_Ln, rel=1e-6)
+        assert c['length_reference'] == (
+            'SP-125 Eq.4-7 rounded-throat 15-degree cone'
+        )
 
     def test_throat_radius(self, contour_default):
         """At x ≈ 0, y should be close to Rt."""
@@ -108,8 +177,16 @@ class TestBellNozzleContour:
         assert np.all(diffs >= -1e-12), "Bell section y is not monotonically increasing"
 
     def test_various_expansion_ratios(self):
-        """Contour should generate for various ε without errors."""
-        for eps in [4.0, 10.0, 25.0, 50.0]:
+        """Contour should generate across the chart's ε range, edges included.
+
+        The lowest and highest values are the chart's own end knots
+        (EPSILON[0] = 5, EPSILON[-1] = 50); ε below 5 is refused, see
+        TestLookupAngles.test_chart_lookup_refuses_out_of_domain.
+        """
+        eps_lo = float(top_chart.EPSILON[0])
+        eps_hi = float(top_chart.EPSILON[-1])
+        assert (eps_lo, eps_hi) == (5.0, 50.0)
+        for eps in [eps_lo, 10.0, 25.0, eps_hi]:
             c = bell_nozzle_contour(Rt=0.020, epsilon=eps, length_pct=80.0)
             Re_expected = math.sqrt(eps) * 0.020
             assert c['y'][-1] == pytest.approx(Re_expected, rel=1e-3)

@@ -1035,9 +1035,12 @@ def test_theta_b_freeze_bypasses_inner_secant():
     why the full-continuity stationarity floor measured theta_B-
     insensitive (5.7e-2 at guesses 21.87 and 28.10 alike).  An outer
     theta_B iteration needs the freeze to actually move the kernel.
-    Grounded expectation for the optimum: chart theta_N ~ 30 deg at
-    eps=10/L80 (Rao, ARS J. 1961, pp. 1490-1491: optimal wall angles
-    "about 28 to 30 deg" downstream of the throat).
+    Chart context: the SP-125 Fig. 4-14 v2 chart reads theta_N = 25.74
+    deg at eps=10/L80 (lookup_angles(10, 80); the superseded v1 table
+    read 30 deg there).  Rao, ARS J. 1961, pp. 1490-1491 describes
+    optimal wall angles "about 28 to 30 deg" downstream of the throat.
+    The frozen 29 deg below is a commanded kernel angle, not a chart
+    value.
     """
     import math as _math
     from dataclasses import replace as _replace

@@ -580,7 +580,8 @@ def test_mdo_rao_handoff_matches_traditional_cli_solver_controls():
 def test_cli_rao_bvp_solve_uses_exact_d_attachment(monkeypatch):
     # The exact-D attachment enables the one-sided length floor; without it the
     # 13 kN sea-level benchmark point fails the MOC gate with a wall export
-    # endpoint mismatch (IBR-42).
+    # endpoint mismatch (IBR-42).  The point is eps 5.0 since D-02 moved
+    # examples/cli/test_13kn_rao_bvp_flowfield.args off the retired 4.524.
     import lrekit.application.runner as runner
 
     captured = {}
@@ -589,7 +590,7 @@ def test_cli_rao_bvp_solve_uses_exact_d_attachment(monkeypatch):
     )
     runner._solve(
         SimpleNamespace(
-            contour_method="rao-bvp", rt=0.03, epsilon=4.524, gamma=1.24,
+            contour_method="rao-bvp", rt=0.03, epsilon=5.0, gamma=1.24,
             pa_over_p0=0.033775, length_pct=80.0, n_control=24, n_kernel=24,
             max_nfev=4000, backend="jax", ru_factor=1.5, rd_factor=0.382,
             theta_b_guess=30.0, kernel_dtheta_limit_deg=0.25,
@@ -656,35 +657,42 @@ def test_mdo_mixture_ratio_implicit_modes_are_backward_compatible():
     assert pinned_ratio == pytest.approx(2.65)
 
 
-def test_bezier_chart_extrapolation_requires_diagnostic_override(tmp_path):
-    blocked = tmp_path / "blocked_chart"
+def test_bezier_chart_extrapolation_is_refused_even_with_override(tmp_path):
+    """D-02 (owner decision 2026-12-12): no Rao/TOP chart extrapolation.
+
+    --length-pct 101 is above the held SP-125 Fig. 4-14 v2 domain
+    (top_chart.LENGTH_PERCENT[-1] = 100).  The runner must refuse it with
+    a typed exit (code 2, the runner's refusal code, as before) that
+    names the chart domain, and write no contour or summary.  Before
+    D-02, --allow-chart-extrapolation turned the refusal into diagnostic
+    artifacts; the chart now has no extrapolated values to export, so the
+    flag must not unlock anything.
+    """
     common = [
         sys.executable, "scripts/run_nozzle.py", "--no-banner",
         "--length-pct", "101", "--injector", "none", "--no-electric-pump",
     ]
-    proc = subprocess.run(
-        [*common, "--out", str(blocked)],
-        cwd=REPO, capture_output=True, text=True,
-        env={"PYTHONPATH": str(REPO), "MPLBACKEND": "Agg",
-             "PATH": __import__("os").environ.get("PATH", "")},
-        timeout=300,
-    )
-    assert proc.returncode == 2
-    assert "Rao/TOP chart extrapolation" in proc.stdout
-    assert not (blocked / "contour.csv").exists()
-
-    diagnostic = tmp_path / "diagnostic_chart"
-    proc = subprocess.run(
-        [*common, "--allow-chart-extrapolation", "--out", str(diagnostic)],
-        cwd=REPO, capture_output=True, text=True,
-        env={"PYTHONPATH": str(REPO), "MPLBACKEND": "Agg",
-             "PATH": __import__("os").environ.get("PATH", "")},
-        timeout=300,
-    )
-    assert proc.returncode == 0, (proc.stdout + proc.stderr)[-4000:]
-    summary = json.loads((diagnostic / "summary.json").read_text())
-    assert summary["contour_reliability"]["rao_chart_extrapolated"] is True
-    assert summary["thrust_closure"]["diagnostic_override"] is True
+    for label, extra in (
+        ("blocked_chart", []),
+        ("override_chart", ["--allow-chart-extrapolation"]),
+    ):
+        out = tmp_path / label
+        proc = subprocess.run(
+            [*common, *extra, "--out", str(out)],
+            cwd=REPO, capture_output=True, text=True,
+            env={"PYTHONPATH": str(REPO), "MPLBACKEND": "Agg",
+                 "PATH": __import__("os").environ.get("PATH", "")},
+            timeout=300,
+        )
+        output = proc.stdout + proc.stderr
+        assert proc.returncode == 2, (
+            f"{label}: expected the typed refusal exit code 2, got "
+            f"{proc.returncode} (1 means an uncaught chart-domain "
+            f"ValueError traceback, not a refusal):\n{output[-4000:]}"
+        )
+        assert "outside the held SP-125 chart domain" in output, output[-4000:]
+        assert not (out / "contour.csv").exists()
+        assert not (out / "summary.json").exists()
 
 
 def test_explicit_gamma_is_authoritative_across_cli_physics(tmp_path):
