@@ -123,24 +123,94 @@ def test_seed_tolerance_requires_finite_positive_numeric(value):
         nasa.set_theta_b(1.0, 10.0, 80.0, 1.4, 0.0, abs_tol=value)
 
 
-@pytest.mark.parametrize(("error", "budget", "reason", "criterion"), [
-    (0.0, 25, "parameter_tolerance_met", True),
-    (0.01, 1, "iteration_budget_exhausted", False),
-    (0.01, 40, "angle_bracket_floor", False),
-])
-def test_seed_report_distinguishes_tolerance_budget_and_angle_floor(monkeypatch, error, budget, reason, criterion):
-    kernel = SimpleNamespace(reached_wall=True, fallback_used=False)
-    monkeypatch.setattr(nasa, "build_kernel", lambda *args, **kwargs: kernel)
-    monkeypatch.setattr(nasa, "calc_lrc_de", lambda *args, **kwargs: SimpleNamespace(
-        E=SimpleNamespace(x=kwargs["x_E"] * (1.0 + error), r=kwargs["r_E"]),
+def _theta_root_deg(theta_c_deg):
+    return math.radians(theta_c_deg)
+
+
+# IBR-53: the fixed-end seed is now a validity-masked theta_B scan plus a
+# Brent polish of the lowest + to - sign change (the old blind bisection from
+# 30 deg is what drove 20/36 gamma-1.4 chart cells into the incomplete-kernel
+# domain).  The report must still distinguish tolerance met / polish budget
+# exhausted / angle-bracket floor; ``max_iter`` now budgets the polish, and a
+# residual that never changes sign is a typed infeasibility, not a "best"
+# guess with criterion False.
+_THETA_C = math.radians(20.3)
+
+
+def _smooth_err(theta):  # sign-changing, nonlinear: Brent needs >1 step
+    d = _THETA_C - theta
+    return 0.5 * d + 30.0 * d ** 3
+
+
+def _step_err(theta):  # sign change on a discontinuity: no root to reach
+    return 0.01 if theta < _THETA_C else -0.01
+
+
+# Round-4 review: an exhausted polish budget is no longer a final outcome.
+# The old report stopped there (eps 18 / L73.2 gamma 1.4: |err| 3.3e-4 on a
+# collapsed bracket, reported with secant provenance and no flag), so the
+# exhausted bracket is now classified by bisection: a smooth root is finished
+# (``termination_reason`` tolerance met, criterion True) and a jump reaches
+# the angle floor (criterion False, ``length_residual_discontinuity``).  The
+# Brent outcome itself stays distinguishable in ``polish_termination_reason``.
+@pytest.mark.parametrize(
+    ("err_fn", "budget", "reason", "polish_reason", "criterion", "best_abs"), [
+        (lambda theta: 0.0, 25, "parameter_tolerance_met", "parameter_tolerance_met",
+         True, 0.0),
+        (_smooth_err, 1, "parameter_tolerance_met", "iteration_budget_exhausted",
+         True, None),
+        (_step_err, 60, "angle_bracket_floor", "angle_bracket_floor", False, 0.01),
+        (_step_err, 1, "angle_bracket_floor", "iteration_budget_exhausted", False, 0.01),
+    ])
+def test_seed_report_distinguishes_tolerance_budget_and_angle_floor(
+        monkeypatch, err_fn, budget, reason, polish_reason, criterion, best_abs):
+    def build(*args, **kwargs):
+        return SimpleNamespace(reached_wall=True, fallback_used=False, theta_B=args[2])
+
+    monkeypatch.setattr(nasa, "build_kernel", build)
+    monkeypatch.setattr(nasa, "calc_lrc_de", lambda kernel, **kwargs: SimpleNamespace(
+        E=SimpleNamespace(x=kwargs["x_E"] * (1.0 + err_fn(kernel.theta_B)), r=kwargs["r_E"]),
     ))
     _, selected = nasa.set_theta_b(1.0, 10.0, 80.0, 1.4, 0.0, max_iter=budget, abs_tol=1e-8)
     report = selected.theta_b_seed_report
     assert report["termination_reason"] == reason
+    assert report["polish_termination_reason"] == polish_reason
+    assert report["polish_budget_exhausted"] is (polish_reason == "iteration_budget_exhausted")
+    assert (report["classification_bisections"] > 0) is (
+        polish_reason == "iteration_budget_exhausted")
     assert report["parameter_criterion_met"] is criterion
-    assert report["best_abs_relative_error"] == pytest.approx(error)
-    assert 0 < report["iterations"] <= budget
+    assert report["length_residual_discontinuity"] is (reason == "angle_bracket_floor")
+    if best_abs is not None:
+        assert report["best_abs_relative_error"] == pytest.approx(best_abs)
+    else:
+        assert report["best_abs_relative_error"] <= 1e-8
+    assert report["iterations"] > 0
+    assert report["polish_evaluations"] <= budget
     assert report["requested_abs_relative_tolerance"] == 1e-8
+    if reason == "angle_bracket_floor":
+        assert report["angle_bracket_width_rad"] <= 2.0 * nasa.FIXED_END_THETA_B_XTOL_RAD
+        assert math.degrees(selected.theta_B) == pytest.approx(20.3, abs=1e-6)
+    if err_fn is _smooth_err:
+        assert math.degrees(selected.theta_B) == pytest.approx(20.3, abs=1e-6)
+
+
+def test_seed_without_sign_change_is_a_typed_infeasibility(monkeypatch):
+    """A length residual that stays positive on every valid theta_B is the
+    valid-region minimum-length limit (Rao 1999 PDF p5), reported with its
+    evidence; it is never returned as a converged-looking seed."""
+    def build(*args, **kwargs):
+        return SimpleNamespace(reached_wall=True, fallback_used=False, theta_B=args[2])
+
+    monkeypatch.setattr(nasa, "build_kernel", build)
+    monkeypatch.setattr(nasa, "calc_lrc_de", lambda kernel, **kwargs: SimpleNamespace(
+        E=SimpleNamespace(x=kwargs["x_E"] * 1.01, r=kwargs["r_E"]),
+    ))
+    with pytest.raises(nasa.FixedEndLengthInfeasible) as caught:
+        nasa.set_theta_b(1.0, 10.0, 80.0, 1.4, 0.0, max_iter=25, abs_tol=1e-8)
+    evidence = caught.value.evidence
+    assert evidence["min_valid_length_residual"] == pytest.approx(0.01)
+    assert evidence["parameter_criterion_met"] is False
+    assert evidence["termination_reason"] == "no_valid_sign_change"
 
 
 def test_preferred_seed_forwards_explicit_precision_controls(monkeypatch):

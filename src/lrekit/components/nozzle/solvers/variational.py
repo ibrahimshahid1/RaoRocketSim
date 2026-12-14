@@ -77,7 +77,10 @@ from lrekit.components.nozzle.solvers.residuals import (
     residual_wall_tangency,
 )
 from lrekit.components.nozzle.solvers.nasa import (
+    FixedEndBranchEndUnresolved,
+    FixedEndLengthInfeasible,
     IncompleteKernelError,
+    RaoKernelError,
     _require_complete_kernel,
     _validated_kernel_row_budget,
     calc_lrc_de,
@@ -173,6 +176,44 @@ class ContourReliability(str, Enum):
 
 class RaoInvalidRegionError(RuntimeError):
     """Raised when Rao's control surface cannot advance with positive ``dR``."""
+
+
+class RaoMinimumLengthError(RaoInvalidRegionError):
+    """The requested (L, epsilon) is shorter than the valid-region minimum.
+
+    Raised by the BVP seed when the bracket-safe fixed-end theta_B solve finds
+    no valid root: the length residual stays positive on every theta_B whose
+    D walk yields a mass-matched DE with positive radial increment.  Rao,
+    Beck and Booth (AIAA 99-2584, rao1999.pdf PDF page 5): the boundary of the
+    valid region "indicates the minimum length limit of optimum nozzles
+    designed in the valid region"; shorter nozzles need their discontinuous
+    exit flow (DEF) construction, which is not implemented.  ``evidence`` is
+    the theta_B scan (minimum residual, its theta_B, the branch end).  This
+    is a typed design infeasibility, not a solver convergence failure.
+    """
+
+    def __init__(self, message: str, evidence: dict | None = None):
+        super().__init__(message)
+        self.evidence = dict(evidence or {})
+
+
+class RaoSeedUnresolvedError(RuntimeError):
+    """The fixed-end shooting seed could neither find a root nor establish
+    that none exists (round-4 review).
+
+    Raised when the length residual is still falling where the valid
+    theta_B branch ends but the branch end is a numerical failure (inner D
+    placement not converged, kernel march end, truncated DE trials, the
+    scan limit), not Rao's valid-region boundary with ``b - c <= 0``
+    evidence (rao1999.pdf PDF p4).  Deliberately NOT a
+    :class:`RaoInvalidRegionError`: it is not a design infeasibility, and
+    it is never masked by the guess-angle seed fallback either.
+    ``evidence`` is the theta_B scan (``nasa.FixedEndBranchEndUnresolved``).
+    """
+
+    def __init__(self, message: str, evidence: dict | None = None):
+        super().__init__(message)
+        self.evidence = dict(evidence or {})
 
 
 RAO_RADIAL_INCREMENT_SOURCE_ID = (
@@ -757,6 +798,16 @@ class RaoSolverConfig:
     exact_exit_attachment: bool = False
     kernel_seed_max_iter: int = 8
     kernel_seed_abs_tol: float = 1e-6
+    # IBR-53 R2-P6: optional warm start of the fixed-end theta_B shooting
+    # [deg] (an MDO continuation passes the previous design's theta_B plus
+    # the implicit-derivative predictor, numerics.jax.rao_ift).  None = cold
+    # scan (default; the chart never seeds it).  The optional label is the
+    # previous design's D-walk branch label (seed report
+    # ``d_walk_branch_label`` = ``walk_diagnostics["d_walk_branch_id"]``,
+    # R3-P2: the valid run of BD holding D, not the raw invalid-node count):
+    # a different label at the warm root falls back to the cold scan.
+    kernel_seed_warm_start_deg: float | None = None
+    kernel_seed_warm_start_label: int | None = None
     # One-sided length floor (IBR-42 follow-up).  The two-sided length
     # residual lets least squares trade a ~1e-4 undershoot of the exit
     # station against the physics blocks; the raw BDE wall then ends short
@@ -797,6 +848,17 @@ class RaoSolverConfig:
                 raise NotImplementedError(
                     "exact_d_attachment with solve_theta_b is not implemented"
                 )
+        if self.kernel_seed_warm_start_deg is not None:
+            if isinstance(self.kernel_seed_warm_start_deg, bool):
+                raise ValueError("kernel_seed_warm_start_deg must be numeric, not bool")
+            warm = float(self.kernel_seed_warm_start_deg)
+            if not math.isfinite(warm) or not 0.0 < warm < 90.0:
+                raise ValueError("kernel_seed_warm_start_deg must lie in (0, 90) deg")
+            self.kernel_seed_warm_start_deg = warm
+        if self.kernel_seed_warm_start_label is not None:
+            if isinstance(self.kernel_seed_warm_start_label, bool):
+                raise ValueError("kernel_seed_warm_start_label must be an integer, not bool")
+            self.kernel_seed_warm_start_label = int(self.kernel_seed_warm_start_label)
         for name in ("kernel_dtheta_limit_deg", "kernel_massflow_rel_tol", "kernel_seed_abs_tol"):
             value = getattr(self, name)
             if isinstance(value, bool):
@@ -945,8 +1007,9 @@ def _length_residual_values(L_val: float, L_target: float, config) -> np.ndarray
 #
 # ``BENCHMARK_VALIDATED_AT_RELEASE`` is the persistent flag controlling
 # (1).  It remains ``False`` because the historical 1.5/3-degree target
-# compares the exact variational angles to Rao's different 1960 parabola-fit
-# model and is therefore explicitly inapplicable.  A published, reviewed
+# compares the exact variational angles to Rao's different parabolic-
+# approximation chart (SP-125 Fig. 4-14) and is therefore explicitly
+# inapplicable.  A published, reviewed
 # exact-variational grid criterion must replace it before this flag changes.
 # Until then no ``solve_rao_bvp`` call can be promoted to
 # ``BENCHMARK_VALIDATED`` even if (2) and (3) hold.
@@ -1201,8 +1264,9 @@ class RaoSolution:
     # Reported design angles [rad].  Characteristic formulation (J5
     # de-circularization): theta_N is the kernel arc-end angle theta_B
     # the BVP closed on (a solver output), theta_E the solved CE exit
-    # flow angle.  Legacy formulation: theta_N is the Rao-1960
-    # parabola-fit chart lookup and theta_E the export-wall end slope.
+    # flow angle.  Legacy formulation: theta_N is the SP-125 Fig. 4-14
+    # (Rao parabolic approximation) chart lookup and theta_E the
+    # export-wall end slope.
     # construction_diagnostics["design_angles"] carries both flavours
     # plus provenance strings.
     theta_N: float
@@ -1831,6 +1895,26 @@ def compare_rao_solutions_common_coordinates(
     )
 
 
+def _chart_design_angles(
+    epsilon: float, length_pct: float,
+) -> tuple[float | None, float | None, bool]:
+    """SP-125 Fig. 4-14 TOP chart angles (Rao parabolic approximation;
+    ``geometry.lookup_angles``), WITHOUT a silent fallback.
+
+    Returns ``(theta_N, theta_E, in_domain)`` in radians; outside the chart
+    domain (``lookup_angles`` refuses, e.g. eps < 5) both angles are
+    ``None`` and ``in_domain`` is False.  IBR-53 F4: chart angles are
+    comparison data only and never feed solver geometry.
+    """
+    try:
+        from lrekit.components.nozzle.geometry import lookup_angles
+
+        theta_n_deg, theta_e_deg = lookup_angles(epsilon, length_pct)
+    except Exception:
+        return None, None, False
+    return math.radians(theta_n_deg), math.radians(theta_e_deg), True
+
+
 def _design_angles_rad(epsilon: float, length_pct: float,
                        fallback_theta_n_deg: float = 30.0) -> tuple[float, float]:
     """Return wall design throat/exit angles independently of CE state."""
@@ -1842,6 +1926,27 @@ def _design_angles_rad(epsilon: float, length_pct: float,
         theta_n_deg = fallback_theta_n_deg
         theta_e_deg = max(0.0, 0.5 * fallback_theta_n_deg)
     return math.radians(theta_n_deg), math.radians(theta_e_deg)
+
+
+def _wall_start_theta_rad(config, topology=None) -> float:
+    """Wall angle at the bell start N (= B, where the throat arc ends).
+
+    IBR-53 F4: under the characteristic formulation the throat arc ends at
+    the kernel's B, whose wall angle is the solved theta_B (``kernel_bd[0]``
+    or ``topology.theta_B``), so every wall path starts where
+    ``solve_rao_bvp``'s geometry starts.  The chart (or the guess angle out
+    of the chart domain) remains only the legacy / no-kernel fallback.
+    """
+    if getattr(config, "formulation", "legacy") == "characteristic":
+        kbd = getattr(config, "kernel_bd", None)
+        if kbd:
+            return float(kbd[0].theta)
+        if topology is not None:
+            return float(topology.theta_B)
+    theta_n, _ = _design_angles_rad(
+        config.epsilon, config.length_pct, config.thetaN_guess_deg,
+    )
+    return theta_n
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -2823,6 +2928,25 @@ def _mass_closure_fluxes(
     return ce_flux, throat_target, max(abs(throat_target), 1e-12), []
 
 
+# Minimum DE integration resolution (``find_point_e`` mass increments) in the
+# fixed-end theta_B shooting of the BVP seed (IBR-53 F3).  Numerical-method
+# choice backed by measured convergence: the outer length residual differs by
+# up to 0.04 between 12 and 96 increments near theta_B 29-30.5 deg but by at
+# most 2e-3 between 48 and 96 (builds/ibr53/de_resolution.json), and the 12-
+# increment seed flipped eps 45 and 50 at L90 (gamma 1.4) from "root" to
+# "no root" (builds/ibr53/sweep_fineDE_90.json).
+FIXED_END_SHOOTING_MIN_DE_POINTS = 48
+# DE resolution of the polish level of that shooting (fold refinement,
+# infeasibility verdict, Brent polish, returned topology; IBR-53 R2-P4).  The
+# coarse theta_B scan stays at FIXED_END_SHOOTING_MIN_DE_POINTS.
+# Numerical-method choice backed by the guarded-DE refinement study
+# (builds/ibr53/r3/de_conv.log, gamma 1.4 theta_B 30 deg and gamma 1.23
+# 34.6 deg, BD nodes from the dR -> 0 band edge to the axis side): x_E
+# converges at second order; n_de 192 lies within 5e-4 relative of n_de 768
+# next to the band and within 1e-4 elsewhere, against 1e-2 / 4e-3 at 48.
+FIXED_END_SHOOTING_POLISH_DE_POINTS = 192
+
+
 def _initial_ce_from_kernel(config: RaoSolverConfig):
     """
     Build a kernel-seeded control-surface initial guess and kernel BD.
@@ -2869,6 +2993,7 @@ def _initial_ce_from_kernel(config: RaoSolverConfig):
     # kernel march.
     topology: _RaoTopology | None = None
     kernel = None
+    seed_fallback: dict | None = None
     # theta_b_freeze_deg bypasses the inner secant entirely: the kernel
     # is built at exactly the frozen angle and D/DE come from the
     # fixed-end walk on that kernel (the `if kernel is None` branch
@@ -2881,7 +3006,10 @@ def _initial_ce_from_kernel(config: RaoSolverConfig):
                 config.gamma, config.pa_over_p0,
                 theta_b_init_deg=config.thetaN_guess_deg,
                 n_kernel=config.n_kernel,
-                n_de_points=max(config.n_control, 12),
+                n_de_points=max(config.n_control, FIXED_END_SHOOTING_MIN_DE_POINTS),
+                n_de_polish=max(config.n_control, FIXED_END_SHOOTING_POLISH_DE_POINTS),
+                theta_b_warm_start_deg=config.kernel_seed_warm_start_deg,
+                theta_b_warm_start_label=config.kernel_seed_warm_start_label,
                 starting_line_method=config.starting_line_method,
                 L_target=Ln,
                 Ru=config.throat_upstream_radius_factor * Rt,
@@ -2896,10 +3024,38 @@ def _initial_ce_from_kernel(config: RaoSolverConfig):
             _require_complete_kernel(kernel, config.kernel_max_rrcs, "BVP preferred seed")
         except IncompleteKernelError:
             raise
-        except Exception:
-            topology, kernel = None, None
+        except FixedEndLengthInfeasible as exc:
+            # A typed design infeasibility (valid-region minimum length) is
+            # never masked by the chart-flavoured guess-angle fallback.
+            raise RaoMinimumLengthError(
+                f"BVP seed refused (eps={config.epsilon:g}, "
+                f"L={config.length_pct:g}%, gamma={config.gamma:g}): {exc}",
+                getattr(exc, "evidence", None),
+            ) from exc
+        except FixedEndBranchEndUnresolved as exc:
+            # Neither a root nor a physical minimum length: report it as
+            # unresolved (never as RaoMinimumLengthError, never masked by the
+            # guess-angle fallback).
+            raise RaoSeedUnresolvedError(
+                f"BVP seed unresolved (eps={config.epsilon:g}, "
+                f"L={config.length_pct:g}%, gamma={config.gamma:g}): {exc}",
+                getattr(exc, "evidence", None),
+            ) from exc
+        except Exception as exc:
             if seed_mode == "topology":
                 raise
+            # IBR-53 R2-P8: the auto-mode fallback to the guess-angle kernel
+            # is recorded, never silent.  The fallback kernel's provenance is
+            # "seed_guess", which the F5 theta_B shooting gate never passes
+            # (solve_rao_bvp), so a solve built on it cannot be promoted to
+            # residual-solved.  ``typed`` separates a RaoKernelError (the
+            # shooting solve found no valid bracket) from an unexpected error.
+            topology, kernel = None, None
+            seed_fallback = {
+                "exception_type": type(exc).__name__,
+                "message": str(exc)[:400],
+                "typed": isinstance(exc, RaoKernelError),
+            }
 
     if kernel is None:
         kernel = _build_kernel(
@@ -2918,18 +3074,24 @@ def _initial_ce_from_kernel(config: RaoSolverConfig):
         kernel.theta_b_provenance = (
             "frozen_override" if theta_b_freeze is not None else "seed_guess"
         )
+        kernel.theta_b_seed_fallback = seed_fallback
         if topology is None:
             try:
+                # Same resolution-converged DE as the shooting seed (R2-P8:
+                # n_control alone, e.g. 10, under-resolves DE; F3 evidence at
+                # FIXED_END_SHOOTING_MIN_DE_POINTS).
                 topology = calc_lrc_de(
                     kernel,
                     x_E=Ln, r_E=Re,
                     gamma=config.gamma, Rt=Rt, epsilon=config.epsilon,
                     pa_over_p0=config.pa_over_p0,
-                    n_points=config.n_control,
+                    n_points=max(config.n_control, FIXED_END_SHOOTING_MIN_DE_POINTS),
                     end_condition="fixed_end",
                 )
-            except Exception:
+            except Exception as exc:
                 topology = None
+                kernel.theta_b_seed_topology_error = (
+                    f"{type(exc).__name__}: {str(exc)[:300]}")
     kernel_bd_flow_nodes = [node.to_flow_node() for node in kernel.bd]
 
     ce = _initial_ce_guess(Rt, Re, Ln, config.gamma, config.n_control)
@@ -3628,9 +3790,7 @@ def _coupled_wall_residuals(
     Re = math.sqrt(config.epsilon) * Rt
     L = _target_length(Rt, config.epsilon, config.length_pct)
     Rd = config.throat_downstream_radius_factor * Rt
-    theta_N, _ = _design_angles_rad(
-        config.epsilon, config.length_pct, config.thetaN_guess_deg,
-    )
+    theta_N = _wall_start_theta_rad(config)
     Nx = Rd * math.sin(theta_N)
     Ny = Rt + Rd * (1.0 - math.cos(theta_N))
 
@@ -3795,6 +3955,16 @@ def _initial_wall_guess(
     theta_N_chart, theta_E_chart = _design_angles_rad(
         config.epsilon, config.length_pct, config.thetaN_guess_deg,
     )
+    # Start where the throat arc ends (IBR-53 F4).
+    theta_N_chart = _wall_start_theta_rad(config, topology)
+    if (getattr(config, "formulation", "legacy") == "characteristic"
+            and ce is not None and len(ce.theta) > 0
+            and math.isfinite(float(ce.theta[-1]))):
+        # IBR-53 R2-P8: wall and control surface meet at E, so the exit wall
+        # angle is the CE exit flow angle -- seed it from the seeded CE, not
+        # the chart (or 0.5 * thetaN_guess_deg = 15 deg off the chart domain,
+        # which is where this Bezier fallback runs: eps < 5).
+        theta_E_chart = float(ce.theta[-1])
     Nx = Rd * math.sin(theta_N_chart)
     Ny = Rt + Rd * (1.0 - math.cos(theta_N_chart))
     x = np.linspace(Nx, L, n_w)
@@ -4531,6 +4701,10 @@ def _build_solver_gate_report(
             "bvp_passes": bool(bvp_ok), "moc_passes": bool(moc_ok),
             "valid_region_passes": bool(valid_region_ok),
             "thrust_passes": bool(thrust_ok), "reliability": reliability.value,
+            # IBR-53 F5; None when the diagnostic was not produced.
+            "theta_b_shooting_passes": (
+                (diagnostics.get("theta_b_shooting") or {}).get("passes")
+            ),
         },
     }
 
@@ -4923,6 +5097,9 @@ def solve_wall_from_ce_coupled(
     ce: ControlSurface,
     config: RaoSolverConfig,
     n_wall: int = 24,
+    *,
+    theta_n_start: float | None = None,
+    theta_e_end: float | None = None,
 ) -> tuple[np.ndarray, dict]:
     """
     Minimal coupled wall strip solve from a closed CE.
@@ -4948,6 +5125,13 @@ def solve_wall_from_ce_coupled(
     theta_n, theta_e = _design_angles_rad(
         config.epsilon, config.length_pct, config.thetaN_guess_deg
     )
+    # IBR-53 F4: the strip starts where solve_rao_bvp's throat arc ends
+    # (the solved kernel theta_B under the characteristic formulation).
+    theta_n = (float(theta_n_start) if theta_n_start is not None
+               else _wall_start_theta_rad(config))
+    if theta_e_end is not None:
+        # E lies on the wall: the exit wall angle is the CE exit flow angle.
+        theta_e = float(theta_e_end)
     Nx = Rd * math.sin(theta_n)
     Ny = Rt + Rd * (1.0 - math.cos(theta_n))
 
@@ -6522,22 +6706,42 @@ def solve_rao_bvp(config: RaoSolverConfig) -> RaoSolution:
 
     Re = math.sqrt(config.epsilon) * config.Rt
     Rd = config.throat_downstream_radius_factor * config.Rt
-    # Rao-1960 parabola-fit chart angles.  Since the J5
-    # de-circularization these are comparison data and geometry seeds
-    # only (chart-N point for export endpoints, spline end slopes,
-    # forward-audit starting line); the *reported* solution angles
-    # under the characteristic formulation are solver outputs — see
-    # the design-angle reporting block before the RaoSolution return.
-    theta_n_chart, theta_e_chart = _design_angles_rad(
-        config.epsilon, config.length_pct, config.thetaN_guess_deg
+    # SP-125 Fig. 4-14 TOP chart angles are comparison data only (IBR-53
+    # F4).  The export start point and spline end slopes come from the
+    # SOLVED geometry: point B of the kernel actually used (the BDE wall
+    # starts there) and the CE exit flow angle (E lies on the wall, so wall
+    # tangency fixes the exit slope).  The old path used the chart N point
+    # and chart slopes, and outside the chart domain (eps < 5) silently a
+    # 30/15-deg fallback (eps 4.524: export started at Rd*sin(30 deg) =
+    # 3.820 mm instead of the solved B at 2.861 mm).
+    theta_n_chart, theta_e_chart, chart_in_domain = _chart_design_angles(
+        config.epsilon, config.length_pct,
     )
-    Nx = Rd * math.sin(theta_n_chart)
-    Ny = config.Rt + Rd * (1.0 - math.cos(theta_n_chart))
+    if (getattr(config, "formulation", "legacy") == "characteristic"
+            and kernel_obj is not None):
+        theta_n_geom = float(kernel_obj.theta_B)
+        theta_e_geom = float(ce.theta[-1])
+        geometry_angle_source = "solved_kernel_theta_B_and_ce_exit_flow_angle"
+    elif chart_in_domain:
+        theta_n_geom = float(theta_n_chart)
+        theta_e_geom = float(theta_e_chart)
+        geometry_angle_source = "chart_lookup_legacy_formulation"
+    elif kernel_obj is not None:
+        theta_n_geom = float(kernel_obj.theta_B)
+        theta_e_geom = float(ce.theta[-1])
+        geometry_angle_source = "solved_kernel_theta_B_chart_out_of_domain"
+    else:
+        theta_n_geom = math.radians(config.thetaN_guess_deg)
+        theta_e_geom = 0.5 * theta_n_geom
+        geometry_angle_source = "guess_angle_chart_out_of_domain"
+    Nx = Rd * math.sin(theta_n_geom)
+    Ny = config.Rt + Rd * (1.0 - math.cos(theta_n_geom))
     if config.evaluate_moc:
         try:
             if config.wall_method == "coupled":
                 raw_wall, construction_diagnostics = solve_wall_from_ce_coupled(
-                    ce, config, n_wall=max(8, 2 * config.n_kernel)
+                    ce, config, n_wall=max(8, 2 * config.n_kernel),
+                    theta_n_start=theta_n_geom, theta_e_end=theta_e_geom,
                 )
             elif config.wall_method == "legacy":
                 raw_wall, construction_diagnostics = construct_wall_from_ce_raw(
@@ -6567,8 +6771,8 @@ def solve_rao_bvp(config: RaoSolverConfig) -> RaoSolution:
                         "BDE topology compatibility audit was unavailable."
                     )
             elif raw_wall.shape[0] >= 3:
-                slope_start = math.tan(theta_n_chart)
-                slope_end = math.tan(theta_e_chart)
+                slope_start = math.tan(theta_n_geom)
+                slope_end = math.tan(theta_e_geom)
                 wall = SplineWall(
                     raw_wall[:, 0],
                     raw_wall[:, 1],
@@ -6916,6 +7120,13 @@ def solve_rao_bvp(config: RaoSolverConfig) -> RaoSolution:
         "valid_shock_free_region" if valid_region_ok
         else "invalid_short_nozzle_region"
     )
+    # Round-4 review (IBR-53): the label is Rao's valid-region test (Rao
+    # 1999, rao1999.pdf PDF p3-p5: the exit flow needs no discontinuous
+    # model), not an MOC shock check of the solved wall.  The MOC evidence is
+    # the BDE topology audit (gate_report["topology"], evaluate_moc=True).
+    construction_diagnostics["rao_region_basis"] = (
+        "rao1999_radial_increment_test_not_an_moc_shock_check"
+    )
     construction_diagnostics["requires_discontinuous_exit_flow_model"] = (
         not valid_region_ok
     )
@@ -7038,6 +7249,90 @@ def solve_rao_bvp(config: RaoSolverConfig) -> RaoSolution:
         "passes": bool(thrust_sanity_ok),
     }
 
+    # IBR-53 F5: shooting consistency.  The LM closes length and mass to
+    # ~1e-10 at almost ANY frozen theta_B by bending the CE (E2/E4/E6:
+    # converged at theta_B values whose fixed-end shooting is 10-20 % long),
+    # so the LM residual cannot certify theta_N.  theta_B is pinned only by
+    # the fixed-end shooting equation: D and theta_B are iterated "until
+    # they do match.  There exists only one combination of thetaB and D
+    # that satisfies all of the equations and constraints" (Rice 2003,
+    # 20030067852.pdf PDF p10).  The gate evaluates the fixed-end length
+    # residual (x_E - L)/L of the seed topology on the kernel actually used.
+    theta_b_provenance = str(getattr(kernel_obj, "theta_b_provenance", "unknown"))
+    shooting_applicable = theta_b_provenance != "bvp_solved"
+    shooting_residual = None
+    if topology_seed is not None and math.isfinite(float(topology_seed.E.x)):
+        shooting_residual = float(
+            (topology_seed.E.x - L_target) / max(L_target, 1e-12)
+        )
+    seed_report = getattr(kernel_obj, "theta_b_seed_report", None) or {}
+    # IBR-53 R2-P8: the gate records both tolerances -- the BVP residual_tol
+    # it has always applied and the seed shooting tolerance
+    # (kernel_seed_abs_tol, the Brent polish target) -- and it refuses a
+    # theta_B that is not a root at all: a guess-angle fallback kernel
+    # ("seed_guess", the shooting solve failed) or a bracket that collapsed
+    # on a jump of the length residual (length_residual_discontinuity),
+    # whatever the size of the residual left behind.
+    seed_tol = seed_report.get("requested_abs_relative_tolerance")
+    seed_discontinuity = bool(seed_report.get("length_residual_discontinuity", False))
+    seed_criterion = seed_report.get("parameter_criterion_met")
+    # Round-4 review: a fixed-end shooting seed is a root only when it met
+    # ITS OWN tolerance (kernel_seed_abs_tol, the Brent target).  Gating it
+    # at residual_tol (5e-3) let an exhausted polish budget near the minimum
+    # length (eps 18 / L73.2 gamma 1.4: |x_E - L|/L = 3.3e-4 on a collapsed
+    # bracket, no root) pass as "fixed_end_secant".  A commanded angle
+    # (frozen_override, no seed report) keeps the residual_tol limit.
+    secant_seed = theta_b_provenance == "fixed_end_secant" and seed_tol is not None
+    shooting_limit = float(seed_tol) if secant_seed else float(config.residual_tol)
+    shooting_ok = (
+        (not shooting_applicable)
+        or (shooting_residual is not None
+            and abs(shooting_residual) <= shooting_limit
+            and theta_b_provenance != "seed_guess"
+            and seed_criterion is not False
+            and not seed_discontinuity)
+    )
+    construction_diagnostics["theta_b_shooting"] = {
+        "applicable": bool(shooting_applicable),
+        "theta_b_provenance": theta_b_provenance,
+        "fixed_end_length_residual_rel": shooting_residual,
+        "limit": shooting_limit,
+        "limit_source": "seed_tolerance" if secant_seed else "residual_tol",
+        "residual_tol": float(config.residual_tol),
+        "seed_tolerance": (None if seed_tol is None else float(seed_tol)),
+        "meets_seed_tolerance": (
+            None if (seed_tol is None or shooting_residual is None)
+            else bool(abs(shooting_residual) <= float(seed_tol))),
+        "passes": bool(shooting_ok),
+        "seed_parameter_criterion_met": seed_criterion,
+        "seed_termination_reason": seed_report.get("termination_reason"),
+        "seed_polish_termination_reason": seed_report.get("polish_termination_reason"),
+        "seed_length_residual_discontinuity": seed_discontinuity,
+        "seed_fallback": getattr(kernel_obj, "theta_b_seed_fallback", None),
+        "seed_n_de_final": seed_report.get("n_de_final"),
+        "seed_d_walk_branch_label": seed_report.get("d_walk_branch_label"),
+        "seed_d_at_band_edge": seed_report.get("d_at_band_edge"),
+        "seed_boundary_margin_bc_at_D": seed_report.get("boundary_margin_bc_at_D"),
+        "source": "Rice 2003 JHU/APL 20030067852.pdf PDF p10 (unique theta_B, D)",
+    }
+    # Unweighted physics maxima: the residual stack multiplies the
+    # algebraic-stationarity and C+ blocks by physics_weight (0.05 by
+    # default), so max_scaled alone understates them by 1/physics_weight.
+    _pw = float(PHYSICS_WEIGHT if config.physics_weight is None
+                else config.physics_weight)
+    _gmax = {g["name"]: g["max"] for g in (residuals.group_summaries or [])}
+    construction_diagnostics["unweighted_physics_residuals"] = {
+        "physics_weight": _pw,
+        "algebraic_stationarity_max": (
+            _gmax["algebraic_stationarity"] / _pw
+            if "algebraic_stationarity" in _gmax and _pw > 0.0 else None
+        ),
+        "moc_cplus_max": (
+            _gmax["moc_cplus"] / _pw
+            if "moc_cplus" in _gmax and _pw > 0.0 else None
+        ),
+    }
+
     ce.converged = bool(bvp_ok)
     # A crossing-free characteristic net is not a shock-free Rao solution if
     # Eqs. (2)/(3)/(5) cannot advance DE with positive radial increments.
@@ -7062,6 +7357,7 @@ def solve_rao_bvp(config: RaoSolverConfig) -> RaoSolution:
         and benchmark_eligible_input
         and benchmark_eligible_residuals
         and bvp_ok and moc_ok and valid_region_ok and thrust_sanity_ok
+        and shooting_ok
     )
     construction_diagnostics["benchmark_validation"] = {
         "at_release": bool(BENCHMARK_VALIDATED_AT_RELEASE),
@@ -7076,7 +7372,8 @@ def solve_rao_bvp(config: RaoSolverConfig) -> RaoSolution:
 
     if benchmark_validated_ok:
         reliability = ContourReliability.BENCHMARK_VALIDATED
-    elif bvp_ok and moc_ok and valid_region_ok and thrust_sanity_ok:
+    elif (bvp_ok and moc_ok and valid_region_ok and thrust_sanity_ok
+          and shooting_ok):
         reliability = ContourReliability.RAO_VARIATIONAL_RESIDUAL_SOLVED
     elif moc_ok and valid_region_ok and thrust_sanity_ok:
         reliability = ContourReliability.MOC_COMPATIBLE
@@ -7091,6 +7388,23 @@ def solve_rao_bvp(config: RaoSolverConfig) -> RaoSolution:
     )
     construction_diagnostics["gate_report"] = gate_report
     warnings.extend(_bvp_failure_warnings(gate_report))
+    if not shooting_ok:
+        warnings.append(
+            "Rao BVP theta_B is not the fixed-end shooting root "
+            f"(provenance {theta_b_provenance}, |x_E - L|/L = "
+            + ("unavailable" if shooting_residual is None
+               else f"{abs(shooting_residual):.3g}")
+            + f", limit {shooting_limit:g}"
+            + (" (seed tolerance)" if secant_seed else "")
+            + (", seed parameter criterion not met (termination "
+               f"{seed_report.get('termination_reason')})"
+               if seed_criterion is False else "")
+            + (", seed shooting fell back to the guess angle"
+               if theta_b_provenance == "seed_guess" else "")
+            + (", seed bracket collapsed on a length-residual jump"
+               if seed_discontinuity else "")
+            + "); residual-solved promotion refused."
+        )
     if not moc_ok:
         warnings.append(
             "MOC closure/tangency/crossing diagnostics did not pass; do not "
@@ -7167,8 +7481,8 @@ def solve_rao_bvp(config: RaoSolverConfig) -> RaoSolution:
         theta_e_report = float(ce.theta[-1])
         theta_e_source = "ce_exit_flow_angle"
     else:
-        theta_n_report = float(theta_n_chart)
-        theta_n_source = "chart_lookup"
+        theta_n_report = float(theta_n_chart if chart_in_domain else theta_n_geom)
+        theta_n_source = "chart_lookup" if chart_in_domain else geometry_angle_source
         theta_e_report = float(theta_e_wall_export)
         theta_e_source = "wall_export_slope"
     construction_diagnostics["design_angles"] = {
@@ -7176,12 +7490,30 @@ def solve_rao_bvp(config: RaoSolverConfig) -> RaoSolution:
         "theta_E_reported_deg": math.degrees(theta_e_report),
         "theta_N_source": theta_n_source,
         "theta_E_source": theta_e_source,
-        "theta_N_chart_deg": math.degrees(theta_n_chart),
-        "theta_E_chart_deg": math.degrees(theta_e_chart),
+        "chart_in_domain": bool(chart_in_domain),
+        "theta_N_chart_deg": (
+            math.degrees(theta_n_chart) if chart_in_domain else None
+        ),
+        "theta_E_chart_deg": (
+            math.degrees(theta_e_chart) if chart_in_domain else None
+        ),
+        "geometry_theta_N_deg": math.degrees(theta_n_geom),
+        "geometry_theta_E_deg": math.degrees(theta_e_geom),
+        "geometry_angle_source": geometry_angle_source,
+        "export_start_xr_m": [float(Nx), float(Ny)],
         "theta_E_wall_export_deg": math.degrees(theta_e_wall_export),
+        # IBR-53 R3-P1: the chart data are the SP-125 Fig. 4-14 reviewer
+        # digitization (top_chart.EVIDENCE), not the unheld Rao 1960 paper.
         "chart_provenance": (
-            "Rao 1960 ARS J. parabola-fit charts (computed at gamma=1.23; "
-            "contours gamma-insensitive per Rao 1961 ARS J. 31(11) p.1490)"
+            "NASA SP-125 Fig. 4-14 (19710019929.pdf PDF p100; reviewer "
+            "digitization, top_chart.EVIDENCE chart_id sp125-fig4-14:v2) of "
+            "G.V.R. Rao's parabolic approximation; the optimum contours behind "
+            "it were computed for gamma = 1.23 (Rao 1961, "
+            "RaoRecentDevinRockNozConfig.pdf PDF p3, journal p.1490), and the "
+            "same page reports the contours gamma-insensitive when exit area "
+            "ratio and length are both prescribed ('the differences in nozzle "
+            "contours are negligible'); this discrete model is gamma-"
+            "sensitive near its valid-region minimum length (IBR-53)"
         ),
     }
     return RaoSolution(

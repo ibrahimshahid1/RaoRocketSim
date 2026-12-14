@@ -68,6 +68,63 @@ DEFAULT_KERNEL_DTHETA_LIMIT_RAD = math.radians(0.5)
 # implementation diagnostic, not a conservation law or physical limit.
 DEFAULT_KERNEL_MASSFLOW_REL_TOL = 0.02
 
+# --- Fixed-end (L, epsilon) shooting: validity and bracket controls (IBR-53) ---
+#
+# Relative |mass(DE) - mass(BD)| / mass(BD) above which a fixed-end DE trial
+# is rejected as not mass-matched.  Numerical-method choice: a complete
+# ``find_point_e`` integration closes its final step by bisection to 1e-9
+# relative; measured over 1268 complete integrations (gamma 1.4, theta_B
+# 15/21/26/29/30.5/33 deg, every BD node and mid-node) the closure is at most
+# 9.95e-10, while the 44 truncated ones (max_steps, rk_fail) are short by
+# 3.2e-2..1.0 (builds/ibr53/optb/closure_stats.log).  1e-6 sits three decades
+# above the first population and four below the second.
+FIXED_END_DE_MASS_CLOSURE_REL_TOL = 1.0e-6
+# Inner fixed-end D placement is accepted only when the polished exit-radius
+# residual |r_E - Re| / Re is at most this.  Numerical-method choice: ten
+# times the inner regula-falsi target (1e-7, the NASA C++ FIXEDEND secant
+# tolerance kept by this port); a looser D leaves the outer length residual
+# evaluated at a wrong E.
+FIXED_END_INNER_ACCEPT_REL_TOL = 1.0e-6
+# Coarse theta_B scan step [deg] of the bracket-safe fixed-end solve.
+# Numerical-method choice: the valid-branch length residual changes by
+# 0.01-0.05 per 0.25 deg (builds/ibr53/sweep_g14.json), so a 1-deg grid keeps
+# at least two valid samples before the gamma-1.4 branch end (~30-30.75 deg)
+# while costing about 25-30 kernel builds per cold solve.
+FIXED_END_THETA_B_SCAN_STEP_DEG = 1.0
+# Scan limits [deg]: the historical set_theta_b bracket [5, 44] deg.
+FIXED_END_THETA_B_MIN_DEG = 5.0
+FIXED_END_THETA_B_MAX_DEG = 44.0
+# Angle bracket floor [rad] for the Brent polish.  Numerical-method choice:
+# below the 1e-7-relative inner noise floor mapped through the measured slope
+# d(err)/d(theta_B) ~ 10 per rad, so the floor never limits a tolerance the
+# residual can actually reach.
+FIXED_END_THETA_B_XTOL_RAD = 1.0e-9
+# Golden-section evaluations used to search for a negative length residual
+# around the scan minimum when the 1-deg grid shows no sign change (the
+# two fixed-end roots merge at the minimum-length fold and can both fall
+# between grid points).  Numerical-method choice: 8 steps shrink a 2-deg
+# window to 2 * 0.618**8 = 0.043 deg, finer than one kernel row (0.25 deg).
+FIXED_END_FOLD_REFINE_EVALS = 8
+# Local bracket search (warm start, R2-P6; polish-level re-bracketing,
+# R2-P4): first step [deg] and number of doublings.  Numerical-method choice:
+# 0.25 deg is one kernel special-row step at the 0.5-deg default mesh, so the
+# first probe pair usually straddles the root (the scan-level root moves by
+# ~0.02 deg between n_de 48 and 192); 5 doublings reach 0.25 * (2**6 - 1) =
+# 15.75 deg, more than the width of any valid branch seen on the chart grid.
+FIXED_END_LOCAL_BRACKET_STEP_DEG = 0.25
+FIXED_END_LOCAL_BRACKET_MAX_EXPAND = 5
+# Valid-region boundary refinement of an infeasibility verdict (IBR-53
+# R3-P3 (3)).  When the length residual is still decreasing at the last valid
+# probe (the boundary-limited minimum length: Rao 1999, rao1999.pdf PDF p5,
+# the boundary "indicates the minimum length limit of optimum nozzles designed
+# in the valid region"), the interval between that probe and the first
+# invalid probe above it is bisected this many times before the verdict.
+# Numerical-method choice: the golden-section verdict leaves the last valid
+# probe 0.026-0.043 deg short of the boundary (Opus A round-3 review); three
+# halvings bring it within 1/8 of that interval (~0.005 deg), below the
+# ~0.02-deg spacing at which the invalid band gains one BD node.
+FIXED_END_BOUNDARY_BISECT_EVALS = 3
+
 
 # ----------------------------------------------------------------------
 #  Node / topology dataclasses
@@ -182,6 +239,9 @@ class RaoTopology:
     theta_control: float
     theta_B: float
     rao_stationarity_residual: float
+    # IBR-53: fixed-end D-walk diagnostics (invalid-node count, bracket,
+    # final DE mass closure and dR>0 margin).  Excluded from equality/hash.
+    walk_diagnostics: dict | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -470,6 +530,83 @@ class ThetaBTooLow(RaoKernelError):
 class ThetaBTooHigh(RaoKernelError):
     """NASA ``SEC_FAIL_HIGH``: the inner D/E condition overshoots even at
     the wall end of BD — the outer SetThetaB loop should lower theta_B."""
+
+
+class FixedEndInvalidRegion(RaoKernelError):
+    """The fixed-end exit radius is crossed only inside Rao's invalid band.
+
+    The D walk found valid trials short of ``r_E`` near B and valid trials
+    beyond ``r_E`` deeper along BD, but every BD node between them gives a
+    DE that is not mass-matched or stops advancing in radius.  Rao, Beck and
+    Booth (AIAA 99-2584, rao1999.pdf PDF page 4): "when the simultaneous
+    solution of Eqs. (2) and (3) does not yield a positive radial increment
+    dR further computations are not possible (i.e, point D is in the invalid
+    region)."  The outer theta_B solve treats this as an invalid sample,
+    never as a sign of the length residual.
+
+    ``physical`` (round-4 review) is True only with positive evidence that
+    the separating nodes are Rao-invalid -- at least one of them has a DE
+    trial classified ``physical`` by :func:`fixed_end_de_trial_validity`
+    (``b - c <= 0`` at D or along DE, or ``dR`` vanishing).  A gap made only
+    of numerically truncated trials is not evidence of Rao's invalid region,
+    and an infeasibility verdict must not rest on it.  The same class (with
+    ``evidence["all_nodes_invalid"]``) is raised when no BD node at all gives
+    a valid DE trial: that carries no length-sign information, unlike
+    :class:`ThetaBTooLow` (valid trials that all fall short of ``r_E``).
+    """
+
+    def __init__(self, message: str = "", *, physical: bool = False,
+                 evidence: dict | None = None):
+        super().__init__(message)
+        self.physical = bool(physical)
+        self.evidence = dict(evidence or {})
+
+
+class FixedEndInnerNotConverged(RaoKernelError):
+    """The inner D placement did not close ``r_E`` to the accept tolerance."""
+
+
+class FixedEndLengthInfeasible(RaoKernelError):
+    """No theta_B on the validated smooth branch closes the target length.
+
+    The fixed-end length residual ``(x_E - L)/L`` stays positive over every
+    valid theta_B sample (and over a golden-section refinement around its
+    minimum).  The requested length is below the minimum length reachable
+    on the valid-region branch of this discrete kernel/DE model.  Rao, Beck
+    and Booth (rao1999.pdf PDF page 5): the boundary of the valid region
+    "indicates the minimum length limit of optimum nozzles designed in the
+    valid region".  ``evidence`` carries the scan; ``evidence["verdict"]``
+    is ``"valid_region_boundary"`` (the minimum sits where the branch ends
+    at a :class:`FixedEndInvalidRegion` probe with ``b - c <= 0`` evidence)
+    or ``"interior_minimum"`` (valid probes on both sides of the minimum).
+    A minimum at a branch end without that physical evidence raises
+    :class:`FixedEndBranchEndUnresolved` instead (round-4 review).
+    """
+
+    def __init__(self, message: str, evidence: dict):
+        super().__init__(message)
+        self.evidence = evidence
+
+
+class FixedEndBranchEndUnresolved(RaoKernelError):
+    """The length residual is still falling where the valid theta_B branch
+    ends, but the branch end is not Rao's valid-region boundary (round-4
+    review).
+
+    :class:`FixedEndLengthInfeasible` asserts physics (no fixed-end root on
+    the valid branch); it is raised only when the probe ending the branch
+    is :class:`FixedEndInvalidRegion` with physical evidence (``b - c <= 0``
+    at D or along DE; rao1999.pdf PDF p4).  When the first non-valid probe
+    above the minimum is a numerical failure instead (inner D placement not
+    converged, kernel march stopped before the wall, D downstream of the
+    exit, a gap of truncated DE trials, the scan limit), a root beyond it
+    cannot be excluded, so the verdict is "unresolved (numerical)".
+    ``evidence`` carries the same scan record as the infeasibility verdict.
+    """
+
+    def __init__(self, message: str, evidence: dict):
+        super().__init__(message)
+        self.evidence = evidence
 
 
 def _push_throat_point_to_supersonic(
@@ -1995,6 +2132,141 @@ def nasa_runge_kutta(h: float, r0: float, x0: float, mach0: float,
     return float(out[0]), float(out[1]), float(out[2]), float(out[3])
 
 
+def _nasa_deriv4(r0: float, mach0: float, theta0: float,
+                 gamma0: float) -> tuple[float, float, float, float] | None:
+    """All of :func:`nasa_deriv` in one call, plus the denominator factor.
+
+    Returns ``(dM/dr, dx/dr, dtheta/dr, b - c)`` computed with exactly the
+    arithmetic of ``nasa_deriv(i, ...)`` for ``i = 0, 1, 2`` (``dr/dr = 1``
+    is implied), or ``None`` where ``nasa_deriv`` returns NaN for ``i = 0``
+    or ``i = 2`` (its singular cases).  ``b - c`` is ``+inf`` in the
+    near-axis special case.  IBR-53: one call per RK4 stage instead of four
+    (the DE integration dominates the fixed-end shooting time), and the stage
+    value of ``b - c`` feeds the step guard of :func:`find_point_e`.
+    """
+    if mach0 <= 1.0:
+        mach0 = 1.000001
+    mu0 = math.asin(1.0 / mach0)
+    if theta0 < 5e-6:
+        return 0.0, 0.0, 1.0 / math.tan(mu0), math.inf
+    dx = 1.0 / math.tan(theta0 + mu0)
+    tan_theta = math.tan(theta0)
+    m32 = (mach0 * mach0 - 1.0) ** 1.5
+    tt0 = 1.0 + (gamma0 - 1.0) / 2.0 * mach0 * mach0
+    tan_max = m32 / (((gamma0 + 1.0) * mach0 * mach0 / 2.0 - 1.0) * mach0 * mach0 + 1.0)
+    if abs(tan_theta - tan_max) < 1e-10:
+        return None
+    a = r0 * math.sin(theta0 + mu0)
+    b = 2.0 * m32 / tan_theta
+    c = (((gamma0 + 1.0) / 2.0 * mach0 * mach0 - 2.0) * mach0 * mach0 + 2.0)
+    D = a * (b - c)
+    if abs(D) < 1e-20:
+        return None
+    dM = -math.sin(theta0 - mu0) * mach0 * (mach0 * mach0 - 1.0) * tt0 / D
+    dth = (math.sin(theta0) * ((gamma0 - 1.0) / 2.0 * mach0 ** 4 + 1.0)
+           - m32 * math.cos(theta0)) / (mach0 * D)
+    return dM, dx, dth, b - c
+
+
+def _nasa_rk4(h: float, r0: float, x0: float, mach0: float, theta0: float,
+              gamma0: float) -> tuple[float, float, float, float, float] | None:
+    """:func:`nasa_runge_kutta` with identical arithmetic, plus the minimum
+    of the denominator factor ``b - c`` over the four stage evaluations.
+
+    Returns ``(M_new, x_new, theta_new, r_new, min_stage_b_minus_c)`` or
+    ``None`` when a stage increment is non-finite (same rule as
+    ``nasa_runge_kutta``).
+    """
+    isf = math.isfinite
+    d1 = _nasa_deriv4(r0, mach0, theta0, gamma0)
+    if d1 is None:
+        return None
+    k1M, k1x, k1t = h * d1[0], h * d1[1], h * d1[2]
+    if not (isf(k1M) and isf(k1x) and isf(k1t)):
+        return None
+    rmid = r0 + h / 2.0
+    d2 = _nasa_deriv4(rmid, mach0 + k1M / 2.0, theta0 + k1t / 2.0, gamma0)
+    if d2 is None:
+        return None
+    k2M, k2x, k2t = h * d2[0], h * d2[1], h * d2[2]
+    if not (isf(k2M) and isf(k2x) and isf(k2t)):
+        return None
+    d3 = _nasa_deriv4(rmid, mach0 + k2M / 2.0, theta0 + k2t / 2.0, gamma0)
+    if d3 is None:
+        return None
+    k3M, k3x, k3t = h * d3[0], h * d3[1], h * d3[2]
+    if not (isf(k3M) and isf(k3x) and isf(k3t)):
+        return None
+    d4 = _nasa_deriv4(r0 + h, mach0 + k3M, theta0 + k3t, gamma0)
+    if d4 is None:
+        return None
+    k4M, k4x, k4t = h * d4[0], h * d4[1], h * d4[2]
+    if not (isf(k4M) and isf(k4x) and isf(k4t)):
+        return None
+    kr = h * 1.0
+    M_new = mach0 + (k1M + 2.0 * k2M + 2.0 * k3M + k4M) / 6.0
+    x_new = x0 + (k1x + 2.0 * k2x + 2.0 * k3x + k4x) / 6.0
+    t_new = theta0 + (k1t + 2.0 * k2t + 2.0 * k3t + k4t) / 6.0
+    r_new = r0 + (kr + 2.0 * kr + 2.0 * kr + kr) / 6.0
+    return (float(M_new), float(x_new), float(t_new), float(r_new),
+            float(min(d1[3], d2[3], d3[3], d4[3])))
+
+
+def _b_minus_c(mach: float, theta: float, gamma: float) -> float:
+    """``b - c`` of :func:`nasa_deriv` at ``(M, theta)`` (``+inf`` near the
+    axis, where ``nasa_deriv`` uses its regular special case)."""
+    mach = max(float(mach), 1.000001)
+    if theta < 5e-6:
+        return math.inf
+    m32 = (mach * mach - 1.0) ** 1.5
+    return float(2.0 * m32 / math.tan(theta)
+                 - (((gamma + 1.0) / 2.0 * mach * mach - 2.0) * mach * mach + 2.0))
+
+
+# --- find_point_e step guard (IBR-53 R2-P3) ---------------------------------
+#
+# Relative Mach change above which one accepted DE step is rejected and
+# halved.  Numerical-method choice (step control, not physics): resolved DE
+# steps at n_de = 48 change M by about 1-3 % per step, so 5 % binds only on
+# the runaway steps that jumped across the dR -> 0 singularity of the NASA
+# derivative system (builds/ibr53/r2/walkat.log: isolated BD nodes with
+# b - c = +3.6..+19.6 at D but -15..-1.2e5 inside DE).
+FIND_POINT_E_MACH_STEP_REL_CAP = 0.05
+# DE resolution at which the Mach cap takes its full value; above it the cap
+# shrinks in proportion (cap = 0.05 * 48 / n_steps), so refining n_de also
+# refines the steep start of a DE whose D lies close to the dR -> 0 boundary
+# (with a fixed cap those steps never refine and an n_de study plateaus:
+# builds/ibr53/r3/de_conv.log).  Numerical-method choice; 48 is
+# variational.FIXED_END_SHOOTING_MIN_DE_POINTS, so the shooting default is
+# unaffected.
+FIND_POINT_E_MACH_CAP_REFERENCE_STEPS = 48
+# Smallest step, relative to r_D, the guard may halve down to before it
+# declares that DE cannot advance (b - c -> 0+: Rao's dR = 0, rao1999.pdf PDF
+# page 4).  Numerical-method choice: seven decades above the float64
+# resolution of r, and far below any resolved DE step (~1e-2 r_D).
+FIND_POINT_E_GUARD_MIN_STEP_REL = 1.0e-9
+
+
+def _find_point_e_guard(p0: MOCNode, bc0: float, rk, gamma: float,
+                        mach_cap: float = FIND_POINT_E_MACH_STEP_REL_CAP) -> str | None:
+    """Reason to reject an RK4 step from ``p0`` (``None`` = accept).
+
+    Applied only while ``b - c > 0`` at ``p0`` (a DE that starts in Rao's
+    invalid region keeps the legacy unguarded behaviour).  A step is rejected
+    when ``b - c`` reaches zero at any RK4 stage or at the step end (the step
+    jumped across the dR = 0 singularity), when it changes M by more than
+    ``FIND_POINT_E_MACH_STEP_REL_CAP``, or when the flow angle changes sign.
+    """
+    M_new, _, t_new, _, min_stage_bc = rk
+    if not (min_stage_bc > 0.0) or not (_b_minus_c(M_new, t_new, gamma) > 0.0):
+        return "denominator_sign_change"
+    if abs(M_new - p0.M) > mach_cap * p0.M:
+        return "mach_jump"
+    if p0.theta > 0.0 and t_new <= 0.0:
+        return "theta_sign_change"
+    return None
+
+
 # ----------------------------------------------------------------------
 #  FindPointE: C+ integration from D until mass(DE) == mass(BD)
 # ----------------------------------------------------------------------
@@ -2021,7 +2293,9 @@ def find_point_e(
     n_steps: int = 24,
     base_step_factor: float = 0.05,
     sub_step_factor: float = 0.5,
-    max_steps: int = 200,
+    max_steps: int | None = None,
+    status: dict | None = None,
+    stop_on_invalid_d: bool = False,
 ) -> tuple[list[MOCNode], float]:
     """
     NASA ``FindPointE`` analogue (C++ line 1764).
@@ -2029,12 +2303,59 @@ def find_point_e(
     Build a left-running characteristic starting at D by stepping the
     NASA derivative system in ``r``.  Accumulate annular mass flow until
     cumulative DE mass equals ``mdot_match``.  The final step is shrunk
-    by secant in ``rE`` so the residual ``mass_DE - mass_BD`` is at most
-    ``1e-10`` relative.
+    by bisection in ``h`` so the residual ``mass_DE - mass_BD`` is at most
+    ``1e-9`` relative.
 
     Returns ``(de_nodes, mass_DE_total)``.  The first node is D itself.
+
+    ``max_steps`` (IBR-53 R2-P3): defaults to ``max(200, 4 * n_steps)``.
+    The mass cap forces at least ``n_steps`` accepted steps, so the former
+    fixed 200 truncated every DE once ``n_steps`` approached 200 (n_de = 192
+    made every theta_B probe ``too_low``: builds/ibr53/r2/hostconv_25_80.log).
+    At the default ``n_steps`` <= 50 the limit is unchanged.
+
+    Step guard (IBR-53 R2-P3): while ``b - c > 0`` at the current node (the
+    NASA derivative denominator; Rao's dR > 0, rao1999.pdf PDF page 4), a
+    step that reaches ``b - c <= 0`` at an RK4 stage or at its end, that
+    changes M by more than ``FIND_POINT_E_MACH_STEP_REL_CAP``, or that flips
+    the flow-angle sign is rejected and halved.  These halvings do not use
+    the legacy 12-attempt budget; they stop at
+    ``FIND_POINT_E_GUARD_MIN_STEP_REL * r_D``.  A DE that cannot advance at
+    that step because ``b - c`` would reach zero ends with termination
+    ``"radial_increment_vanishes"`` (physically: the control surface stops
+    advancing in radius, Rao's invalid region).  Before the guard, a single
+    RK4 step could jump across that singularity and return a mass-closed DE
+    with ``b - c`` down to -1e5 inside it, which the fixed-end walk then
+    misread as a Rao-invalid D (isolated invalid BD nodes with healthy
+    neighbours, builds/ibr53/r2/walkat.log).  With ``b - c <= 0`` already at
+    D the guard is off (legacy behaviour), unless ``stop_on_invalid_d``.
+
+    ``stop_on_invalid_d`` (fixed-end walk): when ``b - c <= 0`` at D, return
+    ``[D]`` at once with termination ``"radial_increment_nonpositive_at_D"``
+    -- Rao 1999 PDF page 4: "To obtain positive values of dR along DE, it is
+    necessary to have the left-hand side of Eq. (6) greater than zero at
+    point D."
+
+    ``status`` (optional, IBR-53): when a dict is passed, its
+    ``"termination"`` key is set to how the integration ended --
+    ``"mass_closed"`` (the final step was bisected onto ``mdot_match``),
+    ``"zero_target"``, ``"max_steps"``, ``"rk_fail"`` (no RK4 step could
+    be taken after the step shrinks), ``"radial_increment_vanishes"``,
+    ``"radial_increment_nonpositive_at_D"``, ``"nonfinite"`` or ``"stall"``;
+    ``"guard_halvings"`` counts the guard rejections.
+    Every termination other than ``"mass_closed"``/``"zero_target"``
+    returns a DE that is *truncated* (its mass is short of
+    ``mdot_match``); callers must not treat its last node as point E.
     """
+    def _mark(reason: str) -> None:
+        if status is not None:
+            status["termination"] = reason
+
+    if max_steps is None:
+        max_steps = max(200, 4 * max(int(n_steps), 1))
+
     if mdot_match <= 0.0:
+        _mark("zero_target")
         return [D], 0.0
 
     nodes: list[MOCNode] = [MOCNode(D.x, D.r, max(D.M, 1.000001), D.theta, gamma)]
@@ -2042,6 +2363,14 @@ def find_point_e(
 
     p0 = nodes[0]
     target_step = base_step_factor
+    bc0 = _b_minus_c(p0.M, p0.theta, gamma)
+    if stop_on_invalid_d and not bc0 > 0.0:
+        _mark("radial_increment_nonpositive_at_D")
+        return nodes, 0.0
+    h_guard_min = FIND_POINT_E_GUARD_MIN_STEP_REL * max(abs(float(D.r)), 1e-12)
+    mach_cap = FIND_POINT_E_MACH_STEP_REL_CAP * min(
+        1.0, FIND_POINT_E_MACH_CAP_REFERENCE_STEPS / max(int(n_steps), 1))
+    guard_halvings_total = 0
 
     # NASA's (commented) intent in FindPointE: accumulate DE in roughly
     # ``nRRCPlus`` equal mass increments (``dMdot = mdotMatch/nRRCPlus``,
@@ -2053,39 +2382,120 @@ def find_point_e(
 
     steps_taken = 0
     stalls = 0
+    prev_level: int | None = None
+    _mark("max_steps")
     while mass_total < mdot_match:
         steps_taken += 1
         if steps_taken > max_steps:
+            _mark("max_steps")
             break
+        guarded = bc0 > 0.0
         # Choose step length proportional to NASA's sqrt(M0)*sin(theta+mu0)
         # so the trajectory takes roughly equal arc-length jumps.
         mu0 = p0.mu
         ds_step = target_step * math.sqrt(max(p0.M, 1.0)) * abs(math.sin(p0.theta + mu0))
-        h = max(ds_step, 1e-9)
-        attempts = 0
+        h0 = max(ds_step, 1e-9)
+
+        def _classify(h_try: float):
+            """('ok' | 'cap' | 'basic' | 'guard', rk, guard_reason)."""
+            rk_t = _nasa_rk4(h_try, p0.r, p0.x, p0.M, p0.theta, gamma)
+            if not (rk_t is not None and rk_t[0] > 1.000001
+                    and rk_t[3] > p0.r and math.isfinite(rk_t[0])):
+                return "basic", None, None
+            if guarded:
+                reason = _find_point_e_guard(p0, bc0, rk_t, gamma, mach_cap)
+                if reason is not None:
+                    return "guard", None, reason
+            # Mass-increment cap: shrink the step until this segment
+            # carries at most dmdot_cap.
+            p_t = MOCNode(float(rk_t[1]), float(rk_t[3]),
+                          float(max(rk_t[0], 1.000001)), float(rk_t[2]), gamma)
+            if _annular_mdot(p0, p_t) > dmdot_cap:
+                return "cap", rk_t, None
+            return "ok", rk_t, None
+
+        # Halving scan h = h0 * sub_step_factor**level.  Legacy rule: take
+        # the first level whose step passes; cap/basic rejections use the
+        # 12-attempt budget (a cap rejection at the 11th attempt is accepted
+        # anyway); guard rejections (IBR-53 R2-P3) are budgeted by the
+        # minimum step instead.  Speed (IBR-53): the scan starts one level
+        # above the previous step's accepted level and climbs while the
+        # larger step also passes, instead of re-evaluating every level from
+        # h0.  The mass increment grows with h, so for the cap -- the
+        # binding rule on a resolved DE -- this selects the same level as
+        # the full scan (identical steps; builds/ibr53/r3/fpe_compare.py).
+        h_levels = [h0]
+
+        def _h(level: int) -> float:
+            while len(h_levels) <= level:
+                h_levels.append(h_levels[-1] * sub_step_factor)
+            return h_levels[level]
+
         rk = None
-        while attempts < 12:
-            rk = nasa_runge_kutta(h, p0.r, p0.x, p0.M, p0.theta, gamma)
-            if rk is not None and rk[0] > 1.000001 and rk[3] > p0.r and math.isfinite(rk[0]):
-                # Mass-increment cap: shrink the step until this segment
-                # carries at most dmdot_cap.
-                p_try = MOCNode(float(rk[1]), float(rk[3]),
-                                float(max(rk[0], 1.000001)),
-                                float(rk[2]), gamma)
-                if _annular_mdot(p0, p_try) > dmdot_cap and attempts < 11:
-                    h *= sub_step_factor
+        guard_reason = None
+        guard_exhausted = False
+        start = 0 if prev_level is None else max(prev_level - 1, 0)
+        level = start
+        attempts = start
+        accepted_level = None
+        if start > 0:
+            kind, rk_s, reason_s = _classify(_h(start))
+            if kind == "ok":
+                accepted_level, rk = start, rk_s
+                while accepted_level > 0:
+                    kind_u, rk_u, _ = _classify(_h(accepted_level - 1))
+                    if kind_u != "ok":
+                        break
+                    accepted_level, rk = accepted_level - 1, rk_u
+            else:
+                level = start + 1
+                if kind == "guard":
+                    guard_reason = reason_s
+                    if _h(start) * sub_step_factor < h_guard_min:
+                        guard_exhausted = True
+                    else:
+                        guard_halvings_total += 1
+                elif kind == "cap" and attempts >= 11:
+                    accepted_level, rk = start, rk_s
+                else:
                     attempts += 1
-                    rk = None
-                    continue
+        while accepted_level is None and not guard_exhausted and attempts < 12:
+            h = _h(level)
+            kind, rk_t, reason = _classify(h)
+            if kind == "ok":
+                accepted_level, rk = level, rk_t
                 break
-            h *= sub_step_factor
+            if kind == "guard":
+                guard_reason = reason
+                if h * sub_step_factor < h_guard_min:
+                    guard_exhausted = True
+                    break
+                guard_halvings_total += 1
+                level += 1
+                continue
+            if kind == "cap" and attempts >= 11:
+                accepted_level, rk = level, rk_t
+                break
             attempts += 1
+            level += 1
+        if accepted_level is None:
             rk = None
+        else:
+            prev_level = accepted_level
+            h = _h(accepted_level)
+        if status is not None:
+            status["guard_halvings"] = guard_halvings_total
         if rk is None:
+            if guard_exhausted and guard_reason in ("denominator_sign_change",
+                                                    "mach_jump"):
+                _mark("radial_increment_vanishes")
+            else:
+                _mark("rk_fail")
             break
-        Mnew, xnew, theta_new, rnew = rk
+        Mnew, xnew, theta_new, rnew = rk[:4]
         if not (math.isfinite(Mnew) and math.isfinite(xnew)
                 and math.isfinite(theta_new) and math.isfinite(rnew)):
+            _mark("nonfinite")
             break
         p_next = MOCNode(float(xnew), float(rnew),
                          float(max(Mnew, 1.000001)),
@@ -2094,9 +2504,11 @@ def find_point_e(
         if dmdot <= 0.0:
             stalls += 1
             if stalls > 5:
+                _mark("stall")
                 break
             nodes.append(p_next)
             p0 = p_next
+            bc0 = _b_minus_c(p0.M, p0.theta, gamma)
             continue
         stalls = 0
 
@@ -2104,6 +2516,7 @@ def find_point_e(
             nodes.append(p_next)
             mass_total += dmdot
             p0 = p_next
+            bc0 = _b_minus_c(p0.M, p0.theta, gamma)
             continue
 
         # Final step: bisect h in [0, h] so that mass_total + dmdot = mdot_match.
@@ -2115,11 +2528,13 @@ def find_point_e(
         best_dmdot = dmdot
         for _ in range(40):
             h_mid = 0.5 * (h_lo + h_hi)
-            rk_new = nasa_runge_kutta(h_mid, p0.r, p0.x, p0.M, p0.theta, gamma)
-            if rk_new is None:
+            rk_new = _nasa_rk4(h_mid, p0.r, p0.x, p0.M, p0.theta, gamma)
+            if rk_new is None or (
+                    guarded and _find_point_e_guard(p0, bc0, rk_new, gamma,
+                                                    mach_cap) is not None):
                 h_hi = h_mid
                 continue
-            Mn, xn, tn, rn = rk_new
+            Mn, xn, tn, rn = rk_new[:4]
             if not all(math.isfinite(v) for v in (Mn, xn, tn, rn)) or rn <= p0.r:
                 h_hi = h_mid
                 continue
@@ -2136,15 +2551,179 @@ def find_point_e(
             if (h_hi - h_lo) / max(h, 1e-12) < 1e-10:
                 break
             if abs(err_mid) / max(mdot_match, 1e-12) < 1e-9:
-                if err_mid >= 0:
-                    best_p = p_mid
-                    best_dmdot = dmdot_mid
+                # IBR-53: accept the trial that met the 1e-9 closure on
+                # EITHER side.  The former ``err_mid >= 0`` guard broke out
+                # with best_p still at an earlier overshooting point (when
+                # every trial so far had err < 0, the initial full step),
+                # returning closures up to ~2e-6 (eps 6/L90, theta_B 21 deg,
+                # gamma 1.4: builds/ibr53/optb/validity_probe2.log).
+                best_p = p_mid
+                best_dmdot = dmdot_mid
                 break
         nodes.append(best_p)
         mass_total += best_dmdot
+        _mark("mass_closed")
         break
 
     return nodes, float(mass_total)
+
+
+def _nasa_deriv_denominator_factor(node: MOCNode, gamma: float) -> float:
+    """Return ``b - c`` of :func:`nasa_deriv`'s denominator at ``node``.
+
+    ``nasa_deriv`` divides by ``D = r sin(theta+mu) (b - c)`` with
+    ``b = 2 (M^2-1)^1.5 / tan(theta)`` and
+    ``c = ((gamma+1)/2 M^2 - 2) M^2 + 2``, so ``dr/dM`` and ``dr/dtheta``
+    along DE are proportional to ``b - c``: the control surface stops
+    advancing in radius where ``b - c`` reaches zero.  That is Rao's dR = 0
+    boundary (rao1999.pdf PDF page 4, Eq. (5)).  Returns ``+inf`` at the
+    near-axis special case (``theta < 5e-6``), where ``nasa_deriv`` uses its
+    regular axis limit.
+    """
+    mach = max(float(node.M), 1.000001)
+    theta = float(node.theta)
+    if theta < 5e-6:
+        return math.inf
+    m32 = (mach * mach - 1.0) ** 1.5
+    b = 2.0 * m32 / math.tan(theta)
+    c = (((gamma + 1.0) / 2.0 * mach * mach - 2.0) * mach * mach + 2.0)
+    return float(b - c)
+
+
+def fixed_end_de_trial_validity(
+    mass_BD: float,
+    de_nodes: list[MOCNode],
+    mass_DE: float,
+    termination: str | None,
+    gamma: float,
+) -> dict:
+    """Classify one fixed-end DE trial (IBR-53 F2).
+
+    A trial is *valid* only when (i) ``find_point_e`` closed the mass match
+    (termination ``"mass_closed"``) with
+    ``|mass_DE - mass_BD| / mass_BD <= FIXED_END_DE_MASS_CLOSURE_REL_TOL``
+    -- Rao 1999 (PDF page 4) integrates DE "until the integrated mass flow
+    matches that through BD" -- and (ii) the NASA derivative denominator
+    factor ``b - c`` stays positive at every DE node, i.e. DE advances with
+    positive radial increment (Rao 1999 PDF page 4: otherwise "point D is in
+    the invalid region").  An invalid trial carries no information about the
+    sign of the exit-radius residual.
+
+    R2-P3: ``physical`` separates Rao's invalid region from numerical
+    truncation.  It is True when ``b - c <= 0`` at D or at any DE node, or
+    when ``find_point_e`` could not advance because ``b - c`` reached zero
+    (termination ``"radial_increment_vanishes"``) -- Rao 1999 PDF page 4:
+    "when the simultaneous solution of Eqs. (2) and (3) does not yield a
+    positive radial increment dR further computations are not possible".
+    Any other invalid trial (``max_steps``, ``rk_fail``, ``stall``, ...) is
+    ``numerical``: it is still rejected, but it is not evidence that D lies in
+    the invalid region and must not count in the D-branch label.
+    """
+    closure = (
+        abs(mass_DE - mass_BD) / mass_BD if mass_BD > 0.0 else math.nan
+    )
+    margins = [_nasa_deriv_denominator_factor(n, gamma) for n in de_nodes]
+    finite = [m for m in margins if math.isfinite(m)]
+    min_margin = min(finite) if finite else math.inf
+    margin_at_d = margins[0] if margins else math.nan
+    reasons: list[str] = []
+    if termination not in ("mass_closed",):
+        reasons.append(f"de_truncated:{termination}")
+    if not (math.isfinite(closure)
+            and closure <= FIXED_END_DE_MASS_CLOSURE_REL_TOL):
+        reasons.append("mass_not_matched")
+    physical = bool(
+        not min_margin > 0.0
+        or termination in ("radial_increment_vanishes",
+                           "radial_increment_nonpositive_at_D")
+    )
+    if physical:
+        reasons.append("radial_increment_nonpositive")
+    return {
+        "valid": not reasons,
+        "physical": physical,
+        "numerical": bool(reasons) and not physical,
+        "reasons": tuple(reasons),
+        "mass_closure_rel": float(closure),
+        "min_denominator_factor": float(min_margin),
+        "denominator_factor_at_D": float(margin_at_d),
+        "termination": termination,
+    }
+
+
+def _d_walk_topology_invariant(
+    bd_rrc: list[MOCNode],
+    walk_codes: list[str],
+    selected_lo_index: int,
+    gamma: float,
+) -> dict:
+    """Topology invariant of the fixed-end D walk (IBR-53 R3-P2).
+
+    ``walk_codes[i]`` classifies BD node ``i`` as ``"V"`` (valid DE trial),
+    ``"P"`` (Rao-invalid: ``b - c <= 0`` at D or along DE) or ``"N"``
+    (numerically truncated DE, no information); node 0 is B.
+
+    Measured structure (builds/ibr53/b3/walk_band.log, eps 30 and 14, gamma
+    1.4, n_de 192): ``b - c`` at the BD nodes is positive next to B (low
+    M), has one interior minimum, and grows again toward the axis (``b``
+    scales as ``1/tan(theta)``).  The Rao-invalid D locations are the nodes
+    where it is negative: ONE contiguous band that nucleates at that minimum
+    when theta_B rises, widens, and ends the branch when its axis-side edge
+    reaches the fixed-end root D (rao1999.pdf PDF p4: "Point D is on the
+    boundary of the valid region").  The raw count of invalid nodes upstream
+    of D is the band's width, a continuous function of the design, not a
+    branch identity.
+
+    Returned fields:
+
+    * ``n_invalid_runs_before_selected`` -- maximal runs of ``"P"`` nodes
+      (separated by at least one valid node; ``"N"`` nodes neither start
+      nor split a run) upstream of the selected bracket's lower node.
+    * ``bd_bc_min_index`` -- the BD node with the smallest ``b - c`` (B and
+      the axis node excluded), where the band nucleates.
+    * ``d_axis_side_of_bc_minimum`` -- the selected D lies axis-side of it.
+    * ``d_at_band_edge`` -- no valid node lies between the last upstream run
+      and the selected bracket (D is the first valid node after the band:
+      the band is about to reach D).
+    * ``d_walk_branch_id`` -- ``max(runs, 1 if axis-side else 0)``: the
+      index of the valid run of BD that holds D, counting the band at the
+      ``b - c`` minimum as present (possibly empty) whenever D is axis-side
+      of it.  It is invariant while the band nucleates and widens between B
+      and D, and changes only when D moves to another valid run (wall-side
+      of the band, or beyond a second band).  This is the identity used by
+      the warm-start acceptance in :func:`_set_theta_b_fixed_end_bracketed`.
+    """
+    s_lo = int(selected_lo_index)
+    runs: list[list[int]] = []
+    open_run: list[int] | None = None
+    for i, code in enumerate(walk_codes):
+        if code == "P":
+            if open_run is None:
+                open_run = [i, i]
+                runs.append(open_run)
+            else:
+                open_run[1] = i
+        elif code == "V":
+            open_run = None
+    runs_before = [r for r in runs if r[1] < s_lo]
+    bc = [_nasa_deriv_denominator_factor(n, gamma) for n in bd_rrc]
+    interior = [i for i in range(1, len(bd_rrc) - 1) if math.isfinite(bc[i])]
+    i_min = min(interior, key=lambda i: bc[i]) if interior else None
+    axis_side = bool(i_min is not None and i_min < s_lo)
+    at_edge = bool(
+        runs_before
+        and all(walk_codes[j] != "V" for j in range(runs_before[-1][1] + 1, s_lo))
+    )
+    return {
+        "n_invalid_runs_before_selected": len(runs_before),
+        "invalid_runs_before_selected": [tuple(r) for r in runs_before],
+        "selected_bracket_lo_index": s_lo,
+        "bd_bc_min_index": i_min,
+        "bd_bc_min_value": (None if i_min is None else float(bc[i_min])),
+        "d_axis_side_of_bc_minimum": axis_side,
+        "d_at_band_edge": at_edge,
+        "d_walk_branch_id": int(max(len(runs_before), 1 if axis_side else 0)),
+    }
 
 
 # ----------------------------------------------------------------------
@@ -2162,22 +2741,30 @@ def _calc_lrc_de_fixed_end(
     Rt: float,
     gamma: float,
     pa_over_p0: float,
+    trial_validity: dict | None = None,
 ) -> RaoTopology:
     """NASA ``CalcLRCDE`` FIXEDEND branch (C++ lines 1560-1610).
 
     Walk D inward along the actual BD grid nodes until the inner residual
     ``(r_E_found - r_E)/r_E`` changes sign from negative to positive, then
-    secant between the bracketing nodes (C++ tolerance 1e-7, 50 iters).
+    polish between the bracketing nodes (C++ tolerance 1e-7, 60 iters).
+
+    IBR-53 F2: ``evaluate`` returns NaN for an *invalid* trial (a DE that is
+    truncated, not mass-matched, or that stops advancing in radius -- Rao
+    1999 PDF p4's invalid region).  An invalid node resets the walk, so a
+    bracket only ever joins two ADJACENT valid nodes; the old walk skipped
+    invalid nodes and could bracket straight across the invalid band, which
+    produced the spurious theta_E 33-39 deg branch (builds/ibr53 inner
+    profile at theta_B 30 deg).
 
     Fail semantics: if even D = B (zero BD mass, E = B) overshoots the
     target radius the kernel is over-expanded -> :class:`ThetaBTooHigh`
-    (C++ ``SEC_FAIL_HIGH``).  If the walk exhausts BD without reaching the
-    target, the kernel carries too little expansion ->
-    :class:`ThetaBTooLow`.  (The C++ reuses ``SEC_FAIL_HIGH`` for the
-    exhausted case via a code path shared with the RAO branch; for the
-    FIXEDEND walk the physical monotonicity is the other way — r_E grows
-    with D depth, so exhaustion means theta_B must *rise*.  The outer
-    ``set_theta_b`` relies on these directions to bracket.)
+    (C++ ``SEC_FAIL_HIGH``).  If no valid node reaches the target radius
+    the kernel carries too little expansion -> :class:`ThetaBTooLow`.  If
+    valid nodes on both sides of the target exist but are separated only by
+    invalid nodes -> :class:`FixedEndInvalidRegion`.  If the polish cannot
+    close ``r_E`` to ``FIXED_END_INNER_ACCEPT_REL_TOL`` ->
+    :class:`FixedEndInnerNotConverged`.
     """
     arcs = _bd_arc_lengths(bd_rrc)
     total = float(arcs[-1])
@@ -2193,28 +2780,116 @@ def _calc_lrc_de_fixed_end(
             f"exit radius {r_E:.6g}; lower theta_B"
         )
 
-    # Walk D inward along grid nodes and retain every finite sign-changing
-    # interval.  ``find_point_e`` is adaptive; on coarse/folded BD rows an
-    # isolated trial can take a different integration branch and produce a
-    # very large, non-physical radius jump.  Accepting the first sign change
-    # then brackets that discontinuity instead of the nearby smooth
-    # fixed-end root.  Select the interval whose endpoints are closest to
-    # zero, the discrete analogue of NASA's local secant walk.
+    # Walk D inward along grid nodes and retain every sign-changing
+    # interval between ADJACENT valid nodes.  ``find_point_e`` is adaptive;
+    # on coarse/folded BD rows an isolated trial can take a different
+    # integration branch and produce a very large, non-physical radius
+    # jump.  Select the interval whose endpoints are closest to zero, the
+    # discrete analogue of NASA's local secant walk.
     prev_frac = node_fracs[0]
     prev_err = err_b
-    brackets: list[tuple[float, float, float, float]] = []
+    prev_i = 0
+    # (lo_frac, lo_err, hi_frac, hi_err, lo_index, hi_index)
+    brackets: list[tuple[float, float, float, float, int, int]] = []
+    n_invalid = 0
+    seen_valid_negative = err_b < 0.0
+    seen_valid_positive_after_gap = False
+    gap_since_negative = False
+    invalid_fracs: list[float] = []
+    n_numerical_invalid = 0
+    # Round-4 review: positive evidence of Rao's invalid region (a DE trial
+    # classified ``physical``) among the invalid nodes that separate a valid
+    # negative trial from the NEXT valid trial when that one is positive
+    # (the crossing hidden in the gap), and over the whole walk.
+    n_physical_evidence = 0
+    gap_physical = False          # since the last valid node
+    last_valid_err = err_b
+    crossing_gap_physical = False
+    min_bc_at_D_invalid = math.inf
+    # R3-P2: per-node walk code -- "V" valid, "P" Rao-invalid (dR <= 0,
+    # physical), "N" numerically invalid (truncated DE; carries no
+    # information about the invalid region).
+    walk_codes: list[str] = ["V"]  # node 0 is B itself (err_b, no DE)
     for i in range(1, len(bd_rrc)):
         frac_i = node_fracs[i]
         err_i, *_ = evaluate(frac_i)
         if not math.isfinite(err_i):
+            n_invalid += 1
+            # R2-P3: only Rao-invalid nodes (dR <= 0) define the D-branch
+            # label; a numerically truncated DE is rejected but not counted.
+            v_i = (trial_validity or {}).get(float(max(0.0, min(frac_i, 1.0))))
+            if v_i is None or v_i.get("physical", True):
+                invalid_fracs.append(float(frac_i))
+                walk_codes.append("P")
+            else:
+                n_numerical_invalid += 1
+                walk_codes.append("N")
+            if v_i is not None and v_i.get("physical"):
+                n_physical_evidence += 1
+                gap_physical = True
+                bc_d = v_i.get("denominator_factor_at_D")
+                if bc_d is not None and math.isfinite(bc_d):
+                    min_bc_at_D_invalid = min(min_bc_at_D_invalid, float(bc_d))
+            prev_err = math.nan
+            if seen_valid_negative:
+                gap_since_negative = True
             continue
+        walk_codes.append("V")
+        if err_i >= 0.0 and last_valid_err < 0.0 and not math.isfinite(prev_err):
+            # Valid negative, invalid gap, valid positive: the crossing lies
+            # in the gap.
+            crossing_gap_physical = crossing_gap_physical or gap_physical
+        gap_physical = False
+        last_valid_err = err_i
+        if err_i < 0.0:
+            seen_valid_negative = True
+            gap_since_negative = False
+        elif gap_since_negative:
+            seen_valid_positive_after_gap = True
         if math.isfinite(prev_err) and prev_err * err_i <= 0.0:
-            brackets.append((prev_frac, prev_err, frac_i, err_i))
-        prev_frac, prev_err = frac_i, err_i
+            brackets.append((prev_frac, prev_err, frac_i, err_i, prev_i, i))
+        prev_frac, prev_err, prev_i = frac_i, err_i, i
     if not brackets:
+        walk_evidence = {
+            "n_bd_nodes": len(bd_rrc),
+            "n_invalid_walk_nodes": int(n_invalid),
+            "n_numerical_invalid_walk_nodes": int(n_numerical_invalid),
+            "n_physical_evidence_nodes": int(n_physical_evidence),
+            "min_bc_at_D_of_physical_nodes": (
+                None if not math.isfinite(min_bc_at_D_invalid)
+                else float(min_bc_at_D_invalid)),
+            "walk_codes": "".join(walk_codes),
+        }
+        if seen_valid_positive_after_gap:
+            raise FixedEndInvalidRegion(
+                f"the exit radius {r_E:.6g} is crossed only across "
+                f"{n_invalid} invalid BD node(s) (DE not mass-matched or "
+                "dR <= 0): no valid D for this theta_B (Rao 1999 PDF p4 "
+                "invalid region)"
+                + ("" if crossing_gap_physical else
+                   "; no physical (dR <= 0) evidence in the gap: truncated "
+                   "DE trials only"),
+                physical=crossing_gap_physical,
+                evidence=dict(walk_evidence, all_nodes_invalid=False),
+            )
+        if "V" not in walk_codes[1:]:
+            # Round-4 review: every BD node beyond B is invalid (seen at
+            # theta_B 34-35 deg, gamma 1.4, far above the valid branch).
+            # There is no valid trial, hence no length-sign information; the
+            # former ThetaBTooLow gave it the overlength (+) surrogate.
+            all_physical = n_physical_evidence == len(bd_rrc) - 1
+            raise FixedEndInvalidRegion(
+                f"no BD node beyond B gives a valid DE trial ({n_invalid} "
+                f"invalid node(s), {n_physical_evidence} with dR <= 0 "
+                "evidence): no valid D for this theta_B"
+                + (" (Rao 1999 PDF p4 invalid region)" if all_physical else ""),
+                physical=all_physical,
+                evidence=dict(walk_evidence, all_nodes_invalid=True),
+            )
         raise ThetaBTooLow(
-            f"no D along BD reaches the target exit radius {r_E:.6g} "
-            f"(deepest r_E error {prev_err:.3g}); raise theta_B"
+            f"no valid D along BD reaches the target exit radius {r_E:.6g} "
+            f"(last valid r_E error {prev_err:.3g}; {n_invalid} invalid "
+            "node(s)); raise theta_B"
         )
     bracket = min(
         brackets,
@@ -2231,13 +2906,14 @@ def _calc_lrc_de_fixed_end(
     # about 0.3 % short while reporting the result as the fixed-end solution.
     # A safeguarded regula-falsi/bisection is inexpensive relative to the DE
     # integration and preserves NASA's stated fixed-end contract.
-    lo, err_lo, hi, err_hi = bracket
+    lo, err_lo, hi, err_hi, bracket_lo_index, _ = bracket
     packed_lo = evaluate(lo)
     packed_hi = evaluate(hi)
     err_lo = float(packed_lo[0])
     err_hi = float(packed_hi[0])
     last_frac = lo if abs(err_lo) <= abs(err_hi) else hi
     last_packed = packed_lo if abs(err_lo) <= abs(err_hi) else packed_hi
+    n_polish_invalid = 0
     for _ in range(60):
         if abs(float(last_packed[0])) <= 1e-7:
             break
@@ -2260,10 +2936,12 @@ def _calc_lrc_de_fixed_end(
         packed = evaluate(frac)
         err = float(packed[0])
         if not math.isfinite(err):
+            n_polish_invalid += 1
             frac = 0.5 * (lo + hi)
             packed = evaluate(frac)
             err = float(packed[0])
         if not math.isfinite(err):
+            n_polish_invalid += 1
             break
         if abs(err) < abs(float(last_packed[0])):
             last_frac = frac
@@ -2276,10 +2954,55 @@ def _calc_lrc_de_fixed_end(
             break
 
     residual_final, mass_BD_final, D_final, de_nodes, mass_DE_final, _ = last_packed
+    if not (math.isfinite(residual_final)
+            and abs(residual_final) <= FIXED_END_INNER_ACCEPT_REL_TOL):
+        raise FixedEndInnerNotConverged(
+            "fixed-end D placement did not close the exit radius: best "
+            f"|r_E - Re|/Re = {abs(residual_final):.3g} > "
+            f"{FIXED_END_INNER_ACCEPT_REL_TOL:.1e} "
+            f"({n_polish_invalid} invalid polish trial(s))"
+        )
     de_flow_nodes = tuple(node.to_flow_node() for node in de_nodes)
     cf = surface_thrust_coefficient(de_nodes, gamma, Rt, pa_over_p0)
     d_arc = float(last_frac)
     theta_control = float(np.mean([node.theta for node in de_nodes]))
+    final_validity = (trial_validity or {}).get(float(max(0.0, min(d_arc, 1.0))))
+    topology_invariant = _d_walk_topology_invariant(
+        bd_rrc, walk_codes, bracket_lo_index, gamma)
+    walk_diagnostics = {
+        "n_bd_nodes": len(bd_rrc),
+        "n_invalid_walk_nodes": int(n_invalid),
+        "n_numerical_invalid_walk_nodes": int(n_numerical_invalid),
+        "n_brackets": len(brackets),
+        "n_polish_invalid": int(n_polish_invalid),
+        "selected_bracket_fracs": (float(bracket[0]), float(bracket[2])),
+        # Rao-invalid (dR <= 0) walk nodes upstream of the selected bracket.
+        # Diagnostic only (R3-P3 review): after the R2-P3 step guard the
+        # physical invalid nodes form one contiguous band whose WIDTH grows
+        # continuously with theta_B (0 -> 32 nodes over 0.44 deg at eps 30,
+        # gamma 1.4, with x_E monotone; builds/ibr53/a3/xesweep_e30.json), so
+        # this count is not a branch identity.  Use ``d_walk_branch_id``.
+        "n_invalid_before_selected": int(
+            sum(1 for fr in invalid_fracs if fr < float(bracket[0]))
+        ),
+        **topology_invariant,
+        "final_mass_closure_rel": (
+            None if final_validity is None
+            else final_validity["mass_closure_rel"]
+        ),
+        "final_min_denominator_factor": (
+            None if final_validity is None
+            else final_validity["min_denominator_factor"]
+        ),
+        # Boundary margin (R3-P2 (4)): b - c at the selected D.  Rao 1999
+        # (rao1999.pdf PDF p4): the boundary function must be positive at D;
+        # "When this function reaches zero, dR must be zero ... Point D is on
+        # the boundary of the valid region".
+        "final_denominator_factor_at_D": (
+            None if final_validity is None
+            else final_validity["denominator_factor_at_D"]
+        ),
+    }
     return RaoTopology(
         B=bd_rrc[0].to_flow_node(),
         BD=bd_flow_nodes,
@@ -2295,6 +3018,7 @@ def _calc_lrc_de_fixed_end(
         rao_stationarity_residual=float(
             residual_final if math.isfinite(residual_final) else math.nan
         ),
+        walk_diagnostics=walk_diagnostics,
     )
 
 
@@ -2377,16 +3101,33 @@ def calc_lrc_de(
     Pe_ideal = isentropic_pressure_ratio(Me, gamma)
     cf_target = thrust_coefficient(Me, gamma, Pe_ideal, pa_over_p0, epsilon)
 
+    trial_validity: dict[float, dict] = {}
+
     def evaluate(frac: float):
         f_clamped = float(max(0.0, min(frac, 1.0)))
         mass_BD, D, _, _ = calc_mdot_bd_grid(bd_rrc, mass_along_bd, f_clamped)
-        de_nodes, mass_DE = find_point_e(D, mass_BD, gamma, n_steps=n_points)
+        de_status: dict = {}
+        de_nodes, mass_DE = find_point_e(
+            D, mass_BD, gamma, n_steps=n_points, status=de_status,
+            stop_on_invalid_d=(end_condition == "fixed_end"),
+        )
         E = de_nodes[-1]
         if end_condition == "fixed_end":
             # NASA FIXEDEND: absolute exit-radius mismatch, normalised by
             # r_E so the 1e-7 tolerance below is scale-free.
             residual = (E.r - r_E) / max(abs(r_E), 1e-12)
             theta_calc = float("nan")
+            # IBR-53 F2: a truncated / non-mass-matched DE, or one that
+            # stops advancing in radius (Rao 1999 PDF p4 invalid region),
+            # has no meaningful E.  Mark it NaN so the walk never brackets
+            # across it.
+            validity = fixed_end_de_trial_validity(
+                mass_BD, de_nodes, mass_DE,
+                de_status.get("termination"), gamma,
+            )
+            trial_validity[f_clamped] = validity
+            if not validity["valid"]:
+                residual = float("nan")
         else:
             theta_calc = _rao_theta_calc(E, gamma, pa_over_p0)
             if math.isnan(theta_calc) or theta_calc <= 0.0:
@@ -2399,6 +3140,7 @@ def calc_lrc_de(
         return _calc_lrc_de_fixed_end(
             evaluate, bd_rrc, bd_flow_nodes, mass_along_bd,
             theta_B_value, r_E, Rt, gamma, pa_over_p0,
+            trial_validity=trial_validity,
         )
 
     # NASA-style bracket: scan from next-to-wall to next-to-axis along
@@ -3185,6 +3927,9 @@ def set_theta_b(
     mdot_tol: float = DEFAULT_KERNEL_MASSFLOW_REL_TOL,
     Rd: float | None = None,
     max_rrcs: int = 500,
+    n_de_polish: int | None = None,
+    theta_b_warm_start_deg: float | None = None,
+    theta_b_warm_start_label: int | None = None,
 ) -> tuple[RaoTopology, MOCKernel]:
     """
     NASA ``SetThetaB`` outer loop on the initial wall expansion angle.
@@ -3211,6 +3956,34 @@ def set_theta_b(
     ``0.382 * Rt``.  The existing target-length convention is unchanged.
     Returns the best completed ``(topology, kernel)`` found.  The kernel's
     ``theta_b_seed_report`` records whether the requested criterion was met.
+
+    IBR-53 (fixed_end): the old loop assumed ``err(theta_B)`` monotone with
+    one root in [5, 44] deg, always started at ``theta_b_init_deg`` and
+    halved the bracket.  On the gamma-1.4 chart grid ``err`` is U-shaped on
+    the valid branch (two roots that merge at the minimum-length fold, Rao
+    1999 PDF p5), so a 30-deg start on the rising side pushed the probe to
+    37 deg, past the kernel-completion domain (~35.25-35.5 deg at gamma
+    1.4), and the incomplete kernel was re-raised as fatal.  The fixed-end
+    path is now :func:`_set_theta_b_fixed_end_bracketed`: a validity-masked
+    coarse scan from 5 deg, a fold refinement, and a Brent polish of the
+    LOWEST + to - sign change; ``theta_b_init_deg`` is accepted for call
+    compatibility but does not steer the fixed-end solve.  ``max_iter``
+    budgets the Brent polish.  A kernel that stops before the wall
+    (``march_stopped_before_wall``) marks the top of the theta_B domain; a
+    row-budget or fallback kernel is still fatal.  No valid root raises
+    :class:`FixedEndLengthInfeasible`.  The legacy bisection is kept only
+    for ``end_condition="rao_free"``.
+
+    IBR-53 R2-P4/R2-P6 (fixed_end only): ``n_de_polish`` (default: one level
+    at ``n_de_points``) is the DE resolution of the fold refinement, the
+    infeasibility verdict, the Brent polish and the returned topology; the
+    coarse scan stays at ``n_de_points``.  ``theta_b_warm_start_deg`` (e.g.
+    the previous MDO design's theta_B plus the implicit-derivative predictor)
+    replaces the cold scan by a local expanding bracket search at
+    ``n_de_polish``, falling back to the cold scan when that search meets a
+    probe without sign information; ``theta_b_warm_start_label`` (the
+    previous design's ``d_walk_branch_label`` = D-walk branch id, R3-P2)
+    makes a branch change fall back to the cold path.  Both are ignored for ``end_condition="rao_free"``.
     """
     if not 0.0 < length_pct <= 100.0:
         raise ValueError("length_pct must be in (0, 100]")
@@ -3243,16 +4016,21 @@ def set_theta_b(
         L_target = _target_length(Rt, epsilon, length_pct)
     L_target = float(L_target)
 
-    def run(theta_B_rad: float) -> tuple[RaoTopology, MOCKernel]:
-        kernel = build_kernel(
-            Rt, Rd, theta_B_rad, gamma, n_kernel,
-            starting_line_method=starting_line_method,
-            Ru=Ru,
-            dtheta_limit=dtheta_limit,
-            mdot_tol=mdot_tol,
-            max_rrcs=max_rrcs,
-        )
-        _require_complete_kernel(kernel, max_rrcs, "set_theta_b")
+    kernels: dict[float, MOCKernel] = {}
+
+    def run(theta_B_rad: float, n_de: int | None = None) -> tuple[RaoTopology, MOCKernel]:
+        kernel = kernels.get(float(theta_B_rad))
+        if kernel is None:
+            kernel = build_kernel(
+                Rt, Rd, theta_B_rad, gamma, n_kernel,
+                starting_line_method=starting_line_method,
+                Ru=Ru,
+                dtheta_limit=dtheta_limit,
+                mdot_tol=mdot_tol,
+                max_rrcs=max_rrcs,
+            )
+            _require_complete_kernel(kernel, max_rrcs, "set_theta_b")
+            kernels[float(theta_B_rad)] = kernel
         topology = calc_lrc_de(
             kernel,
             x_E=L_target,
@@ -3261,7 +4039,7 @@ def set_theta_b(
             Rt=Rt,
             epsilon=epsilon,
             pa_over_p0=pa_over_p0,
-            n_points=n_de_points,
+            n_points=(n_de_points if n_de is None else int(n_de)),
             end_condition=end_condition,
         )
         return topology, kernel
@@ -3271,6 +4049,18 @@ def set_theta_b(
             # Outer parameter: nozzle length (inner already pinned r_E).
             return float((t.E.x - L_target) / max(L_target, 1e-12))
         return float((t.E.r - Re) / max(Re, 1e-12))
+
+    if end_condition == "fixed_end":
+        if n_de_polish is not None:
+            n_de_polish = _validated_kernel_row_budget(n_de_polish, name="n_de_polish")
+        return _set_theta_b_fixed_end_bracketed(
+            run, endpoint_error,
+            L_target=L_target, max_iter=max_iter, abs_tol=abs_tol,
+            max_rrcs=max_rrcs, theta_b_init_deg=theta_b_init_deg,
+            n_de=n_de_points, n_de_polish=n_de_polish,
+            warm_start_deg=theta_b_warm_start_deg,
+            warm_start_label=theta_b_warm_start_label,
+        )
 
     theta_low = math.radians(5.0)
     theta_high = math.radians(44.0)
@@ -3356,6 +4146,900 @@ def set_theta_b(
         "parameter": "exit_x" if end_condition == "fixed_end" else "exit_radius",
     }
     return best[0], best[1]
+
+
+def _brent_root(f, a: float, fa: float, b: float, fb: float, *,
+                ftol: float, xtol: float, max_iter: int):
+    """Brent-Dekker root polish on a sign-changing bracket.
+
+    ``f(x)`` returns a finite float or raises :class:`_BracketInteriorInvalid`.
+    Returns ``(x_best, f_best, termination, n_evals)`` where ``termination``
+    is ``"parameter_tolerance_met"`` (|f| <= ftol), ``"angle_bracket_floor"``
+    (bracket width <= xtol without |f| <= ftol), or
+    ``"iteration_budget_exhausted"``.  Standard algorithm (Brent 1973,
+    "Algorithms for Minimization without Derivatives", ch. 4; numerical
+    method, no physics).
+    """
+    eps_mach = 2.220446049250313e-16
+    if abs(fa) <= ftol:
+        return a, fa, "parameter_tolerance_met", 0
+    if abs(fb) <= ftol:
+        return b, fb, "parameter_tolerance_met", 0
+    if fa * fb > 0.0:
+        raise ValueError("_brent_root needs a sign-changing bracket")
+    c, fc = b, fb
+    d = e = b - a
+    n_evals = 0
+    while True:
+        if (fb > 0.0 and fc > 0.0) or (fb < 0.0 and fc < 0.0):
+            c, fc = a, fa
+            d = e = b - a
+        if abs(fc) < abs(fb):
+            a, b, c = b, c, b
+            fa, fb, fc = fb, fc, fb
+        tol1 = 2.0 * eps_mach * abs(b) + 0.5 * xtol
+        xm = 0.5 * (c - b)
+        # Brent keeps |f(b)| <= |f(c)| with [b, c] bracketing the sign
+        # change, so b is the returned estimate in every termination.
+        if abs(fb) <= ftol:
+            return b, fb, "parameter_tolerance_met", n_evals
+        if abs(xm) <= tol1:
+            return b, fb, "angle_bracket_floor", n_evals
+        if n_evals >= max_iter:
+            return b, fb, "iteration_budget_exhausted", n_evals
+        if abs(e) >= tol1 and abs(fa) > abs(fb):
+            s_ = fb / fa
+            if a == c:
+                p = 2.0 * xm * s_
+                q = 1.0 - s_
+            else:
+                q = fa / fc
+                r_ = fb / fc
+                p = s_ * (2.0 * xm * q * (q - r_) - (b - a) * (r_ - 1.0))
+                q = (q - 1.0) * (r_ - 1.0) * (s_ - 1.0)
+            if p > 0.0:
+                q = -q
+            p = abs(p)
+            min1 = 3.0 * xm * q - abs(tol1 * q)
+            min2 = abs(e * q)
+            if 2.0 * p < min(min1, min2):
+                e = d
+                d = p / q
+            else:
+                d = xm
+                e = d
+        else:
+            d = xm
+            e = d
+        a, fa = b, fb
+        b = b + d if abs(d) > tol1 else b + math.copysign(tol1, xm)
+        fb = f(b)
+        n_evals += 1
+
+
+class _BracketInteriorInvalid(RuntimeError):
+    """A polish trial inside a validated theta_B bracket was not valid."""
+
+
+def _set_theta_b_fixed_end_bracketed(
+    run,
+    endpoint_error,
+    *,
+    L_target: float,
+    max_iter: int,
+    abs_tol: float,
+    max_rrcs: int,
+    theta_b_init_deg: float,
+    n_de: int = 24,
+    n_de_polish: int | None = None,
+    warm_start_deg: float | None = None,
+    warm_start_label: int | None = None,
+    scan_step_deg: float = FIXED_END_THETA_B_SCAN_STEP_DEG,
+    theta_min_deg: float = FIXED_END_THETA_B_MIN_DEG,
+    theta_max_deg: float = FIXED_END_THETA_B_MAX_DEG,
+    xtol_rad: float = FIXED_END_THETA_B_XTOL_RAD,
+    fold_refine_evals: int = FIXED_END_FOLD_REFINE_EVALS,
+) -> tuple[RaoTopology, MOCKernel]:
+    """Bracket-safe fixed-end theta_B solve (IBR-53 F1, R2-P4, R2-P6).
+
+    ``run(theta_B_rad, n_de)`` builds the kernel and the fixed-end topology
+    with ``n_de`` DE mass increments.
+
+    Cold path (``warm_start_deg`` is None, or the warm start failed):
+
+    1. Probe ``theta_B`` on a coarse grid from ``theta_min_deg`` at the scan
+       resolution ``n_de``.  Each probe gets a status: ``valid`` (finite length
+       residual ``err = (x_E - L)/L``), ``too_low`` (no valid D reaches
+       ``r_E``), ``too_high`` (B already beyond ``r_E``), ``invalid``
+       (fixed-end root only inside Rao's invalid band, inner D not converged,
+       or D downstream of the target exit), or ``kernel_domain`` (the kernel
+       march stops before the wall).  Kernel rows below an angle are a prefix
+       of every larger-angle march, so the first ``kernel_domain`` probe ends
+       the scan.  A row-budget or fallback kernel is re-raised (configuration
+       error, not a domain edge).
+    2. The root is the LOWEST + to - sign change between two grid-adjacent
+       VALID probes: err > 0 means overlength, which needs a larger
+       theta_B.  Rao 1958 (rao1958.pdf PDF p4) treats the optimum family as
+       a one-parameter scan with the length obtained a posteriori; Rice 2003
+       (20030067852.pdf PDF p10) iterates D inside theta_B until E matches.
+    3. Without a sign change, a golden-section search around the minimum
+       valid err looks for a negative residual between grid points (the two
+       roots merge at the minimum-length fold).  If none is found the
+       request is below the valid-branch minimum length:
+       :class:`FixedEndLengthInfeasible` (Rao 1999 PDF p5).
+    3b. When the first valid negative probe is separated from the last
+       overlength probe below it only by invalid probes, the gap is sampled
+       (``GAP_REPAIR_SAMPLES``); the bracket must still join two adjacent
+       signed probes.
+    4. Brent polish to ``|err| <= abs_tol`` or a ``xtol_rad`` bracket,
+       ``max_iter`` evaluations at most (``max_iter`` counts polish
+       evaluations only; every other probe is reported in ``iterations``).
+       When that budget runs out with ``|err| > abs_tol`` (round-4 review:
+       eps 18 / L73.2 gamma 1.4 stopped at ``|err|`` = 3.3e-4 on a collapsed
+       bracket and was reported as a secant root), the narrowest sign-
+       changing pair is bisected to ``|err| <= abs_tol`` or to ``xtol_rad``
+       (``classification_bisections``, at most
+       ``ceil(log2(width / xtol_rad)) + 1``): the outcome is then either a
+       root or a ``length_residual_discontinuity``, never an unclassified
+       budget exhaustion with a converged-looking provenance.
+
+    Two resolutions (R2-P4, ``n_de_polish`` > ``n_de``): steps 1-3b run at the
+    cheap scan resolution and only locate the root (or the fold).  The root is
+    then re-bracketed locally at ``n_de_polish`` (see warm path), and the
+    fold refinement / infeasibility verdict and the Brent polish run at
+    ``n_de_polish``, so the returned theta_B, topology and residual all belong
+    to the resolution-converged DE.  ``n_de_polish=None`` keeps one level.
+
+    Warm path (R2-P6, ``warm_start_deg``): probe at ``n_de_polish`` around the
+    given angle with steps of ``FIXED_END_LOCAL_BRACKET_STEP_DEG`` doubling up
+    to ``FIXED_END_LOCAL_BRACKET_MAX_EXPAND`` times, toward a sign change
+    (+ below, - above).  An invalid / kernel_domain / too_high probe, or no
+    sign change, abandons the warm start for the cold path.  With
+    ``warm_start_label`` the converged root's D-walk branch id
+    (``walk_diagnostics["d_walk_branch_id"]``, R3-P2: the valid run of BD
+    holding D) must match; a different id means D moved to another valid run
+    and the cold path decides.  The raw invalid-node count upstream of D is
+    not compared: it is the width of Rao's invalid band, which grows
+    continuously as the design approaches the valid-region boundary.
+
+    The report is honest about which.  A bracket that collapses to the angle
+    floor with ``|err| > abs_tol`` is a jump of the length residual (kernel
+    row added, or D moved to another valid BD segment):
+    ``length_residual_discontinuity`` is set, the row counts and D-walk branch
+    labels across the bracket are reported, and ``parameter_criterion_met``
+    stays False.
+    """
+    del theta_b_init_deg  # accepted for call compatibility only (see set_theta_b)
+    n_lo = int(n_de)
+    n_hi = int(n_lo if n_de_polish is None else n_de_polish)
+    two_level = n_hi != n_lo
+    cache: dict[tuple[float, int], dict] = {}
+
+    def probe(theta_rad: float, n: int) -> dict:
+        key = (float(theta_rad), int(n))
+        if key in cache:
+            return cache[key]
+        rec: dict = {"theta_B_rad": key[0], "theta_B_deg": math.degrees(key[0]),
+                     "n_de": key[1]}
+        try:
+            topo, kernel = run(key[0], key[1])
+            err = endpoint_error(topo)
+        except IncompleteKernelError as exc:
+            if exc.reason != "march_stopped_before_wall":
+                raise
+            rec.update(status="kernel_domain", reason=str(exc)[:160])
+            cache[key] = rec
+            return rec
+        except ThetaBTooLow as exc:
+            rec.update(status="too_low", reason=str(exc)[:160])
+            cache[key] = rec
+            return rec
+        except ThetaBTooHigh as exc:
+            rec.update(status="too_high", reason=str(exc)[:160])
+            cache[key] = rec
+            return rec
+        except RaoKernelError as exc:
+            # FixedEndInvalidRegion, FixedEndInnerNotConverged, or another
+            # kernel/DE failure: no length-residual sign information.
+            # ``physical_invalid`` (round-4 review): only a
+            # FixedEndInvalidRegion with dR <= 0 evidence marks Rao's
+            # invalid region; every other failure is numerical.
+            rec.update(status="invalid", reason=f"{type(exc).__name__}: {str(exc)[:140]}",
+                       invalid_kind=type(exc).__name__,
+                       physical_invalid=bool(isinstance(exc, FixedEndInvalidRegion)
+                                             and exc.physical))
+            cache[key] = rec
+            return rec
+        D_x = getattr(getattr(topo, "D", None), "x", None)
+        if D_x is not None and not (math.isfinite(D_x) and D_x < L_target):
+            # D downstream of the target exit is a spurious inner root
+            # (IBR-42): it carries no length-sign information.
+            rec.update(status="invalid", reason="D_downstream_of_target_exit")
+            cache[key] = rec
+            return rec
+        if not math.isfinite(err):
+            rec.update(status="invalid", reason="nonfinite_length_residual")
+            cache[key] = rec
+            return rec
+        rows = getattr(kernel, "rrcs", None)
+        walk = getattr(topo, "walk_diagnostics", None) or {}
+        fracs = walk.get("selected_bracket_fracs")
+        rec.update(status="valid", err=float(err), topo=topo, kernel=kernel,
+                   rows=(len(rows) if rows is not None else None),
+                   bd_nodes=(len(rows[-1]) if rows else None),
+                   d_bracket_frac=(float(fracs[0]) if fracs else None),
+                   d_invalid_before=walk.get("n_invalid_before_selected"),
+                   d_branch=walk.get("d_walk_branch_id"),
+                   d_at_band_edge=walk.get("d_at_band_edge"),
+                   bc_at_D=walk.get("final_denominator_factor_at_D"))
+        cache[key] = rec
+        return rec
+
+    def public(rec: dict) -> dict:
+        return {k: v for k, v in rec.items() if k not in ("topo", "kernel")}
+
+    # Just above the too_low threshold the only valid D sits next to the
+    # axis and x_E is far downstream (err >> 0), so a too_low probe is the
+    # overlength (+) side of a bracket.  This surrogate value only ever
+    # supplies a sign to the bracketing polish.
+    TOO_LOW_SURROGATE = 1.0
+
+    def signed(rec: dict) -> float | None:
+        if rec["status"] == "valid":
+            return rec["err"]
+        if rec["status"] == "too_low":
+            return TOO_LOW_SURROGATE
+        return None
+
+    def converged(rec: dict) -> bool:
+        return rec["status"] == "valid" and abs(rec["err"]) <= abs_tol
+
+    # Interior samples used to repair a sign change hidden behind invalid
+    # probes (numerical-method choice: 4 samples split a 1-deg gap into
+    # 0.2-deg cells, below one kernel row of 0.25 deg).
+    GAP_REPAIR_SAMPLES = 4
+
+    def at_level(n: int) -> list[dict]:
+        return sorted((r for (t, m), r in cache.items() if m == n),
+                      key=lambda r: r["theta_B_rad"])
+
+    def adjacent_bracket(n: int):
+        """Lowest + to - pair of ADJACENT signed probes at resolution ``n``
+        (or a probe that already meets the tolerance)."""
+        probes_sorted = at_level(n)
+        for j, r in enumerate(probes_sorted):
+            if converged(r):
+                return r, None
+            if r["status"] == "valid" and r["err"] < 0.0 and j > 0:
+                q_val = signed(probes_sorted[j - 1])
+                if q_val is not None and q_val > 0.0:
+                    return None, (probes_sorted[j - 1], r)
+        return None, None
+
+    step = math.radians(scan_step_deg)
+    t_min = math.radians(theta_min_deg)
+    t_max = math.radians(theta_max_deg)
+
+    def local_bracket(theta0: float, n: int, log: list) -> tuple[dict | None, tuple | None]:
+        """Sign change at resolution ``n`` near ``theta0`` (warm start and the
+        polish-level re-bracketing).  Returns ``(converged_rec, bracket)``;
+        both None when the search meets a probe without sign information or
+        runs out of expansions."""
+        r0 = probe(theta0, n)
+        log.append(public(r0))
+        if converged(r0):
+            return r0, None
+        s0 = signed(r0)
+        if s0 is None:
+            return None, None
+        direction = 1.0 if s0 > 0.0 else -1.0
+        h = math.radians(FIXED_END_LOCAL_BRACKET_STEP_DEG)
+        prev = r0
+        for _ in range(FIXED_END_LOCAL_BRACKET_MAX_EXPAND + 1):
+            t = prev["theta_B_rad"] + direction * h
+            if not t_min <= t <= t_max:
+                return None, None
+            r = probe(t, n)
+            log.append(public(r))
+            if converged(r):
+                return r, None
+            s = signed(r)
+            if (s is None and direction > 0.0
+                    and r["status"] in ("invalid", "kernel_domain")):
+                # R3-P3 (3): the upward step crossed Rao's valid-region
+                # boundary (the residual falls monotonically to it).  A root
+                # just below the boundary lies between ``prev`` and this
+                # probe: bisect FIXED_END_BOUNDARY_BISECT_EVALS times instead
+                # of giving up (a 0.25-deg step overshoots the boundary when
+                # the root is within 0.25 deg of it, e.g. 30/L80 gamma 1.4).
+                u = r
+                for _ in range(FIXED_END_BOUNDARY_BISECT_EVALS):
+                    m = probe(0.5 * (prev["theta_B_rad"] + u["theta_B_rad"]), n)
+                    log.append(public(m))
+                    if converged(m):
+                        return m, None
+                    if m["status"] == "valid":
+                        if m["err"] < 0.0:
+                            return None, (prev, m)
+                        prev = m
+                    else:
+                        u = m
+                return None, None
+            if s is None:
+                return None, None
+            if direction > 0.0 and r["status"] == "valid" and s < 0.0:
+                return None, (prev, r)
+            if direction < 0.0 and s > 0.0:
+                return None, (r, prev)
+            prev = r
+            h *= 2.0
+        return None, None
+
+    def fold_search(a_t: float, b_t: float, n: int, log: list):
+        """Golden-section search of [a_t, b_t] at resolution ``n`` for a
+        negative length residual near the minimum-length fold."""
+        for t in (a_t, b_t):
+            log.append(public(probe(t, n)))
+
+        def gval(t: float) -> float:
+            r = probe(t, n)
+            log.append(public(r))
+            return r["err"] if r["status"] == "valid" else math.inf
+
+        invphi = (math.sqrt(5.0) - 1.0) / 2.0
+        x1 = b_t - invphi * (b_t - a_t)
+        x2 = a_t + invphi * (b_t - a_t)
+        f1, f2 = gval(x1), gval(x2)
+        for _ in range(max(int(fold_refine_evals) - 2, 0)):
+            if f1 < 0.0 or f2 < 0.0:
+                break
+            if f1 <= f2:
+                b_t, x2, f2 = x2, x1, f1
+                x1 = b_t - invphi * (b_t - a_t)
+                f1 = gval(x1)
+            else:
+                a_t, x1, f1 = x1, x2, f2
+                x2 = a_t + invphi * (b_t - a_t)
+                f2 = gval(x2)
+        conv, br = adjacent_bracket(n)
+        if conv is None and br is None:
+            negs = [r for r in at_level(n) if r["status"] == "valid" and r["err"] < 0.0]
+            if negs:
+                # A negative between non-adjacent samples: walk down from it.
+                conv, br = local_bracket(negs[0]["theta_B_rad"], n, log)
+        return conv, br
+
+    def window_around(theta: float) -> tuple[float, float]:
+        return max(theta - step, t_min), min(theta + step, t_max)
+
+    # ------------------------------------------------------------------
+    #  Warm start (R2-P6)
+    # ------------------------------------------------------------------
+    warm_log: list[dict] = []
+    warm_status = None
+    converged_rec: dict | None = None
+    bracket: tuple[dict, dict] | None = None
+    if warm_start_deg is not None:
+        converged_rec, bracket = local_bracket(math.radians(float(warm_start_deg)), n_hi, warm_log)
+        warm_status = ("bracketed" if (converged_rec is not None or bracket is not None)
+                       else "no_local_sign_change")
+
+    # ------------------------------------------------------------------
+    #  Cold path at the scan resolution
+    # ------------------------------------------------------------------
+    scan: list[dict] = []
+    fold_refinement: list[dict] = []
+    gap_repair: list[dict] = []
+    refinement: list[dict] = []
+    domain_end_deg = None
+    infeasible_level: int | None = None
+
+    def cold_scan() -> tuple[dict | None, tuple | None]:
+        nonlocal domain_end_deg
+        n_grid = int(math.floor((t_max - t_min) / step + 1e-9)) + 1
+        grid = [t_min + k * step for k in range(n_grid)]
+        c_rec = None
+        br = None
+        for theta in grid:
+            rec = probe(theta, n_lo)
+            scan.append(rec)
+            if rec["status"] == "kernel_domain":
+                domain_end_deg = rec["theta_B_deg"]
+                break
+            if converged(rec):
+                c_rec = rec
+                break
+            if rec["status"] == "valid" and rec["err"] < 0.0:
+                # First valid underlength probe: the lowest sign change lies
+                # below it.  Bracket directly when the previous grid probe is
+                # signed positive; otherwise the gap repair below samples it.
+                prev_val = signed(scan[-2]) if len(scan) >= 2 else None
+                if prev_val is not None and prev_val > 0.0:
+                    br = (scan[-2], rec)
+                break
+        return c_rec, br
+
+    def fold_window_from_scan() -> tuple[float, float] | None:
+        valid = [r for r in scan if r["status"] == "valid"]
+        if not (valid and min(r["err"] for r in valid) > 0.0):
+            return None
+        k_min = min(range(len(scan)),
+                    key=lambda k: (scan[k]["err"] if scan[k]["status"] == "valid"
+                                   else math.inf))
+        lo_k = max(k_min - 1, 0)
+        hi_k = min(k_min + 1, len(scan) - 1)
+        return scan[lo_k]["theta_B_rad"], scan[hi_k]["theta_B_rad"]
+
+    def gap_repair_at(n: int) -> tuple[dict | None, tuple | None]:
+        # A valid negative residual exists but every probe between it and
+        # the nearest overlength probe below is invalid (an isolated invalid
+        # D walk can sit on the root angle).  Sample that gap; a bracket is
+        # still accepted only between two ADJACENT signed probes.
+        probes_sorted = at_level(n)
+        negs = [r for r in probes_sorted if r["status"] == "valid" and r["err"] < 0.0]
+        if negs:
+            r_neg = negs[0]
+            lower = [r for r in probes_sorted
+                     if r["theta_B_rad"] < r_neg["theta_B_rad"] and signed(r) is not None]
+            if lower and (signed(lower[-1]) or 0.0) > 0.0:
+                a_t, b_t = lower[-1]["theta_B_rad"], r_neg["theta_B_rad"]
+                for j in range(1, GAP_REPAIR_SAMPLES + 1):
+                    t = a_t + (b_t - a_t) * j / (GAP_REPAIR_SAMPLES + 1)
+                    gap_repair.append(public(probe(t, n)))
+                return adjacent_bracket(n)
+        return None, None
+
+    fold_center: float | None = None
+    if converged_rec is None and bracket is None:
+        converged_rec, bracket = cold_scan()
+        if converged_rec is None and bracket is None:
+            win = fold_window_from_scan()
+            if win is not None:
+                if two_level:
+                    fold_center = 0.5 * (win[0] + win[1])
+                else:
+                    converged_rec, bracket = fold_search(win[0], win[1], n_lo,
+                                                         fold_refinement)
+        if converged_rec is None and bracket is None and fold_center is None:
+            converged_rec, bracket = gap_repair_at(n_lo)
+
+        if two_level and (converged_rec is not None or bracket is not None):
+            # Root located at the scan resolution: re-bracket it locally at the
+            # polish resolution.
+            if converged_rec is not None:
+                theta1 = converged_rec["theta_B_rad"]
+            else:
+                lo_r, hi_r = bracket
+                f_lo, f_hi = signed(lo_r), signed(hi_r)
+                if lo_r["status"] == "valid":
+                    theta1 = lo_r["theta_B_rad"] + f_lo / (f_lo - f_hi) * (
+                        hi_r["theta_B_rad"] - lo_r["theta_B_rad"])
+                else:
+                    theta1 = 0.5 * (lo_r["theta_B_rad"] + hi_r["theta_B_rad"])
+            converged_rec, bracket = local_bracket(theta1, n_hi, refinement)
+            if converged_rec is None and bracket is None:
+                # The polish-level residual lost the sign change near theta1
+                # (a marginal cell next to the fold): decide at n_hi.
+                fold_center = theta1
+        if two_level and fold_center is not None:
+            a_t, b_t = window_around(fold_center)
+            converged_rec, bracket = fold_search(a_t, b_t, n_hi, fold_refinement)
+            if converged_rec is None and bracket is None:
+                converged_rec, bracket = gap_repair_at(n_hi)
+            infeasible_level = n_hi
+        elif converged_rec is None and bracket is None:
+            infeasible_level = n_lo
+
+    base_report = {
+        "solver": "bracket_safe_scan_brent",
+        "scan_step_deg": float(scan_step_deg),
+        "scan_range_deg": [float(theta_min_deg), float(theta_max_deg)],
+        "scan": [public(r) for r in scan],
+        "fold_refinement": fold_refinement,
+        "gap_repair": gap_repair,
+        "polish_level_refinement": refinement,
+        "kernel_domain_end_deg": domain_end_deg,
+        "max_iter": int(max_iter),
+        "requested_abs_relative_tolerance": float(abs_tol),
+        "angle_xtol_rad": float(xtol_rad),
+        "parameter": "exit_x",
+        "theta_b_init_deg_used": False,
+        "n_de_scan": n_lo,
+        "n_de_polish": n_hi,
+        "warm_start": (None if warm_start_deg is None else {
+            "theta_B_deg": float(warm_start_deg),
+            "label": warm_start_label,
+            "status": warm_status,
+            "probes": warm_log,
+        }),
+    }
+
+    boundary_refinement: list[dict] = []
+    boundary_info: dict | None = None
+    base_report["boundary_refinement"] = boundary_refinement
+
+    def boundary_refine(n: int) -> tuple[dict | None, tuple | None, dict | None]:
+        """R3-P3 (3): bisect toward Rao's valid-region boundary when the
+        minimum valid residual sits at the branch end (boundary-limited).
+
+        Returns ``(converged, bracket, info)``.  A valid negative residual
+        found next to the boundary is a real root (the golden-section search
+        does not probe that close to the boundary); otherwise ``info``
+        records the boundary bracket and the length residual extrapolated to
+        ``b - c = 0`` at D (linear in the boundary margin ``b - c`` at D of
+        the last two valid probes; Rao 1999 PDF p4: the boundary is where the
+        boundary function at D reaches zero).
+
+        Round-4 review: ``info["boundary_limited"]`` is True only when the
+        probe that ends the branch is a :class:`FixedEndInvalidRegion` with
+        physical (``b - c <= 0``) evidence (``branch_end_physical``).  A
+        minimum at a branch end of any other kind (numerical failure, kernel
+        march end, scan limit) sets ``minimum_at_branch_end`` without
+        ``branch_end_physical``: the caller then reports the verdict as
+        unresolved, never as Rao's minimum length."""
+        ordered = at_level(n)
+        valid_n = [r for r in ordered if r["status"] == "valid"]
+        if not valid_n:
+            return None, None, None
+        best_n = min(valid_n, key=lambda r: r["err"])
+        k_best = ordered.index(best_n)
+        above = ordered[k_best + 1:]
+        if not above:
+            at_scan_top = bool(best_n["theta_B_rad"] >= t_max - 1e-12)
+            return None, None, {
+                "boundary_limited": False,
+                "minimum_at_branch_end": at_scan_top,
+                "branch_end_physical": False if at_scan_top else None,
+                "reason": ("minimum at the scan limit" if at_scan_top
+                           else "minimum is not at the branch end")}
+        if above[0]["status"] == "valid":
+            return None, None, {"boundary_limited": False,
+                                "minimum_at_branch_end": False,
+                                "branch_end_physical": None,
+                                "reason": "minimum is not at the branch end"}
+        if above[0]["status"] not in ("invalid", "kernel_domain"):
+            return None, None, {"boundary_limited": False,
+                                "minimum_at_branch_end": True,
+                                "branch_end_physical": False,
+                                "first_invalid_status": above[0]["status"],
+                                "reason": f"branch ends with status {above[0]['status']}"}
+        v, u = best_n, above[0]
+        for _ in range(FIXED_END_BOUNDARY_BISECT_EVALS):
+            r = probe(0.5 * (v["theta_B_rad"] + u["theta_B_rad"]), n)
+            boundary_refinement.append(public(r))
+            if converged(r):
+                return r, None, None
+            if r["status"] == "valid":
+                if r["err"] < 0.0:
+                    return None, (v, r), None
+                v = r
+            else:
+                u = r
+        physical_end = bool(u["status"] == "invalid" and u.get("physical_invalid"))
+        lower = [r for r in at_level(n)
+                 if r["status"] == "valid" and r["theta_B_rad"] < v["theta_B_rad"]]
+        w = lower[-1] if lower else None
+        info = {
+            "boundary_limited": physical_end,
+            "minimum_at_branch_end": True,
+            "branch_end_physical": physical_end,
+            "theta_B_deg_last_valid": float(v["theta_B_deg"]),
+            "theta_B_deg_first_invalid": float(u["theta_B_deg"]),
+            "first_invalid_status": u["status"],
+            "first_invalid_kind": u.get("invalid_kind"),
+            "first_invalid_reason": u.get("reason"),
+            "length_residual_last_valid": float(v["err"]),
+            "bc_at_D_last_valid": v.get("bc_at_D"),
+            "theta_B_deg_extrapolated": None,
+            "length_residual_extrapolated": None,
+            "n_de": int(n),
+        }
+        if not physical_end:
+            info["reason"] = (
+                f"branch ends with {u.get('invalid_kind') or u['status']} "
+                "without dR <= 0 evidence (numerical)")
+        bc_v = v.get("bc_at_D")
+        bc_w = None if w is None else w.get("bc_at_D")
+        if (bc_v is not None and bc_w is not None and math.isfinite(bc_v)
+                and math.isfinite(bc_w) and bc_v != bc_w):
+            lam = (0.0 - bc_v) / (bc_v - bc_w)
+            info["theta_B_deg_extrapolated"] = float(
+                v["theta_B_deg"] + lam * (v["theta_B_deg"] - w["theta_B_deg"]))
+            info["length_residual_extrapolated"] = float(
+                v["err"] + lam * (v["err"] - w["err"]))
+            info["extrapolation_points_deg"] = [float(w["theta_B_deg"]),
+                                                float(v["theta_B_deg"])]
+        return None, None, info
+
+    if converged_rec is None and bracket is None:
+        level = n_lo if infeasible_level is None else infeasible_level
+        conv_b, br_b, boundary_info = boundary_refine(level)
+        if conv_b is not None or br_b is not None:
+            converged_rec, bracket = conv_b, br_b
+
+    if converged_rec is None and bracket is None:
+        level = n_lo if infeasible_level is None else infeasible_level
+        valid = sorted((r for r in at_level(level) if r["status"] == "valid"),
+                       key=lambda r: r["err"])
+        if not valid:
+            raise RaoKernelError(
+                "set_theta_b: no theta_B in "
+                f"[{theta_min_deg:.1f}, {theta_max_deg:.1f}] deg produced a "
+                "valid fixed-end topology; statuses: "
+                + ", ".join(f"{r['theta_B_deg']:.2f}:{r['status']}"
+                            for r in scan)
+            )
+        best = valid[0]
+        if best["err"] <= 0.0:
+            raise RaoKernelError(
+                "set_theta_b: a valid theta_B gives a non-positive length "
+                f"residual ({best['err']:+.4g} at {best['theta_B_deg']:.3f} "
+                "deg) but no valid or too_low probe below it brackets the "
+                "root; statuses: "
+                + ", ".join(f"{r['theta_B_deg']:.2f}:{r['status']}"
+                            for r in at_level(level))
+            )
+        above = [r for r in sorted((r for r in cache.values()),
+                                   key=lambda r: r["theta_B_rad"])
+                 if r["theta_B_rad"] > best["theta_B_rad"] and r["status"] != "valid"]
+        # Round-4 review: the typed physics verdict needs a physical branch
+        # end.  A minimum at a branch end without dR <= 0 evidence is
+        # unresolved (a root beyond a numerical failure is not excluded).
+        end_unresolved = bool(
+            boundary_info is not None
+            and boundary_info.get("minimum_at_branch_end")
+            and not boundary_info.get("branch_end_physical"))
+        verdict = ("unresolved_numerical_branch_end" if end_unresolved
+                   else "valid_region_boundary"
+                   if boundary_info is not None and boundary_info.get("boundary_limited")
+                   else "interior_minimum")
+        evidence = dict(base_report)
+        evidence.update({
+            "min_valid_length_residual": float(best["err"]),
+            "theta_B_deg_at_min": float(best["theta_B_deg"]),
+            "n_de_at_min": int(level),
+            "valid_branch_end_deg": (float(above[0]["theta_B_deg"]) if above else None),
+            "valid_branch_end_status": (above[0]["status"] if above else None),
+            "valid_branch_end_kind": (above[0].get("invalid_kind") if above else None),
+            "valid_branch_end_physical": (bool(above[0].get("physical_invalid"))
+                                          if above else None),
+            # R3-P3 (3): boundary-resolved margin.  min_valid_length_residual
+            # stays the minimum over VALID probes (the verdict); the
+            # extrapolated value is the residual at Rao's boundary itself.
+            "valid_region_boundary": boundary_info,
+            "verdict": verdict,
+            "termination_reason": "no_valid_sign_change",
+            "parameter_criterion_met": False,
+        })
+        if end_unresolved:
+            raise FixedEndBranchEndUnresolved(
+                "set_theta_b: the fixed-end length residual (x_E - L)/L is "
+                f"still falling where the valid theta_B branch ends (minimum "
+                f"{best['err']:+.4g} at theta_B {best['theta_B_deg']:.3f} deg, "
+                f"n_de {level}), but the branch ends with "
+                + str(boundary_info.get("reason", "an unknown status"))
+                + ": whether a root exists beyond it is unresolved "
+                "(numerical); this is NOT the valid-region minimum length",
+                evidence,
+            )
+        raise FixedEndLengthInfeasible(
+            "set_theta_b: the fixed-end length residual (x_E - L)/L stays "
+            f"positive on the valid theta_B branch (minimum "
+            f"{best['err']:+.4g} at theta_B {best['theta_B_deg']:.3f} deg, "
+            f"n_de {level}; branch ends at "
+            + (f"{above[0]['theta_B_deg']:.3f} deg ({above[0]['status']})"
+               if above else "the scan limit")
+            + (f"; {boundary_info['length_residual_extrapolated']:+.4g} "
+               "extrapolated to b - c = 0 at D, theta_B "
+               f"{boundary_info['theta_B_deg_extrapolated']:.3f} deg"
+               if boundary_info
+               and boundary_info.get("length_residual_extrapolated") is not None
+               else "")
+            + ("; minimum at the physical (dR <= 0) valid-region boundary"
+               if verdict == "valid_region_boundary"
+               else "; interior minimum of the valid branch")
+            + "): the requested length is below the minimum length of the "
+            "valid region in this discrete Rao model (Rao 1999 PDF p5)",
+            evidence,
+        )
+
+    n_polish = 0
+    polish_termination = "parameter_tolerance_met"
+    classification_evals = 0
+    if converged_rec is not None:
+        final = converged_rec
+        termination = "parameter_tolerance_met"
+        bracket_width = 0.0
+    else:
+        lo_rec, hi_rec = bracket
+        n_br = int(hi_rec["n_de"])
+
+        def f(t: float) -> float:
+            r = probe(t, n_br)
+            val = signed(r)
+            if val is None:
+                raise _BracketInteriorInvalid(r["status"])
+            return val
+
+        def inside_valid() -> list[dict]:
+            return sorted((r for r in at_level(n_br)
+                           if r["status"] == "valid"
+                           and lo_rec["theta_B_rad"] <= r["theta_B_rad"] <= hi_rec["theta_B_rad"]),
+                          key=lambda r: r["theta_B_rad"])
+
+        def tightest_sign_change() -> tuple[dict, dict] | None:
+            """Narrowest pair of ADJACENT probes (all statuses, level
+            ``n_br``) inside the polish bracket whose signed residuals
+            differ in sign."""
+            pts = sorted((r for r in at_level(n_br)
+                          if lo_rec["theta_B_rad"] <= r["theta_B_rad"] <= hi_rec["theta_B_rad"]),
+                         key=lambda r: r["theta_B_rad"])
+            best_pair = None
+            for a_r, b_r in zip(pts, pts[1:]):
+                sa, sb = signed(a_r), signed(b_r)
+                if sa is None or sb is None or sa * sb >= 0.0:
+                    continue
+                if (best_pair is None or b_r["theta_B_rad"] - a_r["theta_B_rad"]
+                        < best_pair[1]["theta_B_rad"] - best_pair[0]["theta_B_rad"]):
+                    best_pair = (a_r, b_r)
+            return best_pair
+
+        def classify_exhausted_bracket() -> tuple[str, int, dict | None]:
+            """Round-4 review: the Brent budget (``max_iter``) ran out with
+            ``|err| > abs_tol``.  Bisect the narrowest sign-changing pair
+            until ``|err| <= abs_tol`` (a root the budget was too small for)
+            or the bracket reaches ``xtol_rad`` (a jump of the residual, no
+            root).  Bisection always terminates in
+            ``ceil(log2(width / xtol_rad)) + 1`` evaluations (derived bound,
+            no new tolerance), so an exhausted budget is never reported as a
+            root or left unclassified.  Returns the outcome, the number of
+            evaluations and the best valid end of the final pair."""
+            pair = tightest_sign_change()
+            if pair is None:
+                return "iteration_budget_exhausted", 0, None
+            a_r, b_r = pair
+            width = b_r["theta_B_rad"] - a_r["theta_B_rad"]
+            n_max = int(math.ceil(math.log2(max(width, xtol_rad) / xtol_rad))) + 1
+            evals = 0
+
+            def best_end() -> dict | None:
+                ends = [r for r in (a_r, b_r) if r["status"] == "valid"]
+                return min(ends, key=lambda r: abs(r["err"])) if ends else None
+
+            for _ in range(n_max):
+                if b_r["theta_B_rad"] - a_r["theta_B_rad"] <= xtol_rad:
+                    break
+                m_r = probe(0.5 * (a_r["theta_B_rad"] + b_r["theta_B_rad"]), n_br)
+                evals += 1
+                s_m = signed(m_r)
+                if s_m is None:
+                    return "bracket_interior_invalid", evals, best_end()
+                if converged(m_r):
+                    return "parameter_tolerance_met", evals, m_r
+                if s_m * signed(a_r) > 0.0:
+                    a_r = m_r
+                else:
+                    b_r = m_r
+            if b_r["theta_B_rad"] - a_r["theta_B_rad"] <= xtol_rad:
+                return "angle_bracket_floor", evals, best_end()
+            return "iteration_budget_exhausted", evals, best_end()
+
+        try:
+            x_best, _, termination, n_polish = _brent_root(
+                f, lo_rec["theta_B_rad"], signed(lo_rec),
+                hi_rec["theta_B_rad"], signed(hi_rec),
+                ftol=abs_tol, xtol=xtol_rad, max_iter=max_iter,
+            )
+            final = probe(x_best, n_br)
+            if final["status"] != "valid":
+                # The best point is a too_low surrogate: report the best
+                # valid probe inside the bracket instead.
+                final = min(inside_valid(), key=lambda r: abs(r["err"]))
+        except _BracketInteriorInvalid:
+            termination = "bracket_interior_invalid"
+            final = min(inside_valid(), key=lambda r: abs(r["err"]))
+        polish_termination = termination
+        if termination == "iteration_budget_exhausted" and not converged(final):
+            termination, classification_evals, end_rec = classify_exhausted_bracket()
+            final = (end_rec if end_rec is not None
+                     else min(inside_valid(), key=lambda r: abs(r["err"])))
+        # Bracket width from the valid probes that bound the final point.
+        inside = inside_valid()
+        pos = [r["theta_B_rad"] for r in inside if r["err"] > 0.0]
+        neg = [r["theta_B_rad"] for r in inside if r["err"] < 0.0]
+        bracket_width = (min(neg) - max(pos)) if (pos and neg) else math.nan
+
+    if (warm_start_deg is not None and warm_start_label is not None
+            and final.get("d_branch") is not None
+            and final.get("d_branch") != warm_start_label
+            and warm_status == "bracketed"):
+        # D moved to another valid run of BD relative to the previous design
+        # (R3-P2 topology invariant ``d_walk_branch_id``; the raw count of
+        # invalid nodes upstream of D is the width of Rao's invalid band and
+        # grows continuously near the boundary, so it is NOT compared): the
+        # warm bracket may sit on a different branch.  Let the cold path
+        # decide (it never uses the warm start).
+        topo_c, kernel_c = _set_theta_b_fixed_end_bracketed(
+            run, endpoint_error, L_target=L_target, max_iter=max_iter,
+            abs_tol=abs_tol, max_rrcs=max_rrcs, theta_b_init_deg=0.0,
+            n_de=n_lo, n_de_polish=n_de_polish, scan_step_deg=scan_step_deg,
+            theta_min_deg=theta_min_deg, theta_max_deg=theta_max_deg,
+            xtol_rad=xtol_rad, fold_refine_evals=fold_refine_evals,
+        )
+        rep = kernel_c.theta_b_seed_report
+        rep["warm_start"] = dict(base_report["warm_start"] or {},
+                                 status="label_mismatch_cold_fallback",
+                                 warm_root_deg=float(final["theta_B_deg"]),
+                                 warm_root_label=final.get("d_branch"))
+        return topo_c, kernel_c
+
+    # Explicit topology bookkeeping.  A bracket collapsed to the angle floor
+    # with |err| still above tolerance is a jump of the length residual, not
+    # a root: report it as such (parameter_criterion_met stays False, so the
+    # BVP shooting gate refuses promotion).  The kernel row count and the
+    # D-walk branch label at the bracket ends show which change caused it.
+    discontinuity = bool(
+        converged_rec is None
+        and termination in ("angle_bracket_floor", "bracket_interior_invalid")
+        and abs(final["err"]) > abs_tol
+    )
+    jump_ends = tightest_sign_change() if (discontinuity and bracket is not None) else None
+    if bracket is not None:
+        n_br = int(bracket[1]["n_de"])
+        ends = [r for r in at_level(n_br) if r["status"] == "valid"
+                and bracket[0]["theta_B_rad"] <= r["theta_B_rad"]
+                <= bracket[1]["theta_B_rad"]]
+        topology_across_bracket = {
+            "kernel_rows": sorted({r.get("rows") for r in ends
+                                   if r.get("rows") is not None}),
+            "d_walk_branch_labels": sorted({r.get("d_branch") for r in ends
+                                            if r.get("d_branch") is not None}),
+            "d_walk_invalid_nodes_before": sorted(
+                {r.get("d_invalid_before") for r in ends
+                 if r.get("d_invalid_before") is not None}),
+        }
+    else:
+        topology_across_bracket = None
+
+    topo, kernel = final["topo"], final["kernel"]
+    kernel.theta_b_provenance = "fixed_end_secant"
+    report = dict(base_report)
+    report.update({
+        "iterations": len(cache),
+        "polish_evaluations": int(n_polish),
+        "termination_reason": termination,
+        "bracket_deg": (None if bracket is None else
+                        [bracket[0]["theta_B_deg"], bracket[1]["theta_B_deg"]]),
+        "best_signed_relative_error": float(final["err"]),
+        "best_abs_relative_error": float(abs(final["err"])),
+        "parameter_criterion_met": bool(abs(final["err"]) <= abs_tol),
+        "angle_bracket_width_rad": float(bracket_width),
+        "kernel_rows": final.get("rows"),
+        "bd_nodes": final.get("bd_nodes"),
+        # R3-P2: the branch identity is the D-walk topology invariant
+        # ``d_walk_branch_id`` (valid run of BD holding D), not the raw
+        # invalid-node count (kept as ``d_walk_invalid_nodes_before``).
+        "d_walk_branch_label": final.get("d_branch"),
+        "d_walk_invalid_nodes_before": final.get("d_invalid_before"),
+        "d_at_band_edge": final.get("d_at_band_edge"),
+        "boundary_margin_bc_at_D": final.get("bc_at_D"),
+        "n_de_final": int(final["n_de"]),
+        "length_residual_discontinuity": discontinuity,
+        # Round-4 review: the Brent outcome before the classification of an
+        # exhausted budget (``termination_reason`` is the final outcome).
+        "polish_termination_reason": polish_termination,
+        "polish_budget_exhausted": bool(polish_termination == "iteration_budget_exhausted"),
+        "classification_bisections": int(classification_evals),
+        # Residuals on both sides of the collapsed bracket of a jump.
+        "length_residual_jump_ends": (None if jump_ends is None else [
+            {"theta_B_deg": r["theta_B_deg"], "status": r["status"],
+             "signed_residual": signed(r), "kernel_rows": r.get("rows"),
+             "d_walk_invalid_nodes_before": r.get("d_invalid_before")}
+            for r in jump_ends]),
+        "topology_across_bracket": topology_across_bracket,
+    })
+    kernel.theta_b_seed_report = report
+    return topo, kernel
 
 
 # ----------------------------------------------------------------------

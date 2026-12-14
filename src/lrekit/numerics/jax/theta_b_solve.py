@@ -221,6 +221,11 @@ def least_squares_jax_theta_b(
                 else max(config.max_nfev, 256))
     solver = optx.LevenbergMarquardt(rtol=LM_RTOL, atol=LM_ATOL)
 
+    # IBR-53 F6: one objective per solve, rung weights as dynamic args, so
+    # the ladder rungs reuse one LM compile (see api.least_squares_jax).
+    def obj(zz, wj):
+        return wj * fn(lo + span * jax.nn.sigmoid(zz))
+
     z = z0
     converged = False
     n_steps = 0
@@ -230,11 +235,8 @@ def least_squares_jax_theta_b(
             wvec[cids] = float(W)
         wj = jnp.asarray(wvec)
 
-        def obj(zz, args, _wj=wj):
-            return _wj * fn(lo + span * jax.nn.sigmoid(zz))
-
         sol = optx.least_squares(
-            obj, solver, z, args=None, max_steps=steps, throw=False,
+            obj, solver, z, args=wj, max_steps=steps, throw=False,
         )
         z = sol.value
         converged = bool(sol.result == optx.RESULTS.successful)

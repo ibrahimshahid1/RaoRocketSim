@@ -80,7 +80,7 @@ class StaticParams(NamedTuple):
     L_target: float
     Re: float
     Rt: float
-    Nx: float                   # wall point N (chart theta_N, static)
+    Nx: float                   # wall point N (rv._wall_start_theta_rad, static)
     Ny: float
     mdot_target_throat: float   # quasi-1D throat target (_target_mdot)
     bd_full_flux: float         # rao_variational.curve_mass_flux(kernel_bd)
@@ -146,9 +146,9 @@ def params_from_config(config, physics_weight: float | None = None) -> StaticPar
     Re = math.sqrt(config.epsilon) * Rt
     L = rv._target_length(Rt, config.epsilon, config.length_pct)
     Rd = config.throat_downstream_radius_factor * Rt
-    theta_N, _ = rv._design_angles_rad(
-        config.epsilon, config.length_pct, config.thetaN_guess_deg,
-    )
+    # Same wall start N as the NumPy coupled-wall residual (IBR-53 F4: the
+    # kernel's B under the characteristic formulation, chart otherwise).
+    theta_N = rv._wall_start_theta_rad(config)
     nodes = list(config.kernel_bd)
     bd_x = np.asarray([float(p.x) for p in nodes], dtype=float)
     bd_r = np.asarray([float(p.r) for p in nodes], dtype=float)

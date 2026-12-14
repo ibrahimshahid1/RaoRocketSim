@@ -115,6 +115,16 @@ def least_squares_jax(
     steps = int(max_steps if max_steps is not None else max(config.max_nfev, 256))
     solver = optx.LevenbergMarquardt(rtol=LM_RTOL, atol=LM_ATOL)
 
+    # IBR-53 F6: ONE objective object per solve, with the rung weights
+    # passed as the dynamic ``args``.  ``optx.least_squares`` is an
+    # ``eqx.filter_jit`` keyed on ``fn`` (static), so the former per-rung
+    # closure (weights baked in as constants) recompiled the whole LM once
+    # per ladder rung -- four compiles per solve with the default ladder.
+    # Now the rungs reuse the first compile.
+    def fn(zz, wj):
+        u = lo + span * jax.nn.sigmoid(zz)
+        return wj * residual(u)
+
     z = z0
     converged = False
     n_steps = 0
@@ -124,12 +134,8 @@ def least_squares_jax(
             wvec[cids] = float(W)
         wj = jnp.asarray(wvec)
 
-        def fn(zz, args, _wj=wj):
-            u = lo + span * jax.nn.sigmoid(zz)
-            return _wj * residual(u)
-
         sol = optx.least_squares(
-            fn, solver, z, args=None, max_steps=steps, throw=False,
+            fn, solver, z, args=wj, max_steps=steps, throw=False,
         )
         z = sol.value
         converged = bool(sol.result == optx.RESULTS.successful)

@@ -229,7 +229,9 @@ def test_jax_optimizer_receives_reduced_unknowns_and_returns_full_state(exact_d_
 
     def evaluate_once(function, solver, initial, **kwargs):
         observed["unknown_count"] = initial.size
-        assert np.all(np.isfinite(np.asarray(function(initial, None))))
+        # Call the objective the way optimistix does: fn(y, args).  Since
+        # IBR-53 F6 the ladder weights travel in ``args``.
+        assert np.all(np.isfinite(np.asarray(function(initial, kwargs.get("args")))))
         return SimpleNamespace(
             value=initial, result=api.optx.RESULTS.successful,
             stats={"num_steps": 1},
