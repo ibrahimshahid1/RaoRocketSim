@@ -644,6 +644,7 @@ class TestPackage:
         result = export_machined_pintle_cad(inj, tmp_path, spec=spec)
         cad = result["layout"]["cad_export"]
         assert cad["flow_connectivity_audit"]["passed"]
+        assert cad["radial_exit_open_area_audit"]["passed"]
         assert cad["nominal_clearance_audit"]["passed"]
         assert cad["component_interference_audit"]["passed"]
         assert cad["cold_flow_release_ready"] is False

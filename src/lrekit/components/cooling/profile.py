@@ -40,6 +40,7 @@ All lengths SI [m].
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Any
 
@@ -159,6 +160,37 @@ def helix_stretch_factors(
         channel_height=channel_height,
     )
     return dl / np.maximum(ds, 1e-15)
+
+
+def cooled_body_outer_radius(profile: Any, x_lo: float | None = None,
+                             x_hi: float | None = None) -> float:
+    """Largest outer radius of the cooled body over ``[x_lo, x_hi]`` [m].
+
+    The cooled body is liner + coolant channel + closeout jacket, so its
+    outer surface is the wall-normal offset ``t_hot + h + t_jacket`` of the
+    gas-side contour (the same surface the regen B-rep revolves).  The
+    window defaults to the injector-end station ``min(x)``, which is the
+    chamber/injector joint station.  This is the datum a bolted interface
+    must clear on the regen path (IBR-48 defect 4); the liner OD
+    ``r + t_hot`` is not.
+    """
+    x = np.asarray(profile.x, dtype=float)
+    r = np.asarray(profile.r_inner, dtype=float)
+    build_up = (
+        np.asarray(profile.t_hot, dtype=float)
+        + np.asarray(profile.channel_height, dtype=float)
+        + np.asarray(profile.t_jacket, dtype=float)
+    )
+    xo, ro = normal_offset_contour(x, r, build_up)
+    order = np.argsort(xo, kind="stable")
+    xo, ro = xo[order], ro[order]
+    lo = float(np.min(x)) if x_lo is None else float(x_lo)
+    hi = lo if x_hi is None else float(x_hi)
+    if not (math.isfinite(lo) and math.isfinite(hi)) or hi < lo:
+        raise ValueError("cooled-body radius window must satisfy x_lo <= x_hi")
+    inside = ro[(xo >= lo) & (xo <= hi)]
+    ends = np.interp([lo, hi], xo, ro)
+    return float(np.max(np.concatenate([inside, ends])))
 
 
 def _as_array(value, n: int) -> np.ndarray:

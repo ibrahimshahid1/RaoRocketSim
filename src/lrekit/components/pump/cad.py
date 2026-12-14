@@ -401,6 +401,22 @@ def pump_reference_geometry(pump_result) -> dict[str, Any]:
                 _dim("diffuser_volute", role, "A_vol",
                      "volute exit area", volute_exit_area,
                      "m2", "NASA SP-8109 collecting volute"),
+                _dim("diffuser_volute", role, "r_req",
+                     "minimum volute scroll radius",
+                     _obj_value(scroll, "volute_required_min_radius_m"), "m",
+                     "rule: NASA SP-8109 sec. 3.4.1.2.2 (PDF p. 87) vaned "
+                     "diffuser/tongue radius ratio > 1.05 (vaneless: stator "
+                     "ring exit, derived)"),
+                _dim("diffuser_volute", role, "r_b",
+                     "volute base circle radius",
+                     _obj_value(scroll, "volute_base_circle_radius_m"), "m",
+                     "manufacturing limit: r_req + 0.15 mm cold-build "
+                     "clearance"),
+                _dim("diffuser_volute", role, "t_v",
+                     "diffuser vane thickness",
+                     _obj_value(vane_ring, "vane_thickness_m"), "m",
+                     "judgment: impeller solved exit blade thickness (no "
+                     "SP-8109 vane-thickness rule)"),
             ]
             role_components["diffuser_volute"] = {
                 "inner_radius_m": inner,
@@ -416,6 +432,19 @@ def pump_reference_geometry(pump_result) -> dict[str, Any]:
                 "casing_inner_radius_m": _finite(
                     _obj_value(scroll, "casing_inner_radius_m")
                 ),
+                "volute_base_circle_radius_m": _finite(
+                    _obj_value(scroll, "volute_base_circle_radius_m")
+                ),
+                "volute_required_min_radius_m": _finite(
+                    _obj_value(scroll, "volute_required_min_radius_m")
+                ),
+                "volute_layout": _clean(
+                    _obj_value(scroll, "volute_layout", {}) or {}
+                ),
+                "vane_thickness_m": _finite(
+                    _obj_value(vane_ring, "vane_thickness_m")
+                ),
+                "throat_area_m2": throat_area,
                 "casing_wall_thickness_m": _finite(
                     _obj_value(scroll, "casing_wall_thickness_m")
                 ),

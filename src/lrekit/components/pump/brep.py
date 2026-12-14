@@ -27,7 +27,10 @@ from pathlib import Path
 from typing import Any
 
 from lrekit.components.pump.cad import pump_reference_geometry
-from lrekit.components.pump.design import impeller_blade_camber
+from lrekit.components.pump.design import (
+    impeller_blade_camber,
+    volute_scroll_layout,
+)
 
 _M_TO_MM = 1000.0
 # Layout placeholders where the meanline solves no dimension (labeled, same
@@ -38,6 +41,23 @@ _SHAFT_FIT_RADIAL_CLEARANCE_MM = 0.015
 _ROTOR_STATOR_RADIAL_CLEARANCE_MM = 0.15
 _ROTOR_STATOR_AXIAL_CLEARANCE_MM = 0.15
 _MOTOR_SHAFT_RADIAL_CLEARANCE_MM = 0.05
+# IBR-48 stator gates.  basis: judgment.  The segmented smooth scroll loft
+# through 24 circular stations holds the base circle to < 0.002 mm and the
+# station areas to < 0.4 % between stations (measured 2026-12-12); 1 % still
+# fails any real misplacement (the old scroll lost 20-80 % of its collecting
+# area inside the required radius).  The radius tolerance applies to the
+# clearance against r_req, which the base circle already exceeds by 0.15 mm.
+_SCROLL_AREA_REL_TOL = 0.01
+_SCROLL_RADIUS_ABS_TOL_MM = 1.0e-3
+_SCROLL_GATE_STATIONS = 48
+# Station intervals per smooth-loft segment of the volute scroll (judgment,
+# measured 2026-12-12: accuracy vs. Boolean cost; see _scroll_loft).
+_SCROLL_LOFT_SEGMENT_INTERVALS = 4
+# Vane mean-line coverage of r3..r4; the r3/r4 band clip trims at most a
+# fraction of t_v/(r4 - r3) cos(beta) of mean line at the ends.
+_VANE_COVERAGE_MIN = 0.98
+_VANE_ANGLE_ABS_TOL_DEG = 0.5
+_VANE_MIN_GAP_MM = 0.05
 
 
 def cadquery_available() -> bool:
@@ -86,6 +106,21 @@ def _cylinder(cq, radius_mm, z0_mm, z1_mm):
         float(radius_mm), float(z1_mm - z0_mm),
         cq.Vector(0.0, 0.0, float(z0_mm)), cq.Vector(0.0, 0.0, 1.0),
     )
+
+
+def _precise_volume(shape, eps: float = 1.0e-9) -> float:
+    """Adaptive-precision volume (mm^3).
+
+    ``Shape.Volume()`` uses OCCT's default Gauss rule, whose error on the
+    B-spline scroll faces (~1e-5 relative) exceeds the split-casing closure
+    tolerance; the adaptive integrator converges to ``eps``.
+    """
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+
+    props = GProp_GProps()
+    BRepGProp.VolumeProperties_s(shape.wrapped, props, float(eps), True)
+    return abs(float(props.Mass()))
 
 
 def _rotate_z(cq, shape, angle_deg: float):
@@ -396,55 +431,357 @@ def build_inducer(cq, inducer_comp, shaft_comp):
     return body.cut(bore), None
 
 
-def build_diffuser_ring(cq, ring_comp):
-    """Vaned diffuser ring: side plates + vanes set at the solved flow angle."""
-    # The meanline inner radius is the impeller tip radius.  A literal use
-    # produces a zero-clearance rotor/stator rub; add a documented cold-build
-    # clearance while preserving the solved outer envelope.
-    inner = (
-        _mm(ring_comp["inner_radius_m"])
-        + _ROTOR_STATOR_RADIAL_CLEARANCE_MM
-    )
-    outer = _mm(ring_comp["outer_radius_m"])
+def _diffuser_vane_layout(ring_comp) -> dict[str, Any]:
+    """Vane-ring layout in mm: log-spiral vanes spanning r3..r4 (IBR-48).
+
+    Construction and basis (SP-8109 = propulsion_texts/fuel_pump_design/
+    19740020848.pdf):
+
+    * r3 = r2 + 0.15 mm cold-build clearance (manufacturing limit; pre-
+      existing).  SP-8109 fig. 24 (PDF p. 54) recommends a larger impeller-
+      to-vane spacing; that gap is an open owner decision, not changed here.
+    * r4 = the solved stator-ring exit radius (manifest ``outer_radius_m``).
+    * inlet angle beta3 = the solved impeller-exit absolute flow angle,
+      SP-8109 sec. 2.4.1.2.2 (PDF p. 57): "the diffuser vane inlet angle,
+      beta3, is designed to match the entering fluid flow angle" (rule).
+      The old 5 deg floor is removed: the vane is set to the design angle.
+    * camber: constant-angle log spiral r3 -> r4 (judgment).  SP-8109 fig.
+      27(b) shows vanes running from R3 to R4; its fig. 26 sizes circular-
+      arc vanes, which need a discharge angle beta4 from a throat/cone-angle
+      design the meanline does not solve.  The log spiral is the beta4 =
+      beta3 member of that family (zero-incidence streamline of the vaneless
+      flow); a cambered beta4 is an open owner decision.
+    * thickness t_v = manifest ``vane_thickness_m`` (judgment: impeller exit
+      blade thickness).  Fallback for hand-built manifests: the old 0.22
+      placeholder ratio applied to the flow-normal pitch at r3, so the
+      fallback can never close a passage.
+    """
+    r2 = _mm(ring_comp["inner_radius_m"])
+    r3 = r2 + _ROTOR_STATOR_RADIAL_CLEARANCE_MM
+    r4 = _mm(ring_comp["outer_radius_m"])
     b_v = _mm(ring_comp["axial_width_m"])
-    t_wall = _mm(ring_comp["casing_wall_thickness_m"])
     vane_count = int(ring_comp.get("vane_count") or 0)
+    layout: dict[str, Any] = {
+        "model": "log_spiral_full_span_vane_ring_v1",
+        "vane_count": vane_count,
+        "inlet_radius_mm": r3,
+        "outlet_radius_mm": r4,
+        "vane_width_mm": b_v,
+        "radius_ratio_r4_r3": r4 / r3,
+        "sp8109_max_radius_ratio": 1.4,
+        "radius_ratio_within_sp8109": r4 / r3 <= 1.4,
+    }
+    if vane_count <= 0:
+        layout["model"] = "vaneless_side_plates"
+        return layout
+    angle_deg = ring_comp.get("vane_angle_deg")
+    if angle_deg is None:
+        raise ValueError(
+            "diffuser vane angle missing from the pump manifest; re-run "
+            "pump sizing to export the solved flow angle"
+        )
+    angle_deg = float(angle_deg)
+    if not (0.0 < angle_deg < 90.0):
+        raise ValueError(
+            f"diffuser vane inlet angle {angle_deg} deg is not buildable"
+        )
+    if r4 <= r3:
+        raise ValueError("diffuser ring exit radius is inside its inlet radius")
+    beta = math.radians(angle_deg)
+    normal_pitch_r3 = 2.0 * math.pi * r3 * math.sin(beta) / vane_count
+    t_v_m = ring_comp.get("vane_thickness_m")
+    if t_v_m:
+        t_v = _mm(t_v_m)
+        thickness_basis = "manifest vane_thickness_m (impeller exit blade)"
+    else:
+        t_v = _VANE_THICKNESS_PITCH_RATIO * normal_pitch_r3
+        thickness_basis = "fallback 0.22 x flow-normal pitch at r3"
+    wrap = math.log(r4 / r3) / math.tan(beta)
+    chord = (r4 - r3) / math.sin(beta)
+    pitch_mid = 2.0 * math.pi * 0.5 * (r3 + r4) / vane_count
+    layout.update({
+        "inlet_angle_deg": angle_deg,
+        "vane_thickness_mm": t_v,
+        "vane_thickness_basis": thickness_basis,
+        "wrap_angle_deg": math.degrees(wrap),
+        "angular_pitch_deg": 360.0 / vane_count,
+        "mean_line_length_mm": chord,
+        "solidity_mean_line_over_mid_pitch": chord / pitch_mid,
+        "flow_normal_pitch_r3_mm": normal_pitch_r3,
+        "throat_opening_r3_mm": normal_pitch_r3 - t_v,
+        "geometric_throat_area_mm2": (
+            vane_count * (normal_pitch_r3 - t_v) * b_v
+        ),
+        "provenance": {
+            "inlet_radius_mm": {"value": r3, "basis": "manufacturing_limit",
+                                "expr": "r2 + 0.15 mm"},
+            "outlet_radius_mm": {"value": r4, "basis": "judgment",
+                                 "expr": "0.58 D2 (r4/r3 <= 1.4 SP-8109)"},
+            "inlet_angle_deg": {"value": angle_deg, "basis": "rule",
+                                "source": "SP-8109 PDF p. 57 beta3 = flow"},
+            "camber": {"basis": "judgment",
+                       "expr": "log spiral theta = ln(r/r3)/tan(beta3)"},
+            "vane_thickness_mm": {"value": t_v, "basis": "judgment",
+                                  "source": thickness_basis},
+        },
+    })
+    return layout
+
+
+def _vane_camber(layout: dict[str, Any], *, samples: int = 41,
+                 extension_mm: float = 0.0) -> list[dict[str, float]]:
+    """Log-spiral camber (metres/radians, the impeller-camber convention).
+
+    Positive theta is counter-clockwise viewed from +Z, the impeller's flow
+    direction; ``extension_mm`` runs the spiral past r3 and r4 so the band
+    clip, not the ribbon end cap, defines the vane ends.
+    """
+    r3 = layout["inlet_radius_mm"]
+    r4 = layout["outlet_radius_mm"]
+    cot = 1.0 / math.tan(math.radians(layout["inlet_angle_deg"]))
+    r_start = max(r3 - extension_mm, 1.0e-6)
+    r_end = r4 + extension_mm
+    pts = []
+    for i in range(samples):
+        r = r_start * (r_end / r_start) ** (i / (samples - 1))
+        pts.append({
+            "radius_m": r / _M_TO_MM,
+            "theta_rad": math.log(r / r3) * cot,
+        })
+    return pts
+
+
+def build_diffuser_ring(cq, ring_comp):
+    """Diffuser ring: side plates + full-span log-spiral vanes (IBR-48).
+
+    The old ring set thick straight boxes (t = 0.22 pitch, chord
+    (r4 - r3)/max(sin a, 0.25)) almost tangentially about the mid radius:
+    below a = 14.5 deg the flow-wise chord reached at most 4 sin a of the
+    annulus, and the band clip left a measured mean-line coverage of 0.16 at
+    the solved 6.4 deg (2026-12-12).  Vanes now run from r3 to r4 at the
+    design inlet angle; see :func:`_diffuser_vane_layout`.
+    """
+    layout = _diffuser_vane_layout(ring_comp)
+    inner = layout["inlet_radius_mm"]
+    outer = layout["outlet_radius_mm"]
+    b_v = layout["vane_width_mm"]
+    t_wall = _mm(ring_comp["casing_wall_thickness_m"])
+    vane_count = layout["vane_count"]
+    if vane_count <= 0:
+        # Two unconnected side plates are not a part; a vaneless stator is
+        # formed by the casing covers (see _casing_flow_primitives).
+        raise ValueError(
+            "vaneless stator has no diffuser ring part; the casing covers "
+            "form the vaneless passage"
+        )
 
     back_plate = _washer(cq, inner, outer, 0.0, t_wall)
     front_plate = _washer(cq, inner, outer, -b_v - t_wall, -b_v)
     vanes = []
     if vane_count > 0:
-        angle_deg = ring_comp.get("vane_angle_deg")
-        if angle_deg is None:
-            raise ValueError(
-                "diffuser vane angle missing from the pump manifest; re-run "
-                "pump sizing to export the solved flow angle"
-            )
-        alpha = math.radians(max(float(angle_deg), 5.0))
-        r_mid = 0.5 * (inner + outer)
-        pitch = 2.0 * math.pi * r_mid / vane_count
-        t_vane = _VANE_THICKNESS_PITCH_RATIO * pitch
-        chord = (outer - inner) / max(math.sin(alpha), 0.25)
+        t_v = layout["vane_thickness_mm"]
+        camber = _vane_camber(layout, extension_mm=2.0 * t_v)
+        outline = _camber_ribbon_xy(camber, t_v)
         # Vanes overlap half a wall thickness into each side plate so the
-        # fuse never sees exactly-coincident tangent faces.
+        # fuse never sees exactly-coincident tangent faces; the band clips
+        # the vane ends onto the r3 and r4 circles.
         band = _washer(cq, inner, outer, -b_v - 0.5 * t_wall, 0.5 * t_wall)
+        template = (
+            cq.Workplane("XY", origin=(0.0, 0.0, 0.5 * t_wall))
+            .polyline(outline)
+            .close()
+            .extrude(-(b_v + t_wall))
+            .val()
+        ).intersect(band)
         for k in range(vane_count):
-            phi = 360.0 * k / vane_count
-            box = cq.Solid.makeBox(
-                chord, t_vane, b_v + t_wall,
-                cq.Vector(-0.5 * chord, -0.5 * t_vane, -b_v - 0.5 * t_wall),
-            )
-            # Long axis along the local flow direction: tangential direction
-            # (phi + 90 deg) swung back toward radial by the vane angle.
-            box = box.rotate(cq.Vector(0, 0, 0), cq.Vector(0, 0, 1),
-                             phi + 90.0 - math.degrees(alpha))
-            box = box.translate(cq.Vector(
-                r_mid * math.cos(math.radians(phi)),
-                r_mid * math.sin(math.radians(phi)),
-                0.0,
-            ))
-            vanes.append(box.intersect(band))
+            vanes.append(_rotate_z(cq, template, 360.0 * k / vane_count))
     return _fuse_all(back_plate, [front_plate, *vanes])
+
+
+def _scroll_layout_mm(ring_comp, *, sections: int = 24) -> dict[str, Any]:
+    """Collecting-scroll layout in mm from the single design-side source.
+
+    Reads the manifest's ``volute_base_circle_radius_m``; manifests written
+    before IBR-48 lack it and are re-derived through
+    :func:`lrekit.components.pump.design.volute_scroll_layout` - never the
+    retired fixed 0.68 D2 centre.
+    """
+    t_wall = _mm(ring_comp["casing_wall_thickness_m"])
+    b_v = _mm(ring_comp["axial_width_m"])
+    exit_area_mm2 = float(ring_comp["volute_exit_area_m2"]) * _M_TO_MM ** 2
+    a_exit = math.sqrt(exit_area_mm2 / math.pi)
+    base_m = ring_comp.get("volute_base_circle_radius_m")
+    required_m = ring_comp.get("volute_required_min_radius_m")
+    if base_m is None or required_m is None:
+        design = volute_scroll_layout(
+            2.0 * float(ring_comp["inner_radius_m"]),
+            float(ring_comp["volute_exit_area_m2"]),
+            int(ring_comp.get("vane_count") or 0),
+            diffuser_exit_radius=float(ring_comp["outer_radius_m"]),
+        )
+        base_m = design["base_circle_radius_m"]
+        required_m = design["required_min_scroll_radius_m"]
+    base = _mm(base_m)
+    exit_centre = base + a_exit
+    casing_m = ring_comp.get("casing_inner_radius_m")
+    if casing_m is not None and abs(_mm(casing_m) - exit_centre) > 1.0e-6:
+        raise ValueError(
+            "manifest casing_inner_radius_m disagrees with the volute base "
+            "circle + exit section radius; regenerate the pump manifest"
+        )
+    first_theta = 2.0 * math.pi / sections
+    return {
+        "sections": sections,
+        "base_circle_radius_mm": base,
+        "required_min_radius_mm": _mm(required_m),
+        "upstream_outlet_radius_mm": _mm(ring_comp["outer_radius_m"]),
+        "impeller_tip_radius_mm": _mm(ring_comp["inner_radius_m"]),
+        "exit_area_mm2": exit_area_mm2,
+        "a_exit_mm": a_exit,
+        "exit_centreline_radius_mm": exit_centre,
+        "first_station_theta_rad": first_theta,
+        "first_station_radius_mm": a_exit * math.sqrt(1.0 / sections),
+        "wall_mm": t_wall,
+        "vane_width_mm": b_v,
+        "z_mid_mm": -0.5 * b_v,
+        "vaned": int(ring_comp.get("vane_count") or 0) > 0,
+    }
+
+
+def _scroll_section_radius_mm(layout, theta: float) -> float:
+    return layout["a_exit_mm"] * math.sqrt(theta / (2.0 * math.pi))
+
+
+def _circle_wire_mm(cq, radius, center, normal, x_dir):
+    """Circle wire with an explicit seam direction (consistent loft ruling)."""
+    from OCP.BRepBuilderAPI import (
+        BRepBuilderAPI_MakeEdge,
+        BRepBuilderAPI_MakeWire,
+    )
+    from OCP.gp import gp_Ax2, gp_Circ, gp_Dir, gp_Pnt
+
+    axis = gp_Ax2(gp_Pnt(*center), gp_Dir(*normal), gp_Dir(*x_dir))
+    edge = BRepBuilderAPI_MakeEdge(gp_Circ(axis, float(radius))).Edge()
+    return cq.Wire(BRepBuilderAPI_MakeWire(edge).Wire())
+
+
+def _scroll_loft(cq, layout, offset_mm: float = 0.0):
+    """Scroll body: circles of radius a(theta) + offset, inner edge on r_b.
+
+    Stations sit in meridional planes at theta_i = 2 pi i / N (i = 1..N) with
+    centre R_c = r_b + a(theta_i).  Smooth (non-ruled) lofts are used: the
+    ruled loft's straight generators cut 0.13 mm inside the base circle and
+    miss the station areas by 4.5 % between 15 deg stations (measured
+    2026-12-12).  The smooth loft is built in segments of
+    ``_SCROLL_LOFT_SEGMENT_INTERVALS`` station intervals and fused: one loft
+    through all 24 stations gives a single high-pole B-spline face whose
+    extrema/Boolean evaluation against the bladed rotor took ~12 s per pair,
+    while 4-interval segments stay within 0.002 mm of r_b and 0.4 % of the
+    station area at ~1/10 of the Boolean cost (prototype, a = 9.3 mm).
+    """
+    base = layout["base_circle_radius_mm"]
+    z_mid = layout["z_mid_mm"]
+    sections = layout["sections"]
+    wires = []
+    for i in range(1, sections + 1):
+        theta = 2.0 * math.pi * i / sections
+        rho = _scroll_section_radius_mm(layout, theta)
+        centre_r = base + rho
+        c, s = math.cos(theta), math.sin(theta)
+        wires.append(_circle_wire_mm(
+            cq, rho + offset_mm,
+            (centre_r * c, centre_r * s, z_mid),
+            (-s, c, 0.0),
+            (-c, -s, 0.0),
+        ))
+    step = max(1, int(_SCROLL_LOFT_SEGMENT_INTERVALS))
+    breaks = list(range(0, len(wires), step))
+    if breaks[-1] != len(wires) - 1:
+        breaks.append(len(wires) - 1)
+    pieces = [
+        cq.Solid.makeLoft(wires[lo:hi + 1], False)
+        for lo, hi in zip(breaks[:-1], breaks[1:])
+    ]
+    if len(pieces) == 1:
+        return pieces[0]
+    fused = pieces[0].fuse(*pieces[1:])
+    solids = fused.Solids()
+    if len(solids) != 1:
+        raise RuntimeError(
+            f"segmented scroll loft fused into {len(solids)} solids"
+        )
+    return solids[0]
+
+
+def _casing_flow_primitives(cq, ring_comp, ports_comp, *, sections: int = 24):
+    """The casing's connected inlet-to-outlet void, one primitive per zone.
+
+    inlet bore -> rotor pocket -> stator-ring pocket -> collector slot
+    (r4 .. r_b, the stator channel width: the SP-8109 "large clearance"
+    between vane discharge and tongue) -> scroll -> tangential outlet.
+    """
+    layout = _scroll_layout_mm(ring_comp, sections=sections)
+    t_wall = layout["wall_mm"]
+    b_v = layout["vane_width_mm"]
+    z_mid = layout["z_mid_mm"]
+    a_exit = layout["a_exit_mm"]
+    port_d = ports_comp.get("outlet_equivalent_diameter_m")
+    if port_d is None or port_d <= 0.0:
+        raise ValueError(
+            "volute outlet port diameter missing from the pump manifest"
+        )
+    inlet_d = ports_comp.get("inlet_diameter_m")
+    if inlet_d is None or inlet_d <= 0.0:
+        raise ValueError("pump casing inlet diameter missing from manifest")
+    clearance = _ROTOR_STATOR_RADIAL_CLEARANCE_MM
+    inner = layout["impeller_tip_radius_mm"]
+    outer = layout["upstream_outlet_radius_mm"]
+    inlet_bore_r = 0.5 * _mm(inlet_d) + clearance
+    scroll = _scroll_loft(cq, layout)
+    outlet = cq.Solid.makeCylinder(
+        0.5 * _mm(port_d), 3.0 * a_exit,
+        cq.Vector(layout["exit_centreline_radius_mm"], 0.0, z_mid),
+        cq.Vector(0.0, 1.0, 0.0),
+    )
+    inlet = _cylinder(
+        cq, inlet_bore_r, -b_v - 4.1 * t_wall, -b_v + 0.5 * t_wall
+    )
+    rotor = _cylinder(
+        cq, inner + clearance, -b_v - 4.1 * t_wall, t_wall + clearance
+    )
+    if layout["vaned"]:
+        # Pocket for the separate vaned ring (side plates + running gaps).
+        diffuser = _washer(
+            cq, max(inner - clearance, 0.0), outer + clearance,
+            -b_v - t_wall - clearance, t_wall + clearance,
+        )
+    else:
+        # Vaneless stator: there is no ring part; the casing covers are the
+        # walls of the vaneless passage, which keeps the stator width b_v.
+        diffuser = _washer(
+            cq, max(inner - clearance, 0.0), outer + clearance, -b_v, 0.0,
+        )
+    # basis: derived (construction).  The slot runs half the first scroll
+    # station radius past r_b so it hands off into every scroll station with
+    # positive volume instead of a tangent line contact.
+    slot_overlap = 0.5 * layout["first_station_radius_mm"]
+    slot = _washer(
+        cq, outer, layout["base_circle_radius_mm"] + slot_overlap, -b_v, 0.0
+    )
+    layout.update({
+        "port_radius_mm": 0.5 * _mm(port_d),
+        "inlet_bore_radius_mm": inlet_bore_r,
+        "slot_outer_radius_mm": layout["base_circle_radius_mm"] + slot_overlap,
+    })
+    return {
+        "scroll": scroll,
+        "slot": slot,
+        "outlet": outlet,
+        "inlet": inlet,
+        "rotor": rotor,
+        "diffuser": diffuser,
+        "layout": layout,
+    }
 
 
 def build_volute_casing(
@@ -452,109 +789,66 @@ def build_volute_casing(
 ):
     """Construction-only one-piece casing envelope used before planar split.
 
-    A(theta) = A_exit * theta / 2pi is the explicitly labelled
-    constant-mean-velocity collection schedule (not the distinct SP-8109
-    constant-moment-of-momentum construction). The operating export always
-    routes this intermediate through :func:`build_split_volute_casing`;
-    this closed body is not an assemblable pump part. Earlier CAD fused that *fluid
-    volume* to a material ring, so the advertised volute and outlet were solid
-    metal.  This builder creates an outer scroll/boss envelope and subtracts
-    the scheduled scroll, tangential outlet bore, impeller cavity, and axial
-    inlet bore.  Front/back covers close the package around those flow paths.
+    The scroll starts on the base circle r_b from
+    :func:`lrekit.components.pump.design.volute_scroll_layout` (1.05 x the
+    vaned-diffuser exit per SP-8109, PDF p. 87) and its circular sections
+    grow outward from it; A(theta) = A_exit theta / 2 pi is SP-8109's
+    constant-mean-velocity schedule (sec. 2.4.1.3.1, PDF p. 59).  Metal fills
+    the casing between the covers out to r_b + wall, so the only way from the
+    stator ring into the scroll is the collector slot of the stator channel
+    width.  The operating export always routes this intermediate through
+    :func:`build_split_volute_casing`; this closed body is not an assemblable
+    pump part.
     """
-    casing_r = _mm(ring_comp["casing_inner_radius_m"])
-    t_wall = _mm(ring_comp["casing_wall_thickness_m"])
-    b_v = _mm(ring_comp["axial_width_m"])
-    exit_area_mm2 = float(ring_comp["volute_exit_area_m2"]) * _M_TO_MM ** 2
-    a_exit = math.sqrt(exit_area_mm2 / math.pi)
-    z_mid = -0.5 * b_v
+    prim = _casing_flow_primitives(cq, ring_comp, ports_comp, sections=sections)
+    layout = prim["layout"]
+    t_wall = layout["wall_mm"]
+    b_v = layout["vane_width_mm"]
+    z_mid = layout["z_mid_mm"]
+    a_exit = layout["a_exit_mm"]
+    port_r = layout["port_radius_mm"]
+    inlet_bore_r = layout["inlet_bore_radius_mm"]
+    outer = layout["upstream_outlet_radius_mm"]
+    clearance = _ROTOR_STATOR_RADIAL_CLEARANCE_MM
 
-    shell = _washer(
-        cq, casing_r, casing_r + t_wall,
-        -b_v - 2.0 * t_wall, 2.0 * t_wall,
-    )
-    fluid_wires = []
-    outer_wires = []
-    for i in range(1, sections + 1):
-        theta = 2.0 * math.pi * i / sections
-        radius = a_exit * math.sqrt(theta / (2.0 * math.pi))
-        center = cq.Vector(
-            casing_r * math.cos(theta), casing_r * math.sin(theta), z_mid
-        )
-        normal = cq.Vector(-math.sin(theta), math.cos(theta), 0.0)
-        fluid_wires.append(cq.Wire.makeCircle(radius, center, normal))
-        outer_wires.append(
-            cq.Wire.makeCircle(radius + t_wall, center, normal)
-        )
-    fluid_scroll = cq.Solid.makeLoft(fluid_wires, True)
-    outer_scroll = cq.Solid.makeLoft(outer_wires, True)
-
-    port_d = ports_comp.get("outlet_equivalent_diameter_m")
-    if port_d is None or port_d <= 0.0:
-        raise ValueError(
-            "volute outlet port diameter missing from the pump manifest"
-        )
-    outlet_fluid = cq.Solid.makeCylinder(
-        0.5 * _mm(port_d), 3.0 * a_exit,
-        cq.Vector(casing_r, 0.0, z_mid), cq.Vector(0.0, 1.0, 0.0),
-    )
+    outer_scroll = _scroll_loft(cq, layout, t_wall)
     outlet_boss = cq.Solid.makeCylinder(
-        0.5 * _mm(port_d) + t_wall, 3.0 * a_exit,
-        cq.Vector(casing_r, 0.0, z_mid), cq.Vector(0.0, 1.0, 0.0),
+        port_r + t_wall, 3.0 * a_exit,
+        cq.Vector(layout["exit_centreline_radius_mm"], 0.0, z_mid),
+        cq.Vector(0.0, 1.0, 0.0),
     )
-
-    inlet_d = ports_comp.get("inlet_diameter_m")
-    if inlet_d is None or inlet_d <= 0.0:
-        raise ValueError("pump casing inlet diameter missing from manifest")
-    inlet_r = 0.5 * _mm(inlet_d)
-    inlet_bore_r = inlet_r + _ROTOR_STATOR_RADIAL_CLEARANCE_MM
-    outer_cover_r = casing_r + t_wall
-    front_cover = _washer(
-        cq, inlet_bore_r, outer_cover_r,
-        -b_v - 2.0 * t_wall, -b_v - t_wall,
-    )
+    body_r = layout["base_circle_radius_mm"] + t_wall
     shaft_r = (
         0.5 * _mm(shaft_comp["diameter_m"])
         + _MOTOR_SHAFT_RADIAL_CLEARANCE_MM
-        if shaft_comp else inlet_r
+        if shaft_comp else inlet_bore_r - clearance
     )
-    back_cover = _washer(
-        cq, shaft_r, outer_cover_r, t_wall, 2.0 * t_wall,
+    front_cover = _washer(
+        cq, inlet_bore_r, body_r, -b_v - 2.0 * t_wall, -b_v - t_wall,
+    )
+    back_cover = _washer(cq, shaft_r, body_r, t_wall, 2.0 * t_wall)
+    # Stator wall between the covers, from the stator-ring pocket out to the
+    # base circle: without it the scroll was open to an unbounded cavity.
+    # Vaneless: no ring part, so the wall runs in to the impeller tip and the
+    # rotor pocket / b_v-wide passage cut it back to the vaneless walls.
+    wall_inner = (
+        outer + clearance if layout["vaned"]
+        else layout["impeller_tip_radius_mm"]
+    )
+    stator_wall = _washer(
+        cq, wall_inner, body_r, -b_v - t_wall, t_wall,
     )
     inlet_boss = _washer(
         cq, inlet_bore_r, inlet_bore_r + t_wall,
         -b_v - 4.0 * t_wall, -b_v - t_wall,
     )
-    inlet_fluid = _cylinder(
-        cq, inlet_bore_r,
-        -b_v - 4.1 * t_wall, -b_v + 0.5 * t_wall,
-    )
-
     material = _fuse_all(
-        shell,
+        stator_wall,
         [outer_scroll, outlet_boss, front_cover, back_cover, inlet_boss],
     )
-    # Seat the separately exported diffuser with positive radial/axial
-    # clearance.  This envelope also joins the impeller cavity/inlet to the
-    # collecting scroll; it is intentionally an assembly-clearance/flow
-    # envelope, not a claim that the vane metal itself is fluid.
-    diffuser_clearance = _ROTOR_STATOR_RADIAL_CLEARANCE_MM
-    diffuser_pocket = _washer(
-        cq,
-        max(_mm(ring_comp["inner_radius_m"]) - diffuser_clearance, 0.0),
-        _mm(ring_comp["outer_radius_m"]) + diffuser_clearance,
-        -b_v - t_wall - diffuser_clearance,
-        t_wall + diffuser_clearance,
-    )
-    rotor_pocket = _cylinder(
-        cq,
-        _mm(ring_comp["inner_radius_m"])
-        + _ROTOR_STATOR_RADIAL_CLEARANCE_MM,
-        -b_v - 4.1 * t_wall,
-        t_wall + diffuser_clearance,
-    )
-    flow_passage = fluid_scroll.fuse(
-        outlet_fluid, inlet_fluid, rotor_pocket, diffuser_pocket
+    flow_passage = prim["scroll"].fuse(
+        prim["slot"], prim["outlet"], prim["inlet"], prim["rotor"],
+        prim["diffuser"],
     )
     if not flow_passage.isValid() or len(flow_passage.Solids()) != 1:
         raise RuntimeError(
@@ -562,14 +856,10 @@ def build_volute_casing(
             "connected valid passage"
         )
     casing = material.cut(flow_passage)
-    # Outer-scroll loft sections can bulge across the axis above/below the
-    # main cover planes.  Maintain a shaft corridor through the complete
-    # scroll envelope, not just through the rear cover washer.
+    # Keep a shaft corridor through the complete scroll envelope, not just
+    # through the rear cover washer.
     shaft_corridor = _cylinder(
-        cq,
-        shaft_r,
-        z_mid - a_exit - 2.0 * t_wall,
-        z_mid + a_exit + 2.0 * t_wall,
+        cq, shaft_r, z_mid - a_exit - 2.0 * t_wall, z_mid + a_exit + 2.0 * t_wall,
     )
     casing = casing.cut(shaft_corridor)
     if not casing.isValid() or len(casing.Solids()) != 1:
@@ -583,58 +873,26 @@ def _volute_flow_envelope(
     cq, ring_comp, ports_comp, *, sections: int = 24
 ):
     """Rebuild the connected inlet-to-outlet void used by the casing."""
-    casing_r = _mm(ring_comp["casing_inner_radius_m"])
-    t_wall = _mm(ring_comp["casing_wall_thickness_m"])
-    b_v = _mm(ring_comp["axial_width_m"])
-    exit_area_mm2 = float(ring_comp["volute_exit_area_m2"]) * _M_TO_MM ** 2
-    a_exit = math.sqrt(exit_area_mm2 / math.pi)
-    z_mid = -0.5 * b_v
-    wires = []
-    for i in range(1, sections + 1):
-        theta = 2.0 * math.pi * i / sections
-        radius = a_exit * math.sqrt(theta / (2.0 * math.pi))
-        center = cq.Vector(
-            casing_r * math.cos(theta), casing_r * math.sin(theta), z_mid
-        )
-        normal = cq.Vector(-math.sin(theta), math.cos(theta), 0.0)
-        wires.append(cq.Wire.makeCircle(radius, center, normal))
-    scroll = cq.Solid.makeLoft(wires, True)
-    outlet = cq.Solid.makeCylinder(
-        0.5 * _mm(ports_comp["outlet_equivalent_diameter_m"]),
-        3.0 * a_exit,
-        cq.Vector(casing_r, 0.0, z_mid),
-        cq.Vector(0.0, 1.0, 0.0),
+    prim = _casing_flow_primitives(cq, ring_comp, ports_comp, sections=sections)
+    layout = prim["layout"]
+    passage = prim["scroll"].fuse(
+        prim["slot"], prim["outlet"], prim["inlet"], prim["rotor"],
+        prim["diffuser"],
     )
-    inlet_bore_r = (
-        0.5 * _mm(ports_comp["inlet_diameter_m"])
-        + _ROTOR_STATOR_RADIAL_CLEARANCE_MM
-    )
-    inlet = _cylinder(
-        cq, inlet_bore_r, -b_v - 4.1 * t_wall, -b_v + 0.5 * t_wall
-    )
-    inner = _mm(ring_comp["inner_radius_m"])
-    outer = _mm(ring_comp["outer_radius_m"])
-    clearance = _ROTOR_STATOR_RADIAL_CLEARANCE_MM
-    rotor = _cylinder(
-        cq, inner + clearance,
-        -b_v - 4.1 * t_wall, t_wall + clearance,
-    )
-    diffuser = _washer(
-        cq, max(inner - clearance, 0.0), outer + clearance,
-        -b_v - t_wall - clearance, t_wall + clearance,
-    )
-    passage = scroll.fuse(outlet, inlet, rotor, diffuser)
     return passage, {
-        "scroll": scroll,
-        "outlet": outlet,
-        "inlet": inlet,
-        "rotor": rotor,
-        "diffuser": diffuser,
-        "a_exit_mm": a_exit,
-        "z_mid_mm": z_mid,
-        "casing_radius_mm": casing_r,
-        "wall_mm": t_wall,
-        "vane_width_mm": b_v,
+        "scroll": prim["scroll"],
+        "slot": prim["slot"],
+        "outlet": prim["outlet"],
+        "inlet": prim["inlet"],
+        "rotor": prim["rotor"],
+        "diffuser": prim["diffuser"],
+        "a_exit_mm": layout["a_exit_mm"],
+        "z_mid_mm": layout["z_mid_mm"],
+        "casing_radius_mm": layout["exit_centreline_radius_mm"],
+        "base_circle_radius_mm": layout["base_circle_radius_mm"],
+        "wall_mm": layout["wall_mm"],
+        "vane_width_mm": layout["vane_width_mm"],
+        "layout": layout,
     }
 
 
@@ -809,9 +1067,9 @@ def build_split_volute_casing(
         raise RuntimeError("split volute casing did not produce two valid halves")
     layout.update({
         "parting_plane_z_mm": z_mid,
-        "jointed_volume_mm3": float(abs(jointed.Volume())),
-        "body_volume_mm3": float(abs(body.Volume())),
-        "cover_volume_mm3": float(abs(cover.Volume())),
+        "jointed_volume_mm3": _precise_volume(jointed),
+        "body_volume_mm3": _precise_volume(body),
+        "cover_volume_mm3": _precise_volume(cover),
         "minimum_scroll_section_diameter_mm": 2.0 * a_exit / math.sqrt(sections),
         "selected_machining_tool_diameter_mm": _mm(
             joint.get("selected_scroll_tool_diameter_m") or 5.0e-4
@@ -825,58 +1083,33 @@ def audit_volute_flow_passage(
 ) -> dict[str, Any]:
     """Classify continuity of the casing's inlet-to-outlet void envelope.
 
-    This repeats the inexpensive construction primitives used by
+    This rebuilds the construction primitives used by
     :func:`build_volute_casing` and reports each required positive-volume
     handoff.  It deliberately checks the *void envelope*; impeller/diffuser
     blade-to-blade area and hydraulic loss still require CFD/cold flow.
     """
-    casing_r = _mm(ring_comp["casing_inner_radius_m"])
-    t_wall = _mm(ring_comp["casing_wall_thickness_m"])
-    b_v = _mm(ring_comp["axial_width_m"])
-    exit_area_mm2 = float(ring_comp["volute_exit_area_m2"]) * _M_TO_MM ** 2
-    a_exit = math.sqrt(exit_area_mm2 / math.pi)
-    z_mid = -0.5 * b_v
-    wires = []
-    for i in range(1, sections + 1):
-        theta = 2.0 * math.pi * i / sections
-        radius = a_exit * math.sqrt(theta / (2.0 * math.pi))
-        center = cq.Vector(
-            casing_r * math.cos(theta), casing_r * math.sin(theta), z_mid
-        )
-        normal = cq.Vector(-math.sin(theta), math.cos(theta), 0.0)
-        wires.append(cq.Wire.makeCircle(radius, center, normal))
-    scroll = cq.Solid.makeLoft(wires, True)
-    outlet = cq.Solid.makeCylinder(
-        0.5 * _mm(ports_comp["outlet_equivalent_diameter_m"]),
-        3.0 * a_exit,
-        cq.Vector(casing_r, 0.0, z_mid),
-        cq.Vector(0.0, 1.0, 0.0),
-    )
-    inlet_bore_r = (
-        0.5 * _mm(ports_comp["inlet_diameter_m"])
-        + _ROTOR_STATOR_RADIAL_CLEARANCE_MM
-    )
-    inlet = _cylinder(
-        cq, inlet_bore_r, -b_v - 4.1 * t_wall, -b_v + 0.5 * t_wall
-    )
-    inner = _mm(ring_comp["inner_radius_m"])
-    outer = _mm(ring_comp["outer_radius_m"])
-    clearance = _ROTOR_STATOR_RADIAL_CLEARANCE_MM
-    rotor = _cylinder(
-        cq, inner + clearance,
-        -b_v - 4.1 * t_wall, t_wall + clearance,
-    )
-    diffuser = _washer(
-        cq, max(inner - clearance, 0.0), outer + clearance,
-        -b_v - t_wall - clearance, t_wall + clearance,
-    )
+    prim = _casing_flow_primitives(cq, ring_comp, ports_comp, sections=sections)
     handoffs = {
-        "inlet_to_impeller_mm3": float(inlet.intersect(rotor).Volume()),
-        "impeller_to_diffuser_mm3": float(rotor.intersect(diffuser).Volume()),
-        "diffuser_to_scroll_mm3": float(diffuser.intersect(scroll).Volume()),
-        "scroll_to_outlet_mm3": float(scroll.intersect(outlet).Volume()),
+        "inlet_to_impeller_mm3": float(
+            prim["inlet"].intersect(prim["rotor"]).Volume()
+        ),
+        "impeller_to_diffuser_mm3": float(
+            prim["rotor"].intersect(prim["diffuser"]).Volume()
+        ),
+        "diffuser_to_collector_slot_mm3": float(
+            prim["diffuser"].intersect(prim["slot"]).Volume()
+        ),
+        "collector_slot_to_scroll_mm3": float(
+            prim["slot"].intersect(prim["scroll"]).Volume()
+        ),
+        "scroll_to_outlet_mm3": float(
+            prim["scroll"].intersect(prim["outlet"]).Volume()
+        ),
     }
-    passage = scroll.fuse(outlet, inlet, rotor, diffuser)
+    passage = prim["scroll"].fuse(
+        prim["slot"], prim["outlet"], prim["inlet"], prim["rotor"],
+        prim["diffuser"],
+    )
     connected = (
         passage.isValid()
         and len(passage.Solids()) == 1
@@ -893,12 +1126,348 @@ def audit_volute_flow_passage(
     }
 
 
+def _meridional_half_plane(cq, theta: float, r_min_mm: float, extent_mm: float):
+    """Planar rectangle in the half-plane at ``theta`` for r >= r_min."""
+    c, s = math.cos(theta), math.sin(theta)
+    r0, r1, z = float(r_min_mm), float(extent_mm), float(extent_mm)
+    pts = [
+        cq.Vector(r0 * c, r0 * s, -z), cq.Vector(r1 * c, r1 * s, -z),
+        cq.Vector(r1 * c, r1 * s, z), cq.Vector(r0 * c, r0 * s, z),
+    ]
+    return cq.Face.makeFromWires(cq.Wire.makePolygon(pts, close=True))
+
+
+def audit_volute_scroll_placement(
+    cq,
+    scroll,
+    layout: dict[str, Any],
+    *,
+    stations: int = _SCROLL_GATE_STATIONS,
+    casing_parts: list | None = None,
+) -> dict[str, Any]:
+    """IBR-48 gate: the collecting scroll clears the stator and keeps A(theta).
+
+    Measured on the scroll solid that is subtracted from the casing, sliced
+    by meridional half-planes from the first scroll station to the exit:
+
+    * ``inner_radius`` - the section's minimum distance to the shaft axis -
+      must be >= ``required_min_radius_mm`` (1.05 r4 with vanes, SP-8109
+      PDF p. 87; r4 vaneless) at every station;
+    * the section area *outside* the required radius - the part that
+      actually collects downstream of the stator - must equal the design
+      A(theta) = A_exit theta / 2 pi within ``_SCROLL_AREA_REL_TOL``.
+
+    With ``casing_parts`` (the built body/cover), point probes confirm on the
+    built casing that each section centroid is void, and that metal fills the
+    band between the stator-ring pocket and the required radius outside the
+    collector slot (the zone the old scroll hollowed out).
+    """
+    r_req = float(layout["required_min_radius_mm"])
+    a_exit = float(layout["a_exit_mm"])
+    first = float(layout["first_station_theta_rad"])
+    extent = 4.0 * (r_req + 2.0 * a_exit + 10.0)
+    axis = cq.Edge.makeLine(cq.Vector(0, 0, -extent), cq.Vector(0, 0, extent))
+    rows = []
+    for k in range(stations + 1):
+        theta = first + (2.0 * math.pi - first) * k / stations
+        full = scroll.intersect(_meridional_half_plane(cq, theta, 0.0, extent))
+        area_full = float(full.Area())
+        inner_r = float(full.distance(axis))
+        if inner_r >= r_req:
+            area_beyond = area_full  # the whole section lies outside r_req
+        else:
+            area_beyond = float(scroll.intersect(
+                _meridional_half_plane(cq, theta, r_req, extent)
+            ).Area())
+        design = layout["exit_area_mm2"] * theta / (2.0 * math.pi)
+        rows.append({
+            "theta_deg": math.degrees(theta),
+            "inner_radius_mm": inner_r,
+            "section_area_mm2": area_full,
+            "collecting_area_mm2": area_beyond,
+            "design_area_mm2": design,
+            "collecting_area_ratio": area_beyond / max(design, 1.0e-12),
+            "centroid": full.Center() if area_full > 0.0 else None,
+        })
+    clearance = min(row["inner_radius_mm"] for row in rows) - r_req
+    worst_ratio = max(
+        abs(row["collecting_area_ratio"] - 1.0) for row in rows
+    )
+    clearance_ok = clearance >= -_SCROLL_RADIUS_ABS_TOL_MM
+    area_ok = worst_ratio <= _SCROLL_AREA_REL_TOL
+
+    probes: dict[str, Any] = {"evaluated": False}
+    probes_ok = True
+    if casing_parts:
+        def _in_metal(vec) -> bool:
+            return any(part.isInside(vec, 1.0e-4) for part in casing_parts)
+
+        void_misses = 0
+        metal_misses = 0
+        metal_checked = 0
+        r_pocket = (
+            float(layout["upstream_outlet_radius_mm"])
+            + _ROTOR_STATOR_RADIAL_CLEARANCE_MM
+        )
+        r_probe = 0.5 * (r_pocket + r_req)
+        b_v = float(layout["vane_width_mm"])
+        z_mid = float(layout["z_mid_mm"])
+        z_off = 0.5 * b_v + 0.5 * float(layout["wall_mm"])
+        for row in rows[::4]:
+            centroid = row["centroid"]
+            if centroid is not None and _in_metal(centroid):
+                void_misses += 1
+            if r_probe > r_pocket + 1.0e-3:
+                theta = math.radians(row["theta_deg"])
+                for z in (z_mid - z_off, z_mid + z_off):
+                    metal_checked += 1
+                    vec = cq.Vector(
+                        r_probe * math.cos(theta), r_probe * math.sin(theta), z
+                    )
+                    if not _in_metal(vec):
+                        metal_misses += 1
+        probes_ok = void_misses == 0 and metal_misses == 0
+        probes = {
+            "evaluated": True,
+            "scroll_centroids_in_metal": void_misses,
+            "stator_band_probe_radius_mm": r_probe,
+            "stator_band_probes": metal_checked,
+            "stator_band_probes_not_metal": metal_misses,
+        }
+    passed = bool(clearance_ok and area_ok and probes_ok)
+    for row in rows:
+        row.pop("centroid", None)
+    return {
+        "passed": passed,
+        "status": "pass" if passed else "fail",
+        "required_min_radius_mm": r_req,
+        "required_min_radius_rule": layout.get("required_min_radius_rule") or (
+            "1.05 x vaned-diffuser exit radius (NASA SP-8109 sec. 3.4.1.2.2, "
+            "PDF p. 87)" if layout.get("vaned") else
+            "vaneless stator-ring exit radius"
+        ),
+        "upstream_outlet_radius_mm": layout["upstream_outlet_radius_mm"],
+        "impeller_tip_radius_mm": layout["impeller_tip_radius_mm"],
+        "base_circle_radius_mm": layout.get("base_circle_radius_mm"),
+        "min_inner_radius_mm": clearance + r_req,
+        "min_clearance_to_required_mm": clearance,
+        "min_inner_radius_minus_impeller_tip_mm": (
+            clearance + r_req - layout["impeller_tip_radius_mm"]
+        ),
+        "clearance_passed": bool(clearance_ok),
+        "max_collecting_area_error": worst_ratio,
+        "area_tolerance": _SCROLL_AREA_REL_TOL,
+        "area_passed": bool(area_ok),
+        "casing_probes": probes,
+        "stations": rows,
+        "model": "meridional_sections_of_built_scroll_void",
+        "basis": {
+            "required_min_radius": "rule (SP-8109 PDF p. 87)",
+            "area_schedule": "rule (SP-8109 constant mean velocity, PDF p. 59)",
+            "tolerances": "judgment (segmented smooth-loft interpolation < 0.4 %)",
+        },
+    }
+
+
+def _vane_side_face_length_mm(vane, height_mm: float, r3: float, r4: float):
+    """Mean-line length of a prismatic vane from its side-face area.
+
+    Side faces are the vertical faces that are not the clipped end faces on
+    the r3/r4 circles; for a thin prism of height h their area is ~2 L h, so
+    the estimate needs no thickness input.
+    """
+    side_area = 0.0
+    for face in vane.Faces():
+        normal = face.normalAt()
+        if abs(normal.z) > 0.5:
+            continue  # top/bottom caps
+        radii = [math.hypot(v.X, v.Y) for v in face.Vertices()]
+        if radii and (
+            all(abs(r - r3) < 1.0e-4 for r in radii)
+            or all(abs(r - r4) < 1.0e-4 for r in radii)
+        ):
+            continue  # band-clipped ends lie on the r3 / r4 circles
+        side_area += float(face.Area())
+    return side_area / (2.0 * height_mm)
+
+
+def audit_diffuser_vane_geometry(
+    cq, ring, layout: dict[str, Any], *, impeller_blade_count: int | None = None,
+    design_throat_area_mm2: float | None = None,
+) -> dict[str, Any]:
+    """IBR-48 gate: vanes span the diffuser annulus at the design angle.
+
+    Measured on the built diffuser ring between its side plates:
+
+    * one separate vane solid per vane (no vane-vane interference) and a
+      positive minimum gap between neighbours;
+    * mean-line radial coverage = L sin(beta3) / (r4 - r3) >= 0.98 for every
+      vane, with L from the vane's side-face area (thickness-independent);
+    * each vane touches both the r3 and r4 circles;
+    * the built inlet angle (log-spiral fit through the vane's centroid
+      track) matches the design beta3.
+
+    Advisory (reported, not gating): SP-8109 vane count "usually the prime
+    number nearest the number of impeller blades" (PDF p. 87), r4/r3 <= 1.4,
+    solidity, and the built throat area against the meanline throat area.
+    """
+    vane_count = int(layout.get("vane_count") or 0)
+    if vane_count <= 0:
+        return {
+            "passed": True,
+            "status": "not_applicable_vaneless",
+            "vane_count": 0,
+            "radius_ratio_r4_r3": layout.get("radius_ratio_r4_r3"),
+        }
+    r3 = float(layout["inlet_radius_mm"])
+    r4 = float(layout["outlet_radius_mm"])
+    b_v = float(layout["vane_width_mm"])
+    beta_design = float(layout["inlet_angle_deg"])
+    dz = 0.05 * b_v
+    height = b_v - 2.0 * dz
+    slab = _washer(cq, max(r3 - 1.0, 0.0), r4 + 1.0, -b_v + dz, -dz)
+    vanes = list(ring.intersect(slab).Solids())
+    axis = cq.Edge.makeLine(cq.Vector(0, 0, -10.0 * b_v),
+                            cq.Vector(0, 0, 10.0 * b_v))
+    records = []
+    for vane in vanes:
+        length = _vane_side_face_length_mm(vane, height, r3, r4)
+        r_max = 0.0
+        for edge in vane.Edges():
+            for i in range(9):
+                p = edge.positionAt(i / 8.0)
+                r_max = max(r_max, math.hypot(p.x, p.y))
+        centre = vane.Center()
+        records.append({
+            "angle_deg": math.degrees(math.atan2(centre.y, centre.x)) % 360.0,
+            "volume_mm3": float(vane.Volume()),
+            "mean_line_length_mm": length,
+            "radial_coverage": (
+                length * math.sin(math.radians(beta_design)) / (r4 - r3)
+            ),
+            "min_radius_mm": float(vane.distance(axis)),
+            "max_radius_mm": r_max,
+        })
+    order = sorted(range(len(vanes)), key=lambda i: records[i]["angle_deg"])
+    gaps = []
+    if len(vanes) > 1:
+        for j, i in enumerate(order):
+            nxt = order[(j + 1) % len(order)]
+            gaps.append(float(vanes[i].distance(vanes[nxt])))
+    min_gap = min(gaps) if gaps else 0.0
+
+    # Built inlet angle: centroid track of the first vane through thin rings.
+    beta_built = None
+    if vanes:
+        vane0 = vanes[order[0]]
+        track = []
+        dr = 0.04 * (r4 - r3)
+        for frac in (0.15, 0.3, 0.45, 0.6, 0.75, 0.9):
+            r_j = r3 + frac * (r4 - r3)
+            piece = vane0.intersect(
+                _washer(cq, r_j - dr, r_j + dr, -b_v, 0.0)
+            )
+            if piece.Volume() <= 0.0:
+                continue
+            c = piece.Center()
+            track.append((math.log(math.hypot(c.x, c.y)),
+                          math.atan2(c.y, c.x)))
+        if len(track) >= 3:
+            thetas = [track[0][1]]
+            for _, th in track[1:]:
+                while th - thetas[-1] > math.pi:
+                    th -= 2.0 * math.pi
+                while th - thetas[-1] < -math.pi:
+                    th += 2.0 * math.pi
+                thetas.append(th)
+            xs = [lnr for lnr, _ in track]
+            mx = sum(xs) / len(xs)
+            my = sum(thetas) / len(thetas)
+            slope = sum((x - mx) * (y - my) for x, y in zip(xs, thetas)) / max(
+                sum((x - mx) ** 2 for x in xs), 1e-18
+            )
+            # theta = ln(r) / tan(beta)  ->  beta = atan(1 / slope)
+            beta_built = (
+                math.degrees(math.atan2(1.0, slope)) if slope != 0.0 else 90.0
+            )
+
+    coverage_min = min((r["radial_coverage"] for r in records), default=0.0)
+    span_ok = all(
+        r["min_radius_mm"] <= r3 + 1.0e-2 and r["max_radius_mm"] >= r4 - 1.0e-2
+        for r in records
+    )
+    count_ok = len(vanes) == vane_count
+    angle_ok = (
+        beta_built is not None
+        and abs(beta_built - beta_design) <= _VANE_ANGLE_ABS_TOL_DEG
+    )
+    passed = bool(
+        count_ok and min_gap > _VANE_MIN_GAP_MM and span_ok
+        and coverage_min >= _VANE_COVERAGE_MIN and angle_ok
+    )
+    built_throat = vane_count * min_gap * b_v
+    advisory: dict[str, Any] = {
+        "radius_ratio_r4_r3": r4 / r3,
+        "radius_ratio_within_sp8109_1p4": r4 / r3 <= 1.4,
+        "solidity_mean_line_over_mid_pitch": (
+            layout.get("solidity_mean_line_over_mid_pitch")
+        ),
+        "built_throat_area_mm2": built_throat,
+    }
+    if design_throat_area_mm2:
+        advisory["design_throat_area_mm2"] = design_throat_area_mm2
+        advisory["built_over_design_throat_area"] = (
+            built_throat / design_throat_area_mm2
+        )
+        advisory["throat_note"] = (
+            "meanline throat = max(1.15 Q/cm2, 0.35 A_imp) is a meridional-"
+            "velocity area; vanes at the SP-8109 flow angle pass at most "
+            "2 pi r3 b3 sin(beta3).  Owner decision: size the throat from "
+            "the SP-8109 fig. 25 velocity ratio (PDF p. 55)."
+        )
+    if impeller_blade_count:
+        z2 = int(impeller_blade_count)
+        primes = [
+            n for n in range(2, 4 * z2 + 3)
+            if all(n % d for d in range(2, int(n ** 0.5) + 1))
+        ]
+        best = min(abs(n - z2) for n in primes)
+        nearest = [n for n in primes if abs(n - z2) == best]
+        advisory["impeller_blade_count"] = z2
+        advisory["sp8109_prime_nearest_impeller_blades"] = nearest
+        advisory["vane_count_matches_sp8109_rule"] = vane_count in nearest
+    return {
+        "passed": passed,
+        "status": "pass" if passed else "fail",
+        "vane_count": vane_count,
+        "separate_vane_solids": len(vanes),
+        "no_vane_vane_interference": bool(count_ok and min_gap > 0.0),
+        "min_vane_gap_mm": min_gap,
+        "inlet_radius_mm": r3,
+        "outlet_radius_mm": r4,
+        "min_radial_coverage": coverage_min,
+        "coverage_threshold": _VANE_COVERAGE_MIN,
+        "spans_r3_to_r4": bool(span_ok),
+        "design_inlet_angle_deg": beta_design,
+        "built_inlet_angle_deg": beta_built,
+        "angle_tolerance_deg": _VANE_ANGLE_ABS_TOL_DEG,
+        "vanes": records,
+        "advisory": advisory,
+        "model": "built_ring_between_side_plates",
+        "basis": {
+            "inlet_angle": "rule (SP-8109 PDF p. 57: beta3 = entering flow)",
+            "full_span": "SP-8109 fig. 27(b) (PDF p. 57) vanes R3 -> R4",
+            "tolerances": "judgment",
+        },
+    }
+
+
 def audit_split_casing_manufacturability(
     body, cover, layout: dict[str, Any], ring_comp, ports_comp
 ) -> dict[str, Any]:
     """Gate the bounded claims made by the separable casing topology."""
     overlap = float(abs(body.intersect(cover).Volume()))
-    summed = float(abs(body.Volume()) + abs(cover.Volume()))
+    summed = _precise_volume(body) + _precise_volume(cover)
     reference = max(float(layout["jointed_volume_mm3"]), 1e-12)
     closure = abs(summed - reference) / reference
     joint = ring_comp.get("split_casing_joint") or {}
@@ -1075,9 +1644,15 @@ def build_pump_parts(
         parts["inducer"] = inducer.translate(cq.Vector(0, 0, z_le))
 
     if "diffuser_volute" in comp:
-        parts["diffuser_ring"] = build_diffuser_ring(
-            cq, comp["diffuser_volute"]
-        )
+        if int(comp["diffuser_volute"].get("vane_count") or 0) > 0:
+            parts["diffuser_ring"] = build_diffuser_ring(
+                cq, comp["diffuser_volute"]
+            )
+        else:
+            notes.append(
+                f"{role}: vaneless stator; the casing covers form the "
+                "vaneless passage (no diffuser_ring part)"
+            )
         body, cover, split_layout = build_split_volute_casing(
             cq, comp["diffuser_volute"], comp["ports"], shaft_comp
         )
@@ -1095,9 +1670,46 @@ def build_pump_parts(
             )
         parts["volute_body"] = body
         parts["volute_front_cover"] = cover
+        # IBR-48 stator gates on the built solids (fail closed).
+        ring_comp = comp["diffuser_volute"]
+        scroll_layout = _scroll_layout_mm(ring_comp)
+        scroll_gate = audit_volute_scroll_placement(
+            cq,
+            _scroll_loft(cq, scroll_layout),
+            scroll_layout,
+            casing_parts=[body, cover],
+        )
+        if not scroll_gate["passed"]:
+            raise RuntimeError(
+                f"{role} volute scroll placement gate failed: "
+                f"{ {k: v for k, v in scroll_gate.items() if k != 'stations'} }"
+            )
+        vane_layout = _diffuser_vane_layout(ring_comp)
+        throat = ring_comp.get("throat_area_m2")
+        vane_gate = audit_diffuser_vane_geometry(
+            cq,
+            parts.get("diffuser_ring"),
+            vane_layout,
+            impeller_blade_count=impeller_comp.get("blade_count"),
+            design_throat_area_mm2=(
+                float(throat) * _M_TO_MM ** 2 if throat else None
+            ),
+        )
+        if not vane_gate["passed"]:
+            raise RuntimeError(
+                f"{role} diffuser vane geometry gate failed: "
+                f"{ {k: v for k, v in vane_gate.items() if k != 'vanes'} }"
+            )
         if build_diagnostics is not None:
             build_diagnostics["split_casing_layout"] = split_layout
             build_diagnostics["split_casing_manufacturability"] = split_gate
+            build_diagnostics["volute_scroll_placement"] = scroll_gate
+            build_diagnostics["diffuser_vane_geometry"] = vane_gate
+            build_diagnostics["volute_layout"] = {
+                **scroll_layout,
+                "design_layout": ring_comp.get("volute_layout"),
+            }
+            build_diagnostics["diffuser_vane_layout"] = vane_layout
 
     z_shaft_start = stations.get(
         "inlet_port", -0.55 * _mm(shaft_comp["span_m"])
@@ -1166,11 +1778,27 @@ def audit_pump_component_interference(parts: dict[str, Any]) -> dict[str, Any]:
     records: list[dict[str, Any]] = []
     maximum = 0.0
     tolerance = 1.0e-6  # mm^3, below machining/CAD kernel significance
+    boxes = {name: parts[name].BoundingBox() for name in names}
+
+    def _boxes_disjoint(a, b) -> bool:
+        return (
+            a.xmax < b.xmin or b.xmax < a.xmin
+            or a.ymax < b.ymin or b.ymax < a.ymin
+            or a.zmax < b.zmin or b.zmax < a.zmin
+        )
+
     for i, left in enumerate(names):
         for right in names[i + 1:]:
             try:
-                common = parts[left].intersect(parts[right])
-                volume = float(sum(abs(s.Volume()) for s in common.Solids()))
+                # Exact prefilter: disjoint bounding boxes share no volume.
+                if _boxes_disjoint(boxes[left], boxes[right]):
+                    volume, method = 0.0, "bounding_boxes_disjoint"
+                else:
+                    common = parts[left].intersect(parts[right])
+                    volume = float(
+                        sum(abs(s.Volume()) for s in common.Solids())
+                    )
+                    method = "boolean_common"
             except Exception as exc:
                 return {
                     "passed": False,
@@ -1182,6 +1810,7 @@ def audit_pump_component_interference(parts: dict[str, Any]) -> dict[str, Any]:
             records.append({
                 "components": [left, right],
                 "overlap_mm3": volume,
+                "method": method,
                 "status": "pass" if volume <= tolerance else "fail",
             })
     return {
@@ -1490,6 +2119,14 @@ def export_pump_brep_package(
             diagnostics[f"{role}_split_casing_layout"] = build_gates[
                 "split_casing_layout"
             ]
+        for gate_key in ("volute_scroll_placement", "diffuser_vane_geometry"):
+            if gate_key in build_gates:
+                assembly_gates[f"{role}_{gate_key}"] = build_gates[gate_key]
+        for layout_key in ("volute_layout", "diffuser_vane_layout"):
+            if layout_key in build_gates:
+                # Layout/provenance records: no STEP "valid" key (the runner
+                # summary filters on it).
+                diagnostics[f"{role}_{layout_key}"] = build_gates[layout_key]
         assembly = cq.Assembly(name=f"{role}_pump")
         for name, solid in parts.items():
             _export_solid(f"{role}_{name}", solid, f"{role}_{name}")

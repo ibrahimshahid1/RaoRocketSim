@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
+from typing import Any
 
 from lrekit.components.electrical.technology import (
     DEFAULT_ELECTRIC_TECHNOLOGY,
@@ -1813,11 +1814,167 @@ def _solve_annular_eye_and_shaft(
     }
 
 
+# ---- collecting-volute placement (IBR-48) -------------------------------- #
+# The scroll used to be centred on a fixed ``casing_r = 0.68 D2`` (four
+# copies).  Its section a(theta) grew both ways about that circle, so for
+# every realistic exit area the scroll dug inside the vaned-diffuser exit
+# and, from b2/D2 ~ 0.02, inside the impeller tip itself (measured 2026-12-12,
+# IBR-48).  ``volute_scroll_layout`` is now the single source: the scroll
+# starts on a base circle derived from the upstream stator outlet and grows
+# outward from it.
+#
+# Diffuser (stator ring) exit radius as a fraction of D2, r4/r2 = 1.16.
+# basis: judgment (pre-existing layout value, now named); it lies inside the
+# SP-8109 sec. 3.4.1.2.2 rule "the exit radius of a ring of diffuser vanes
+# should not be greater than 1.4 times the inlet radius" (printed p. 75, PDF
+# p. 87 of propulsion_texts/fuel_pump_design/19740020848.pdf).
+DIFFUSER_EXIT_RADIUS_TO_D2 = 0.58
+SP8109_MAX_VANE_RING_RADIUS_RATIO = 1.4
+# basis: rule.  SP-8109 sec. 3.4.1.2.2 (printed p. 75, PDF p. 87): "If a
+# conical diffuser is used downstream, the vaned diffuser and volute tongue
+# should be separated by a radius ratio greater than 1.05 or the tongue should
+# virtually touch the diffuser".  The "large clearance" branch is taken
+# (also the sec. 3.4.1.3 stability advice, PDF p. 88); fairing a vane into
+# the tongue is an owner design option, not modelled.
+SP8109_VANED_DIFFUSER_TONGUE_RADIUS_RATIO = 1.05
+# basis: manufacturing limit (judgment value).  Cold-build radial clearance
+# that makes the SP-8109 inequality strict and keeps the scroll off the
+# stator-ring pocket; the same 0.15 mm the B-rep uses for every rotor/stator
+# fit (``brep._ROTOR_STATOR_RADIAL_CLEARANCE_MM``).
+VOLUTE_BASE_CIRCLE_BUILD_CLEARANCE = 0.15e-3
+
+
+def volute_scroll_layout(
+    impeller_diameter: float,
+    volute_exit_area: float,
+    vane_count: int,
+    *,
+    diffuser_exit_radius: float | None = None,
+    volumetric_flow: float | None = None,
+) -> dict[str, Any]:
+    """Single source of the collecting-scroll placement and area law.
+
+    Construction (SI metres):
+
+    * upstream outlet r_up = stator-ring exit radius r4 (the vaned diffuser
+      exit when ``vane_count > 0``; the vaneless side-plate ring exit
+      otherwise - the CAD always builds that ring to r4);
+    * required minimum scroll radius r_req = 1.05 r4 with vanes (SP-8109
+      rule above), r_req = r4 without (the scroll may not cut into the
+      stator-ring pocket; the SP-8109 fig. 24 impeller-to-tongue spacing is
+      an open check because the figure is not digitized);
+    * base circle r_b = r_req + build clearance;
+    * circular section of radius a(theta) = sqrt(A(theta)/pi), inner edge on
+      the base circle, centreline R_c(theta) = r_b + a(theta);
+    * A(theta) = A_exit theta / 2 pi - SP-8109's "constant mean velocity"
+      method (sec. 2.4.1.3.1, printed p. 47, PDF p. 59), c_v = Q / A_exit.
+
+    ``casing_radius_m`` (= R_c at the exit) keeps the historical meaning of
+    ``casing_inner_radius_m`` for the split joint, mount screen, hoop-stress
+    and mass consumers, so all four former ``0.68 D2`` sites stay consistent.
+    """
+    d2 = float(impeller_diameter)
+    if not (d2 > 0.0):
+        raise ValueError("volute layout requires a positive impeller diameter")
+    r2 = 0.5 * d2
+    r4 = (
+        float(diffuser_exit_radius) if diffuser_exit_radius is not None
+        else DIFFUSER_EXIT_RADIUS_TO_D2 * d2
+    )
+    a_exit = math.sqrt(max(float(volute_exit_area), 0.0) / math.pi)
+    vaned = int(vane_count or 0) > 0
+    if vaned:
+        required = SP8109_VANED_DIFFUSER_TONGUE_RADIUS_RATIO * r4
+        rule = (
+            "NASA SP-8109 sec. 3.4.1.2.2 (printed p. 75, PDF p. 87): vaned "
+            "diffuser to volute tongue radius ratio > 1.05"
+        )
+        required_basis = "rule"
+    else:
+        required = r4
+        rule = (
+            "scroll may not cut into the vaneless stator-ring pocket; SP-8109 "
+            "fig. 24 impeller-to-tongue spacing not evaluated (figure not "
+            "digitized)"
+        )
+        required_basis = "derived"
+    base = required + VOLUTE_BASE_CIRCLE_BUILD_CLEARANCE
+    centreline = base + a_exit
+    mean_velocity = (
+        float(volumetric_flow) / max(float(volute_exit_area), 1e-18)
+        if volumetric_flow is not None and volute_exit_area > 0.0 else None
+    )
+    return {
+        "model": "base_circle_circular_section_v1",
+        "upstream_outlet": (
+            "vaned_diffuser_exit" if vaned else "vaneless_stator_ring_exit"
+        ),
+        "impeller_tip_radius_m": r2,
+        "upstream_outlet_radius_m": r4,
+        "required_min_scroll_radius_m": required,
+        "required_min_scroll_radius_rule": rule,
+        "base_circle_radius_m": base,
+        "exit_section_radius_m": a_exit,
+        "exit_centreline_radius_m": centreline,
+        "casing_radius_m": centreline,
+        "outer_wetted_radius_m": base + 2.0 * a_exit,
+        "volute_exit_area_m2": float(volute_exit_area),
+        "design_mean_velocity_m_s": mean_velocity,
+        "area_schedule": (
+            "A(theta)=A_exit*theta/(2*pi); SP-8109 constant mean velocity "
+            "(sec. 2.4.1.3.1, PDF p. 59)"
+        ),
+        "section_shape": (
+            "circular (SP-8109 housing practice: circular section for minimum "
+            "volute separating force, PDF p. 63); inner edge on base circle"
+        ),
+        "provenance": {
+            "upstream_outlet_radius_m": {
+                "value": r4, "basis": "judgment",
+                "expr": f"{DIFFUSER_EXIT_RADIUS_TO_D2} * D2",
+                "valid_range": (
+                    f"r4/r3 <= {SP8109_MAX_VANE_RING_RADIUS_RATIO} "
+                    "(SP-8109 PDF p. 87)"
+                ),
+            },
+            "required_min_scroll_radius_m": {
+                "value": required, "basis": required_basis, "source": rule,
+            },
+            "base_circle_radius_m": {
+                "value": base, "basis": "manufacturing_limit",
+                "expr": "r_req + 0.15 mm cold-build clearance",
+            },
+            "exit_section_radius_m": {
+                "value": a_exit, "basis": "derived",
+                "expr": "sqrt(A_exit/pi); A_exit from _diffuser_volute_geometry",
+            },
+            "exit_centreline_radius_m": {
+                "value": centreline, "basis": "derived",
+                "expr": "r_b + a_exit",
+            },
+        },
+    }
+
+
+def _volute_layout_for(
+    impeller: CentrifugalPumpGeometry,
+    diffuser: DiffuserVoluteGeometry,
+    volumetric_flow: float | None = None,
+) -> dict[str, Any]:
+    return volute_scroll_layout(
+        impeller.impeller_diameter,
+        diffuser.volute_exit_area,
+        diffuser.vane_count,
+        volumetric_flow=volumetric_flow,
+    )
+
+
 def _casing_wall_thickness(
     impeller: CentrifugalPumpGeometry,
     spec: PumpSizingSpec,
     *,
     design_pressure: float | None = None,
+    casing_radius: float | None = None,
 ) -> float:
     empirical = max(
         spec.min_casing_wall_thickness,
@@ -1825,9 +1982,15 @@ def _casing_wall_thickness(
     )
     if design_pressure is None or design_pressure <= 0.0:
         return empirical
-    radius = 0.68 * impeller.impeller_diameter
+    if casing_radius is None or not (casing_radius > 0.0):
+        raise ValueError(
+            "pressure-loaded casing wall needs the volute_scroll_layout "
+            "casing radius"
+        )
     allowable = spec.casing_yield_strength / max(spec.structural_fos, 1e-9)
-    pressure_wall = float(design_pressure) * radius / max(allowable, 1e-9)
+    pressure_wall = (
+        float(design_pressure) * float(casing_radius) / max(allowable, 1e-9)
+    )
     return max(empirical, pressure_wall)
 
 
@@ -2256,13 +2419,17 @@ def _reference_geometry(
         if shaft_diameter is not None
         else _shaft_diameter(impeller, spec)
     )
-    casing_r = 0.68 * d2
+    volute = _volute_layout_for(
+        impeller, diffuser, getattr(ln, "volumetric_flow", None)
+    )
+    casing_r = volute["casing_radius_m"]
     casing_pressure = max(
         float(ln.required_outlet_pressure),
         float(ln.required_pressure_rise or 0.0),
     )
     casing_t = _casing_wall_thickness(
-        impeller, spec, design_pressure=casing_pressure
+        impeller, spec, design_pressure=casing_pressure,
+        casing_radius=casing_r,
     )
     length = max(1.8 * d2, inducer.diameter + d2)
     meridional = [
@@ -2270,7 +2437,8 @@ def _reference_geometry(
         {"station": "inducer_leading_edge", "x_m": -0.35 * length, "radius_m": 0.50 * inducer.diameter},
         {"station": "impeller_eye", "x_m": -0.08 * length, "radius_m": 0.50 * d1},
         {"station": "impeller_exit", "x_m": 0.0, "radius_m": 0.50 * d2},
-        {"station": "diffuser_exit", "x_m": 0.22 * length, "radius_m": 0.58 * d2},
+        {"station": "diffuser_exit", "x_m": 0.22 * length,
+         "radius_m": volute["upstream_outlet_radius_m"]},
         {"station": "volute_exit", "x_m": 0.40 * length, "radius_m": casing_r},
     ]
     if channel is None:
@@ -2370,6 +2538,15 @@ def _reference_geometry(
                 meanline.velocity_triangle.outlet_absolute_flow_angle_deg
                 if meanline is not None else None
             ),
+            # basis: judgment.  SP-8109 gives no diffuser-vane thickness
+            # rule; the stationary vanes take the impeller's solved exit
+            # blade thickness (itself floored by spec.min_blade_thickness,
+            # a manufacturing limit).  Replaces the 0.22 x pitch placeholder,
+            # which at the solved ~6 deg flow angle exceeded the flow-normal
+            # vane spacing and closed the passages once vanes span r3..r4.
+            "vane_thickness_m": impeller.blade_thickness,
+            "inlet_radius_m": 0.5 * d2,
+            "outlet_radius_m": volute["upstream_outlet_radius_m"],
         },
         volute_scroll={
             "reference_id": f"{role}.volute_scroll",
@@ -2379,7 +2556,15 @@ def _reference_geometry(
                 "constant_mean_velocity_screen"
             ),
             "diffusion_ratio": diffuser.diffusion_ratio,
+            # Historical key: since IBR-48 this is the scroll exit-section
+            # centreline radius from volute_scroll_layout (base circle +
+            # exit section radius), no longer a fixed 0.68 D2.
             "casing_inner_radius_m": casing_r,
+            "volute_base_circle_radius_m": volute["base_circle_radius_m"],
+            "volute_required_min_radius_m": (
+                volute["required_min_scroll_radius_m"]
+            ),
+            "volute_layout": volute,
             "casing_wall_thickness_m": casing_t,
             "design_pressure_pa": casing_pressure,
             "wall_sizing_model": (
@@ -2642,7 +2827,11 @@ def _thermal_stress_ledger(
             )
         )
     )
-    casing_radius = 0.68 * imp.impeller_diameter
+    if sizing.diffuser_volute is None:
+        return None
+    casing_radius = _volute_layout_for(
+        imp, sizing.diffuser_volute
+    )["casing_radius_m"]
     rotor_allow = spec.rotor_yield_strength / max(spec.structural_fos, 1e-9)
     casing_allow = spec.casing_yield_strength / max(spec.structural_fos, 1e-9)
     shear_allow = 0.35 * spec.rotor_yield_strength / max(spec.structural_fos, 1e-9)
@@ -2662,7 +2851,8 @@ def _thermal_stress_ledger(
     shaft_torsion = 16.0 * drv.torque / max(math.pi * shaft_d**3, 1e-18)
     casing_pressure = max(float(ln.required_outlet_pressure), float(ln.required_pressure_rise or 0.0))
     casing_t = _casing_wall_thickness(
-        imp, spec, design_pressure=casing_pressure
+        imp, spec, design_pressure=casing_pressure,
+        casing_radius=casing_radius,
     )
     casing_hoop = casing_pressure * casing_radius / max(casing_t, 1e-12)
     eye_area = math.pi * imp.inlet_diameter**2 / 4.0
@@ -2747,7 +2937,11 @@ def _estimate_component_masses(
         else _shaft_diameter(imp, spec, shaft_power=line.shaft_power)
     )
     length = max(1.8 * imp.impeller_diameter, ind.diameter + imp.impeller_diameter)
-    casing_r = 0.68 * imp.impeller_diameter
+    dif = line.diffuser_volute
+    if dif is None:
+        return {}
+    volute = _volute_layout_for(imp, dif)
+    casing_r = volute["casing_radius_m"]
     casing_t = float(
         line.reference_geometry.volute_scroll["casing_wall_thickness_m"]
         if line.reference_geometry is not None
@@ -2774,13 +2968,17 @@ def _estimate_component_masses(
     # A vaneless volute has no vane ring and therefore contributes no extra
     # metal beyond the casing already counted above; that is an exact zero, not
     # a missing estimate.
-    dif = line.diffuser_volute
     if dif is None:
         diffuser = None
     else:
         vane_count = int(getattr(dif, "vane_count", 0) or 0)
         vane_width = max(float(getattr(dif, "vane_width", 0.0) or 0.0), 0.0)
-        radial_gap = max(casing_r - 0.5 * imp.impeller_diameter, 0.0)
+        # The vanes span the stator ring r2..r4 (IBR-48), not the gap to the
+        # casing radius, which is now the scroll exit centreline.
+        radial_gap = max(
+            volute["upstream_outlet_radius_m"] - 0.5 * imp.impeller_diameter,
+            0.0,
+        )
         diffuser = rho * vane_count * vane_width * radial_gap * casing_t
 
     # ---- inlet / outlet port stubs --------------------------------------- #

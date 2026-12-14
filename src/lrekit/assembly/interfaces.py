@@ -308,12 +308,49 @@ class InterfaceGeometryResolution:
     pitch_requirement: float
     auto_sized_fields: dict[str, str] = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
+    # What ``chamber_outer_diameter`` (the flange bore / bolt-circle datum)
+    # was measured from: the bore plus one wall thickness (uniform wall), or
+    # the real outer diameter of a cooled liner+channel+jacket body at the
+    # joint (regen path, IBR-48 defect 4).
+    chamber_outer_diameter_basis: str = "bore_plus_wall_thickness"
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "InterfaceGeometryResolution":
+        """Rebuild a resolution from :meth:`to_dict` output (summary JSON)."""
+        return cls(
+            chamber_radius=float(data["chamber_radius_m"]),
+            chamber_outer_diameter=float(data["chamber_outer_diameter_m"]),
+            flange_outer_diameter=float(data["flange_outer_diameter_m"]),
+            flange_length=float(data["flange_length_m"]),
+            face_outer_diameter=float(data["injector_face_outer_diameter_m"]),
+            face_thickness=float(data["injector_face_thickness_m"]),
+            bolt_count=int(data["bolt_count"]),
+            bolt_circle_diameter=float(data["bolt_circle_diameter_m"]),
+            bolt_hole_diameter=float(data["bolt_hole_diameter_m"]),
+            bolt_diameter=(
+                None if data.get("bolt_diameter_m") is None
+                else float(data["bolt_diameter_m"])
+            ),
+            inner_edge_distance=float(data["inner_edge_distance_m"]),
+            outer_edge_distance=float(data["outer_edge_distance_m"]),
+            bolt_pitch=float(data["bolt_pitch_m"]),
+            edge_distance_requirement=float(data["edge_distance_requirement_m"]),
+            pitch_requirement=float(data["pitch_requirement_m"]),
+            auto_sized_fields=dict(data.get("auto_sized_fields") or {}),
+            notes=list(data.get("notes") or []),
+            chamber_outer_diameter_basis=str(
+                data.get(
+                    "chamber_outer_diameter_basis", "bore_plus_wall_thickness"
+                )
+            ),
+        )
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "model": "resolved_bolted_chamber_injector_interface",
             "chamber_radius_m": self.chamber_radius,
             "chamber_outer_diameter_m": self.chamber_outer_diameter,
+            "chamber_outer_diameter_basis": self.chamber_outer_diameter_basis,
             "flange_outer_diameter_m": self.flange_outer_diameter,
             "flange_length_m": self.flange_length,
             "injector_face_outer_diameter_m": self.face_outer_diameter,
@@ -432,6 +469,7 @@ def resolve_bolted_interface_geometry(
     pitch_factor: float = _DEFAULT_PITCH_FACTOR,
     joint_separation_factor: float = _DEFAULT_JOINT_SEPARATION_FACTOR,
     default_bolt_count: int = _DEFAULT_INTERFACE_BOLT_COUNT,
+    body_outer_diameter: float | None = None,
 ) -> InterfaceGeometryResolution:
     """Resolve matching chamber flange and injector-face dimensions.
 
@@ -440,6 +478,13 @@ def resolve_bolted_interface_geometry(
     explicit larger user values.  Strength is represented only through a
     first-pass bolt-count estimate when pressure and allowable data exist; the
     detailed joint check remains :func:`screen_injector_chamber_interface`.
+
+    ``body_outer_diameter`` is the real outer diameter of the chamber body at
+    the joint.  On the regen path that is liner + coolant channel + closeout
+    jacket, which is larger than ``2*(chamber_radius + wall_thickness)``; when
+    supplied it replaces that liner OD as the flange-bore / bolt-circle datum
+    (IBR-48 defect 4).  ``wall_thickness`` still drives only the flange-length
+    rule.  Omitting it keeps the uniform-wall behaviour unchanged.
     """
 
     r = _require_positive("chamber_radius", chamber_radius)
@@ -477,8 +522,23 @@ def resolve_bolted_interface_geometry(
     supplied_bolt_diameter = _optional_positive("bolt_diameter", bolt_diameter)
     chamber_d = 2.0 * r
     chamber_od = chamber_d + 2.0 * wall
+    od_basis = "bore_plus_wall_thickness"
     auto: dict[str, str] = {}
     notes: list[str] = []
+    body_od = _optional_positive("body_outer_diameter", body_outer_diameter)
+    if body_od is not None:
+        if body_od < chamber_od * (1.0 - 1.0e-12):
+            raise ValueError(
+                "body_outer_diameter is smaller than the bore plus the wall "
+                f"thickness ({body_od:.6g} m < {chamber_od:.6g} m)"
+            )
+        chamber_od = body_od
+        od_basis = "cooled_body_outer_diameter_at_joint"
+        notes.append(
+            "Flange bore and bolt circle are sized from the cooled body outer "
+            f"diameter {body_od*1e3:.3f} mm at the joint (liner + channel + "
+            "jacket), not the liner OD."
+        )
 
     def resolved(name: str, supplied, minimum: float, default: float | None = None) -> float:
         supplied_value = _optional_positive(name, supplied)
@@ -629,8 +689,81 @@ def resolve_bolted_interface_geometry(
         pitch_requirement=pitch_req,
         auto_sized_fields=auto,
         notes=notes,
+        chamber_outer_diameter_basis=od_basis,
     )
     return validate_bolted_interface_geometry(resolution)
+
+
+def resolve_cooled_body_interface_geometry(
+    *, wall_profile: Any, **kwargs: Any
+) -> InterfaceGeometryResolution:
+    """Resolve the bolted interface around a regen body's real outer radius.
+
+    The flange bore / bolt circle must clear the cooled body (liner + channel
+    + jacket) over the whole flange span ``[x_joint, x_joint + flange_length]``,
+    not the liner OD at one station (IBR-48 defect 4).  ``flange_length``
+    does not depend on the bore datum, so a second resolve with the span
+    maximum is consistent with the first.  All other keyword arguments go to
+    :func:`resolve_bolted_interface_geometry` unchanged.
+    """
+    from lrekit.components.cooling.profile import cooled_body_outer_radius
+
+    if "body_outer_diameter" in kwargs:
+        raise TypeError(
+            "body_outer_diameter is derived from wall_profile; do not pass both"
+        )
+    x_joint = float(np.min(np.asarray(wall_profile.x, dtype=float)))
+    joint_od = 2.0 * cooled_body_outer_radius(wall_profile, x_joint, x_joint)
+    resolution = resolve_bolted_interface_geometry(
+        body_outer_diameter=joint_od, **kwargs
+    )
+    span_od = 2.0 * cooled_body_outer_radius(
+        wall_profile, x_joint, x_joint + resolution.flange_length
+    )
+    if span_od > resolution.chamber_outer_diameter:
+        resolution = resolve_bolted_interface_geometry(
+            body_outer_diameter=span_od, **kwargs
+        )
+    return resolution
+
+
+def flange_body_clearance_gate(
+    resolution: InterfaceGeometryResolution,
+    body_outer_radius: float,
+) -> InterfaceGate:
+    """Gate: the bolt holes clear the chamber body by the edge-distance rule.
+
+    ``body_outer_radius`` is the largest outer radius of the body the flange
+    bolts around (for a regen chamber: liner + channel + jacket over the
+    flange span).  The radial land between the innermost hole edge and that
+    surface must be at least ``resolution.edge_distance_requirement`` (the
+    module's 1.5-hole-diameter edge-distance rule); a smaller land means the
+    hole breaks into, or a bolt/nut lands on, the cooled body.  The resolver's
+    own bore datum must also cover the body (P0.0 chamber invariant).
+    """
+    body_r = _require_positive("body_outer_radius", body_outer_radius)
+    hole_edge_r = (
+        0.5 * resolution.bolt_circle_diameter
+        - 0.5 * resolution.bolt_hole_diameter
+    )
+    land = hole_edge_r - body_r
+    required = float(resolution.edge_distance_requirement)
+    margin = land - required
+    datum_margin = 0.5 * resolution.chamber_outer_diameter - body_r
+    status = _status_from_margin(min(margin, datum_margin))
+    return InterfaceGate(
+        "flange_clears_cooled_body",
+        status,
+        (
+            f"hole inner edge r={hole_edge_r*1e3:.2f} mm vs body OD radius "
+            f"{body_r*1e3:.2f} mm: land {land*1e3:.2f} mm vs required "
+            f"{required*1e3:.2f} mm (edge-distance rule); resolver bore datum "
+            f"r={0.5*resolution.chamber_outer_diameter*1e3:.2f} mm "
+            f"({resolution.chamber_outer_diameter_basis})"
+        ),
+        value=land,
+        limit=required,
+    )
 
 
 # ISO 262 coarse-thread metric series: (nominal d [m], pitch [m]).  A bolted
@@ -1221,11 +1354,17 @@ def screen_injector_chamber_interface(
     joint_separation_factor: float = _DEFAULT_JOINT_SEPARATION_FACTOR,
     edge_distance_factor: float = _DEFAULT_EDGE_DISTANCE_FACTOR,
     pitch_factor: float = _DEFAULT_PITCH_FACTOR,
+    body_outer_diameter: float | None = None,
 ) -> InjectorInterfaceLedger:
     """Return a literature-labeled injector/chamber interface screen.
 
     All lengths are meters and pressures/stresses are Pa.  Missing quantities
     produce information gates instead of invented pass/fail results.
+
+    ``body_outer_diameter`` (regen path) is the cooled liner+channel+jacket
+    outer diameter at the joint; when given, the bolt inner-edge land is
+    measured to it instead of to the bore, so the screen and the resolver use
+    one inner-edge datum (IBR-48 defect 4, RW-S10-02).
     """
 
     # Apply the same finite-positive contract used by the resolver and CAD
@@ -1280,6 +1419,10 @@ def screen_injector_chamber_interface(
             )
 
     chamber_d = 2.0 * r
+    body_od = _optional_positive("body_outer_diameter", body_outer_diameter)
+    if body_od is not None and body_od < chamber_d:
+        raise ValueError("body_outer_diameter must not be smaller than the bore")
+    inner_edge_datum = body_od if body_od is not None else chamber_d
     face_od = _finite(face_outer_diameter)
     if face_od is None:
         face_od = _finite(flange_outer_diameter)
@@ -1341,7 +1484,7 @@ def screen_injector_chamber_interface(
     ):
         bcd = float(bolt_circle_diameter)
         hole = float(bolt_hole_diameter)
-        inner_edge = 0.5 * (bcd - chamber_d) - 0.5 * hole
+        inner_edge = 0.5 * (bcd - inner_edge_datum) - 0.5 * hole
         if face_od is not None:
             outer_edge = 0.5 * face_od - 0.5 * bcd - 0.5 * hole
         pitch = math.pi * bcd / int(bolt_count)
@@ -1501,6 +1644,11 @@ def screen_injector_chamber_interface(
         notes.append(
             "flange_length is carried for CAD/interface metadata; bending of the "
             "flange ring is not solved in this screen."
+        )
+    if body_od is not None:
+        notes.append(
+            f"Bolt inner-edge land measured to the cooled body OD "
+            f"{body_od*1e3:.3f} mm (liner + channel + jacket), not the bore."
         )
 
     return InjectorInterfaceLedger(

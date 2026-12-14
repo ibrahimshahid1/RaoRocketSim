@@ -14,6 +14,15 @@ are revolved about +X by :mod:`raosim.export` and are rotated into +Z here.
 Pump shaft axes stay parallel to the engine axis, packages placed behind
 the injector face; the placements are layout placeholders, not routed
 feed lines.
+
+Chamber datum (IBR-48 / IBR-21): ``wall``, ``jacket`` and ``regen_wall`` are
+exported in one shared contour frame, so they are placed by ONE common
+translation (the most upstream face of the group onto Z = 0) and one common
+clocking, never by their individual bounding boxes.  Per-part bounding-box
+placement slid the jacket upstream by the wall flange length and produced
+the 2,730 mm^3 wall/jacket "interference" on regen-sized runs.  When a
+``regen_wall`` (liner + ribs + jacket + flange in one body) is supplied it
+supersedes the liner-only ``wall`` and the separate ``jacket``.
 """
 
 from __future__ import annotations
@@ -28,9 +37,76 @@ from lrekit.components.pump.brep import cadquery_available, inspect_pump_step
 __all__ = [
     "cadquery_available",
     "audit_engine_component_interference",
+    "audit_bolt_pattern_coincidence",
     "export_engine_assembly",
     "pump_mount_flange_screen",
 ]
+
+_CHAMBER_GROUP = ("wall", "jacket", "regen_wall")
+_CHAMBER_FLANGE_CHILDREN = ("regen_wall", "wall")
+
+
+def audit_bolt_pattern_coincidence(
+    chamber_shape,
+    injector_shape,
+    interface: dict[str, Any],
+    *,
+    tolerance_mm: float = 1.0e-3,
+) -> dict[str, Any]:
+    """Gate: chamber-flange and injector-face bolt holes share their axes.
+
+    Both shapes are already placed in the engine frame (axis +Z).  The hole
+    axes are MEASURED from each solid's cylindrical faces of the resolved
+    bolt-hole diameter near the resolved bolt circle, then matched to each
+    other; a bolt can only pass if every chamber hole has an injector hole on
+    the same axis within ``tolerance_mm`` and the counts agree with the
+    resolved ``bolt_count``.
+    """
+    from lrekit.components.cooling.cad import axial_hole_axes, match_hole_axes
+
+    count = int(interface["bolt_count"])
+    hole_d = float(interface["bolt_hole_diameter_m"])
+    bolt_r_mm = 500.0 * float(interface["bolt_circle_diameter_m"])
+    # Selection window (not a tolerance): centres within half a hole radius
+    # of the resolved bolt circle, which excludes retention/port holes.
+    window = 0.25 * hole_d * 1000.0
+
+    def holes(shape):
+        return [
+            h for h in axial_hole_axes(
+                shape, axis="z", hole_diameter=hole_d, tol_mm=tolerance_mm
+            )
+            if abs(h["polar_radius_mm"] - bolt_r_mm) <= window
+        ]
+
+    chamber_holes = holes(chamber_shape)
+    injector_holes = holes(injector_shape)
+    match = match_hole_axes(
+        injector_holes,
+        [(h["u_mm"], h["v_mm"]) for h in chamber_holes],
+        tolerance_mm,
+    )
+    passed = bool(
+        match["passed"]
+        and len(chamber_holes) == count
+        and len(injector_holes) == count
+    )
+    return {
+        "passed": passed,
+        "status": "pass" if passed else "fail",
+        "resolved_bolt_count": count,
+        "chamber_hole_count": len(chamber_holes),
+        "injector_hole_count": len(injector_holes),
+        "max_axis_deviation_mm": match["max_axis_deviation_mm"],
+        "unmatched_chamber_holes": match["unmatched_count"],
+        "tolerance_mm": float(tolerance_mm),
+        "chamber_hole_angles_deg": sorted(
+            round(h["angle_deg"], 6) for h in chamber_holes
+        ),
+        "injector_hole_angles_deg": sorted(
+            round(h["angle_deg"], 6) for h in injector_holes
+        ),
+    }
 
 
 def audit_engine_component_interference(
@@ -109,7 +185,15 @@ def pump_mount_flange_screen(pump_result) -> dict[str, Any]:
             ref.get("volute_scroll") if isinstance(ref, dict)
             else ref.volute_scroll
         ) or {}
-        casing_r = scroll.get("casing_inner_radius_m")
+        # The bolt screen treats the casing as a pressure vessel, so it needs
+        # the largest pressurised radius: the scroll's outer wetted radius
+        # (base circle + exit-section diameter, IBR-48).  Since IBR-48,
+        # ``casing_inner_radius_m`` is the exit-section centreline, which
+        # under-states it; fall back to it only for results serialised
+        # before ``volute_layout`` existed.
+        casing_r = (scroll.get("volute_layout") or {}).get(
+            "outer_wetted_radius_m"
+        ) or scroll.get("casing_inner_radius_m")
         if isinstance(line, dict):
             # PumpLineSizing.to_dict serializes the duty under
             # ``required_pressure_rise_pa``.  The previous lookup used a BOM
@@ -152,20 +236,33 @@ def export_engine_assembly(
     *,
     pump_result=None,
     clearance_m: float = 0.010,
+    interface: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Assemble topology-gated STEP artifacts into one ``engine_assembly.step``.
 
     ``artifacts`` maps child names to STEP paths; recognized names get the
     documented layout transform (``wall``/``jacket``/``regen_wall`` rotate
-    +X to +Z; ``pintle_injector`` identity; ``fuel_pump``/``oxidizer_pump``
-    behind the face at +/-X; ``shared_battery_pack`` at -Y).  Unknown names
-    are placed at the origin.  Missing files are skipped with a note.
+    +X to +Z, clock the contour frame's +Y bolt-hole datum onto +X, and share
+    ONE axial datum; ``pintle_injector`` identity; ``fuel_pump``/
+    ``oxidizer_pump`` behind the face at +/-X; ``shared_battery_pack`` at
+    -Y).  Unknown names are placed at the origin.  Missing files are skipped
+    with a note.  ``interface`` (the resolved bolted-interface ``to_dict``)
+    enables the fail-closed chamber/injector bolt-axis coincidence gate.
     """
     cq = _cq()
     out_path = Path(out_path)
     assembly = cq.Assembly(name="engine")
     notes: list[str] = []
     children: dict[str, Any] = {}
+
+    artifacts = dict(artifacts)
+    if "regen_wall" in artifacts and Path(artifacts["regen_wall"]).exists():
+        for superseded in ("wall", "jacket"):
+            if artifacts.pop(superseded, None) is not None:
+                notes.append(
+                    f"{superseded} omitted: regen_wall is the analysed "
+                    "liner+rib+jacket body with its own flange"
+                )
 
     imported: dict[str, Any] = {}
     bboxes: dict[str, Any] = {}
@@ -184,9 +281,23 @@ def export_engine_assembly(
         bboxes[name] = compound.BoundingBox()
 
     def _rot_x_to_z(shape):
+        # +X (contour axis) onto +Z, then clock the contour frame's +Y (bolt
+        # hole 0 in export.py / regen flange) onto +X, where the injector
+        # faceplate puts hole 0.  Without the clocking a pattern whose count
+        # is not a multiple of four is rotated off the faceplate holes.
         return shape.rotate(
             cq.Vector(0, 0, 0), cq.Vector(0, 1, 0), -90.0
-        )
+        ).rotate(cq.Vector(0, 0, 0), cq.Vector(0, 0, 1), -90.0)
+
+    chamber_rotated = {
+        name: _rot_x_to_z(imported[name])
+        for name in _CHAMBER_GROUP
+        if name in imported
+    }
+    chamber_z0 = min(
+        (float(shape.BoundingBox().zmin) for shape in chamber_rotated.values()),
+        default=0.0,
+    )
 
     clearance = clearance_m * 1000.0
     if clearance <= 0.0:
@@ -207,11 +318,13 @@ def export_engine_assembly(
 
     placed: dict[str, Any] = {}
     for name, shape in imported.items():
-        if name in ("wall", "jacket", "regen_wall"):
-            shape = _rot_x_to_z(shape)
-            bb = shape.BoundingBox()
-            # Chamber inlet plane onto the injector face plane.
-            shape = shape.translate(cq.Vector(0, 0, -bb.zmin))
+        if name in _CHAMBER_GROUP:
+            # One shared translation for the whole chamber group: its most
+            # upstream face (the flange sealing face) onto the injector face
+            # plane, preserving the parts' common contour-frame registration.
+            shape = chamber_rotated[name].translate(
+                cq.Vector(0, 0, -chamber_z0)
+            )
         elif name in ("fuel_pump", "oxidizer_pump"):
             bb = bboxes[name]
             if name == "fuel_pump":
@@ -247,6 +360,28 @@ def export_engine_assembly(
             "engine assembly component interference gate failed: "
             f"{interference}"
         )
+    assembly_gates: dict[str, Any] = {
+        "component_interference": interference,
+    }
+    flange_child = next(
+        (n for n in _CHAMBER_FLANGE_CHILDREN if n in placed), None
+    )
+    if interface is not None and flange_child and "pintle_injector" in placed:
+        coincidence = audit_bolt_pattern_coincidence(
+            placed[flange_child], placed["pintle_injector"], interface
+        )
+        coincidence["chamber_child"] = flange_child
+        assembly_gates["bolt_pattern_coincidence"] = coincidence
+        if not coincidence["passed"]:
+            raise RuntimeError(
+                "engine assembly bolt-pattern coincidence gate failed: "
+                f"{coincidence}"
+            )
+    elif interface is not None:
+        notes.append(
+            "bolt-pattern coincidence not evaluated: needs a chamber flange "
+            "child (regen_wall or wall) and pintle_injector"
+        )
     out_path.parent.mkdir(parents=True, exist_ok=True)
     assembly.save(str(out_path))
     info = inspect_pump_step(out_path)
@@ -273,9 +408,13 @@ def export_engine_assembly(
         "diagnostics": info,
         "component_bounding_boxes_mm": placed_boxes,
         "placement_clearance_mm": clearance,
-        "assembly_gates": {
-            "component_interference": interference,
+        "chamber_datum": {
+            "rule": "one shared translation and clocking for wall/jacket/"
+                    "regen_wall (contour frame preserved)",
+            "translation_z_mm": -chamber_z0,
+            "clocking_deg_about_z": -90.0,
         },
+        "assembly_gates": assembly_gates,
         "hardware_qualified": False,
         "external_release_blockers": [
             "routed and supported propellant/coolant lines",

@@ -558,6 +558,22 @@ def _save_or_show(anim, fig, save_path, show, fps):
     return anim
 
 
+def _equal_aspect_figsize(wx, wr, height: float = 4.5, min_width: float = 6.0,
+                          max_width: float = 11.0):
+    """Figure size whose equal-aspect axes fill the frame.
+
+    A fixed wide canvas with ``set_aspect("equal")`` shrinks the axes to the
+    nozzle's aspect ratio and leaves the rest of the frame empty (the colorbar
+    still sits at the far edge).  Size the canvas from the data instead.
+    """
+    x_span = 1.05 * float(np.ptp(wx))
+    y_span = 2.30 * float(np.max(wr))
+    plot_h = height - 1.2                      # title + x-label margins
+    plot_w = plot_h * x_span / max(y_span, 1e-12)
+    width = plot_w + 2.6                       # y-label/ticks + colorbar
+    return (float(np.clip(width, min_width, max_width)), height)
+
+
 def animate_moc_march(
     solution, gamma: float = 1.4, *,
     interval: int = 140, fps: int = 8,
@@ -592,7 +608,8 @@ def animate_moc_march(
     Mmax = max(float(s[:, 2].max()) for s in rows)
     Mmin = min(float(s[:, 2].min()) for s in rows)
 
-    fig, ax = plt.subplots(figsize=(11, 4.5))
+    fig, ax = plt.subplots(figsize=_equal_aspect_figsize(wx, wr),
+                           layout="constrained")
     ax.plot(wx, wr, "k", lw=1.6); ax.plot(wx, -wr, "k", lw=1.6)
     ax.axhline(0, color="0.7", lw=0.4, ls=":")
     ax.set_xlim(x_lo - 0.03 * (x_hi - x_lo), x_hi + 0.02 * (x_hi - x_lo))
@@ -615,7 +632,7 @@ def animate_moc_march(
             ax.plot(s[:, 0], -s[:, 1], color="0.25", lw=0.4, alpha=0.5)
             ax.scatter(s[:, 0], s[:, 1], c=s[:, 2], cmap=cmap, norm=norm, s=6)
             ax.scatter(s[:, 0], -s[:, 1], c=s[:, 2], cmap=cmap, norm=norm, s=6)
-        ax.set_title(f"MOC march — characteristic row {i + 1}/{len(rows)} "
+        ax.set_title(f"MOC march — characteristic row {i + 1}/{len(rows)}\n"
                      f"(the expansion fan propagating)", fontsize=11)
         return []
 
@@ -679,7 +696,8 @@ def animate_particles(
     v0 = float(np.nanmean(speed(P)))
     dt = (x_hi - x_lo) / (0.55 * n_frames * max(v0, 1e-6))
 
-    fig, ax = plt.subplots(figsize=(11, 4.5))
+    fig, ax = plt.subplots(figsize=_equal_aspect_figsize(wx, wr),
+                           layout="constrained")
     for sgn in (1.0, -1.0):
         ax.contourf(Xg, sgn * Rg, Mg, levels=24, cmap="turbo", alpha=0.30)
     ax.plot(wx, wr, "k", lw=1.6); ax.plot(wx, -wr, "k", lw=1.6)

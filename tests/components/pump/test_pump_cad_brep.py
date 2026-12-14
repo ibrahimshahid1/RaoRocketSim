@@ -223,6 +223,19 @@ def test_package_records_flow_and_interference_gates(package):
         assert split["material_overlap_mm3"] <= 1e-6
         assert split["relative_volume_closure_error"] <= 1e-6
         assert split["scroll_tool_clearance_mm"] >= 0.0
+        # IBR-48 stator gates, measured on the built solids.
+        scroll = package["assembly_gates"][f"{role}_volute_scroll_placement"]
+        assert scroll["passed"]
+        assert scroll["min_clearance_to_required_mm"] > 0.0
+        assert scroll["casing_probes"]["evaluated"]
+        assert scroll["casing_probes"]["stator_band_probes_not_metal"] == 0
+        vanes = package["assembly_gates"][f"{role}_diffuser_vane_geometry"]
+        assert vanes["passed"]
+        assert vanes["min_radial_coverage"] >= 0.98
+        assert vanes["no_vane_vane_interference"]
+        layout = package["diagnostics"][f"{role}_volute_layout"]
+        assert "valid" not in layout  # layout record, not a STEP re-import
+        assert layout["design_layout"]["provenance"]
     assert package["cold_flow_release_ready"] is False
     assert package["hardware_qualified"] is False
     assert package["external_release_blockers"]

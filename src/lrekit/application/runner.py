@@ -6304,6 +6304,9 @@ def main(argv: list[str] | None = None) -> int:
                                 "volume_mm3": info["volume_mm3"],
                             }
                             for key, info in brep["diagnostics"].items()
+                            # Layout/gate records (e.g. "<role>_split_casing_
+                            # layout") carry no STEP re-import "valid" key.
+                            if isinstance(info, dict) and "valid" in info
                         }
                         summary["pump_package"]["assembly_gates"] = brep[
                             "assembly_gates"
@@ -6397,7 +6400,20 @@ def main(argv: list[str] | None = None) -> int:
 
             layout = resolve_machined_pintle_layout(inj, spec=inj_spec)
             lr = layout["resolved"]
-            interface_resolution = resolve_bolted_interface_geometry(
+            # IBR-48 defect 4: a regen-sized body bolts up around its cooled
+            # OD (liner + channel + jacket), not the liner OD t_hot gives.
+            _regen_wall_profile = getattr(args, "_wall_profile", None)
+            _resolve_interface = resolve_bolted_interface_geometry
+            if _regen_wall_profile is not None:
+                from functools import partial
+                from lrekit.assembly.interfaces import (
+                    resolve_cooled_body_interface_geometry,
+                )
+                _resolve_interface = partial(
+                    resolve_cooled_body_interface_geometry,
+                    wall_profile=_regen_wall_profile,
+                )
+            interface_resolution = _resolve_interface(
                 chamber_pressure=args.pc,
                 chamber_radius=chamber["Rc"],
                 wall_thickness=args.wall_thickness,
@@ -6444,6 +6460,23 @@ def main(argv: list[str] | None = None) -> int:
             summary["injector_interface_resolution"] = (
                 interface_resolution.to_dict()
             )
+            if _regen_wall_profile is not None:
+                from lrekit.assembly.interfaces import (
+                    flange_body_clearance_gate,
+                )
+                from lrekit.components.cooling.profile import (
+                    cooled_body_outer_radius,
+                )
+                _x_joint = float(np.min(_regen_wall_profile.x))
+                summary["injector_interface_resolution"][
+                    "flange_body_clearance_gate"
+                ] = flange_body_clearance_gate(
+                    interface_resolution,
+                    cooled_body_outer_radius(
+                        _regen_wall_profile, _x_joint,
+                        _x_joint + interface_resolution.flange_length,
+                    ),
+                ).to_dict()
             auto = interface_resolution.auto_sized_fields
             print(dim(
                 "    final injector/chamber interface: "
@@ -6633,7 +6666,16 @@ def main(argv: list[str] | None = None) -> int:
                 screen_selection="injector_face_chamber_station",
             )
 
+        # IBR-48 defect 4: one inner-edge datum with the resolver on the
+        # regen path (the cooled-body OD the resolution was sized around).
+        _resolved_interface_dict = summary.get("injector_interface_resolution") or {}
+        _cooled_body_od = (
+            _resolved_interface_dict.get("chamber_outer_diameter_m")
+            if _resolved_interface_dict.get("chamber_outer_diameter_basis")
+            == "cooled_body_outer_diameter_at_joint" else None
+        )
         interface_ledger = screen_injector_chamber_interface(
+            body_outer_diameter=_cooled_body_od,
             chamber_pressure=args.pc,
             chamber_radius=chamber["Rc"],
             wall_thickness=args.wall_thickness,
@@ -6851,6 +6893,15 @@ def main(argv: list[str] | None = None) -> int:
                     ports_per_manifold=args.regen_ports_per_manifold,
                     port_area_ratio=args.regen_port_area_ratio,
                     port_diameter=args.regen_port_diameter,
+                    # IBR-48 defect 5: the analysed regen body carries the
+                    # flange from the SAME resolution as the injector face.
+                    flange=summary.get("injector_interface_resolution"),
+                    seal_center_radius=getattr(
+                        args, "_interface_seal_center", None
+                    ),
+                    seal_groove_width=getattr(
+                        args, "_interface_seal_width", None
+                    ),
                 )
                 artifacts.append(regen_step_path.name)
                 summary["wall_geometry"]["regen_step"] = {
@@ -6873,6 +6924,7 @@ def main(argv: list[str] | None = None) -> int:
                     "shape_fix": rb["shape_fix"],
                     "step_precision_mode": rb["step_precision_mode"],
                     "model": rb["model"],
+                    "flange": rb.get("flange"),
                 }
                 print(green(
                     f"    manufacturing solid: {rb['channel_count']} full-N "
@@ -6942,6 +6994,9 @@ def main(argv: list[str] | None = None) -> int:
                     "(pip install cadquery)"
                 )
             candidates = {
+                # IBR-48/IBR-21: when the analysed regen body exists it
+                # supersedes wall.step + jacket.step in the assembly.
+                "regen_wall": regen_step_path,  # None unless built now
                 "wall": args.out / "wall.step",
                 "jacket": args.out / "jacket.step",
                 "pintle_injector": next(
@@ -6962,8 +7017,12 @@ def main(argv: list[str] | None = None) -> int:
             }
             engine_info = export_engine_assembly(
                 args.out / "engine_assembly.step",
-                {k: v for k, v in candidates.items() if v.exists()},
+                {
+                    k: v for k, v in candidates.items()
+                    if v is not None and v.exists()
+                },
                 pump_result=summary.get("electric_pump"),
+                interface=summary.get("injector_interface_resolution"),
             )
             summary["engine_assembly"] = engine_info
             artifacts.append("engine_assembly.step")

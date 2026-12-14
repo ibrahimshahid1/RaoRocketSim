@@ -184,50 +184,75 @@ def _mesh_diagnostics(triangles: list, weld_tolerance: float = 0.0) -> dict:
     ``weld_tolerance`` may be used when inspecting third-party meshes whose
     nominally shared vertices differ by a small numerical tolerance.
     """
-    from collections import Counter
-
-    edge_counts: Counter = Counter()
-    edge_orientation: Counter = Counter()
-    signed_volume = 0.0
-    degenerate = 0
-
-    def vertex_id(vertex):
-        value = np.asarray(vertex, dtype=np.float32)
-        if weld_tolerance > 0.0:
-            return tuple(
-                np.rint(value.astype(float) / weld_tolerance).astype(np.int64)
-            )
-        return tuple(value.tolist())
-
-    for _normal, v1, v2, v3 in triangles:
-        vertices = [
-            np.asarray(vertex, dtype=np.float32).astype(float)
-            for vertex in (v1, v2, v3)
-        ]
-        ids = [vertex_id(vertex) for vertex in vertices]
-        area_vector = np.cross(vertices[1] - vertices[0],
-                               vertices[2] - vertices[0])
-        if len(set(ids)) < 3 or np.linalg.norm(area_vector) == 0.0:
-            degenerate += 1
-            continue
-        signed_volume += (
-            np.dot(vertices[0], np.cross(vertices[1], vertices[2])) / 6.0
+    n_tri = len(triangles)
+    if n_tri == 0:
+        corners = np.zeros((0, 3, 3), dtype=np.float32)
+    else:
+        corners = np.array(
+            [(t[1], t[2], t[3]) for t in triangles], dtype=np.float32
         )
-        for start, end in (
-            (ids[0], ids[1]), (ids[1], ids[2]), (ids[2], ids[0])
-        ):
-            key = tuple(sorted((start, end)))
-            edge_counts[key] += 1
-            edge_orientation[key] += 1 if (start, end) == key else -1
+    # Round-trip through float32 exactly like the written STL, then work in
+    # float64 (vectorised over all triangles; no per-triangle Python loop).
+    v = corners.astype(float)
+    v0, v1, v2 = v[:, 0], v[:, 1], v[:, 2]
+    area_vector = np.cross(v1 - v0, v2 - v0)
 
-    boundary = sum(count == 1 for count in edge_counts.values())
-    nonmanifold = sum(count > 2 for count in edge_counts.values())
-    inconsistent = sum(
-        edge_counts[key] == 2 and orientation != 0
-        for key, orientation in edge_orientation.items()
+    # Integer vertex ids: equal float32 coordinates (or equal weld cells)
+    # share an id.  Adding 0.0 folds -0.0 into +0.0 as tuple equality did.
+    if weld_tolerance > 0.0:
+        keyed = np.rint(v.reshape(-1, 3) / weld_tolerance).astype(np.int64)
+    else:
+        keyed = corners.reshape(-1, 3) + np.float32(0.0)
+    if len(keyed):
+        # Rank each coordinate column (fast 1-D sorts), then fuse the three
+        # ranks into one int64 key; fall back to a row-unique on overflow.
+        ranks, sizes = [], []
+        for col in range(3):
+            uniq, inv = np.unique(keyed[:, col], return_inverse=True)
+            ranks.append(np.asarray(inv).reshape(-1).astype(np.int64))
+            sizes.append(len(uniq))
+        if float(sizes[0]) * sizes[1] * sizes[2] < 9.0e18:
+            fused = (ranks[0] * sizes[1] + ranks[1]) * sizes[2] + ranks[2]
+            _, inverse = np.unique(fused, return_inverse=True)
+        else:
+            _, inverse = np.unique(keyed, axis=0, return_inverse=True)
+        ids = np.asarray(inverse).reshape(n_tri, 3).astype(np.int64)
+    else:
+        ids = np.zeros((0, 3), dtype=np.int64)
+
+    distinct = (
+        (ids[:, 0] != ids[:, 1])
+        & (ids[:, 1] != ids[:, 2])
+        & (ids[:, 0] != ids[:, 2])
     )
+    valid = distinct & (np.linalg.norm(area_vector, axis=1) != 0.0)
+    degenerate = int(n_tri - np.count_nonzero(valid))
+
+    vols = np.einsum("ij,ij->i", v0, np.cross(v1, v2)) / 6.0
+    # cumsum keeps the original strictly sequential accumulation order.
+    vols = vols[valid]
+    signed_volume = float(np.cumsum(vols)[-1]) if len(vols) else 0.0
+
+    vid = ids[valid]
+    start = np.concatenate([vid[:, 0], vid[:, 1], vid[:, 2]])
+    end = np.concatenate([vid[:, 1], vid[:, 2], vid[:, 0]])
+    lo = np.minimum(start, end)
+    hi = np.maximum(start, end)
+    sign = np.where(start == lo, 1, -1)
+    base = int(ids.max()) + 1 if ids.size else 1
+    _, edge_inv, counts = np.unique(
+        lo * base + hi, return_inverse=True, return_counts=True
+    )
+    edge_inv = np.asarray(edge_inv).reshape(-1)
+    orientation = np.bincount(
+        edge_inv, weights=sign, minlength=len(counts)
+    )
+
+    boundary = int(np.count_nonzero(counts == 1))
+    nonmanifold = int(np.count_nonzero(counts > 2))
+    inconsistent = int(np.count_nonzero((counts == 2) & (orientation != 0)))
     return {
-        "triangle_count": len(triangles),
+        "triangle_count": n_tri,
         "boundary_edge_count": boundary,
         "nonmanifold_edge_count": nonmanifold,
         "inconsistent_winding_edge_count": inconsistent,

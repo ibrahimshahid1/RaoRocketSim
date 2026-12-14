@@ -147,7 +147,6 @@ def resolve_coaxial_layout(inj, spec=None) -> dict:
     skip = Dp
     z_holes = skip
     tip_nose = Rp
-    z_tip_end = z_holes + tip_nose
 
     # Real stepped spigot/socket envelope for the replaceable tip.  Standard
     # threads are represented by their major/minor envelopes and a drawing
@@ -218,6 +217,40 @@ def resolve_coaxial_layout(inj, spec=None) -> dict:
             f"hydraulic area (relative error {radial_area_error:.3e})"
         )
 
+    # Replaceable-tip joint placement relative to the radial exit row
+    # (IBR-48; CAD_GEOMETRY_PROVENANCE_DECISION_2026-11-11 defect 1, P0.1).
+    # The spigot/socket joint used to end exactly on the exit plane (spigot
+    # top = z_holes), so the body spigot r in [Ri, tip_thread_major] walled
+    # off the lower half of every radial exit: measured on the built solids,
+    # 0.500 open per slot and 0.479 of the hydraulic area in total for round
+    # holes (see audit_radial_exit_open_area).  The whole joint now sits below
+    # the exit row, so each exit passes through the tip's own full wall
+    # [Ri, Rp] and its physical length stays exactly Rp - Ri (the solved
+    # round-hole length checked above).  Basis classes:
+    #   exit_axial_extent   [DERIVED] axial size of the cutter the builder
+    #                       uses: hole_d (holes) or slot_height (slots), both
+    #                       from the hydraulic solve.
+    #   exit_joint_ligament [MFG] = min_tool, this module's minimum-ligament
+    #                       convention (orifice_plate_hole_ligament gate):
+    #                       tip-wall material between the exit's lower edge
+    #                       and the spigot-top/tip-shoulder contact face.
+    #   z_tip_joint         [DERIVED] = z_holes - exit_axial_extent/2
+    #                       - exit_joint_ligament (spigot top face).
+    #   tip_engage          [unchanged] max(3 mm, 2*min_tool): HEURISTIC
+    #                       while the 3 mm literal binds, MFG otherwise.
+    exit_axial_extent = (
+        float(hole_d) if radial_exit_style == "holes"
+        else float(r["slot_height_m"])
+    )
+    exit_joint_ligament = min_tool
+    z_tip_joint = z_holes - 0.5 * exit_axial_extent - exit_joint_ligament
+    z_tip_socket_bottom = z_tip_joint - tip_engage
+    # [HEURISTIC] axial cylindrical wall above the exit centreline before the
+    # closed nose; the 0.5 mm literal is carried over unchanged (named here so
+    # the report shows it).  The P0.0 rule cap >= exit_axial_extent/2 is
+    # reported by analytic_radial_exit_window, not enforced.
+    tip_cap_t = 0.5e-3
+
     # Outer lateral inlet(s) and distribution holes.  The annular gap remains
     # the primary metering element; the orifice plate holes are sized with
     # margin so they distribute the outer stream without becoming the bottleneck.
@@ -271,10 +304,18 @@ def resolve_coaxial_layout(inj, spec=None) -> dict:
         "tip_thread_socket": tip_thread_socket,
         "tip_seal_w": tip_seal_w, "tip_seal_d": tip_seal_d,
         "tip_seal_center": tip_seal_center,
+        "exit_axial_extent_m": exit_axial_extent,
+        "exit_joint_ligament_m": exit_joint_ligament,
+        "z_tip_joint": z_tip_joint,
+        "z_tip_socket_bottom": z_tip_socket_bottom,
+        "tip_cap_t": tip_cap_t,
         "z_fp_top": z_fp_top, "z_op_top": z_op_top,
         "z_body_bot": z_body_bot, "z_body_top": z_body_top,
         "z_pl_bot": z_pl_bot, "z_pl_top": z_pl_top, "z_feed_top": z_feed_top,
-        "skip": skip, "z_holes": z_holes, "z_tip_end": z_tip_end, "tip_nose": tip_nose,
+        "skip": skip, "z_holes": z_holes,
+        # The nose hemisphere starts above the cap ring, so the tip end is
+        # z_holes + cap + Rp (the old station omitted the cap).
+        "z_tip_end": z_holes + tip_cap_t + tip_nose, "tip_nose": tip_nose,
         "face_od": face_od, "bolt_r": bolt_r, "bolt_c": bolt_c, "n_bolt": n_bolt,
         "n_exit": n_slot, "hole_d": hole_d,
         "hole_length_m": hole_length,
@@ -302,6 +343,18 @@ def resolve_coaxial_layout(inj, spec=None) -> dict:
             "the chamber-flange bolt count"
         ),
     })
+    window = analytic_radial_exit_window(base)
+    base["manufacturing_gates"].append({
+        "name": "radial_exit_window_clear_of_tip_joint",
+        "status": window["status"],
+        "detail": (
+            f"tip joint top {window['joint_top_z_m'] * 1e3:.3f} mm vs exit "
+            f"lower edge {window['exit_lower_edge_z_m'] * 1e3:.3f} mm; "
+            f"ligament {window['ligament_m'] * 1e3:.3f} mm vs minimum "
+            f"{window['minimum_ligament_m'] * 1e3:.3f} mm (layout twin of "
+            "the built-solid radial_exit_open_area gate)"
+        ),
+    })
     base["architecture"] = "coaxial_five_part_center_bore_annular_sheet"
     base["flow_continuity"] = {
         "status": "coaxial_circuits_sealed_until_chamber_exit",
@@ -320,7 +373,8 @@ def resolve_coaxial_layout(inj, spec=None) -> dict:
             "pintle-body retention flange seating on the injector-body top face",
             "matched pintle-retention holes with blind body engagement",
             "post, plate, chamber-joint, and replaceable-tip seal glands",
-            "stepped tip spigot/socket with standard-thread envelopes",
+            "stepped tip spigot/socket with standard-thread envelopes, "
+            "wholly below the radial exit row",
             "lateral outer-stream inlet(s) into a toroidal plenum",
             "orifice plate distribution holes upstream of the annular collector",
             "faceplate land forming the continuous annular metering gap at the "
@@ -343,6 +397,7 @@ def resolve_coaxial_layout(inj, spec=None) -> dict:
         },
         "replaceable_tip": {
             "spigot_socket_modeled": True,
+            "joint_below_radial_exit_row": True,
             "shoulder_seal_gland_modeled": seal_type == "o_ring",
             "thread_envelopes_modeled": True,
             "thread_form_modeled": False,
@@ -350,6 +405,38 @@ def resolve_coaxial_layout(inj, spec=None) -> dict:
                 "thread standard/class, proof load, locking method, and "
                 "anti-galling coating"
             ),
+            # Basis class of each tip-joint dimension placed by IBR-48.
+            "dimension_basis": {
+                "exit_axial_extent_m": {
+                    "value": exit_axial_extent, "class": "derived",
+                    "rule": "hole_d (holes) or slot_height (slots) from the "
+                            "hydraulic solve",
+                },
+                "exit_joint_ligament_m": {
+                    "value": exit_joint_ligament,
+                    "class": "manufacturing_limit",
+                    "rule": "= min_tool_diameter, the module's minimum "
+                            "ligament (orifice_plate_hole_ligament gate)",
+                },
+                "z_tip_joint_m": {
+                    "value": z_tip_joint, "class": "derived",
+                    "rule": "z_holes - exit_axial_extent/2 - "
+                            "exit_joint_ligament",
+                },
+                "tip_engage_m": {
+                    "value": tip_engage,
+                    "class": (
+                        "judgment" if 2.0 * min_tool <= 3.0e-3
+                        else "manufacturing_limit"
+                    ),
+                    "rule": "max(3 mm, 2*min_tool), unchanged; 3 mm literal "
+                            "has no recorded source",
+                },
+                "tip_cap_t_m": {
+                    "value": tip_cap_t, "class": "judgment",
+                    "rule": "0.5 mm literal, unchanged; no recorded source",
+                },
+            },
         },
         "seals": {
             "type": seal_type,
@@ -383,11 +470,20 @@ def _radial_cylinder(cq, radius_start, radius_end, z, diameter, angle_deg):
     return cyl.rotate((0, 0, 0), (0, 0, 1), angle_deg)
 
 
+def _radial_exit_angles_deg(S) -> list[float]:
+    """Exit clocking shared by the tip builder and the open-area gate."""
+    n = int(S["n_exit"])
+    return [360.0 * i / n for i in range(n)]
+
+
 def build_pintle_body(cq, S):
-    z0, z1 = S["z_feed_top"], S["z_holes"] - S["tip_engage"]
+    # Post shoulder at the tip socket bottom; the threaded spigot rises from
+    # it to z_tip_joint, which the layout places wholly below the radial exit
+    # row (see resolve_coaxial_layout and audit_radial_exit_open_area).
+    z0, z1 = S["z_feed_top"], S["z_tip_socket_bottom"]
     post = _ring(cq, z0, z1 - z0, S["Rp"], S["Ri"])
     post = post.union(_ring(
-        cq, z1, S["tip_engage"], S["tip_thread_major"], S["Ri"]
+        cq, z1, S["z_tip_joint"] - z1, S["tip_thread_major"], S["Ri"]
     ))
     # Retention flange seating on the injector-body top (feed-side) face at
     # z_body_top: fixes the pintle axially instead of floating in the bore.
@@ -415,8 +511,11 @@ def build_pintle_body(cq, S):
 def build_pintle_tip(cq, S, radial_style=None):
     Rp, Ri = S["Rp"], S["Ri"]
     zt = S["z_holes"]
-    stub_bot = zt - S["tip_engage"]
-    tip = _ring(cq, stub_bot, zt - stub_bot, Rp, S["tip_thread_socket"])
+    z_joint = S["z_tip_joint"]
+    stub_bot = S["z_tip_socket_bottom"]
+    cap_t = S["tip_cap_t"]
+    # Threaded socket sleeve over the body spigot ...
+    tip = _ring(cq, stub_bot, z_joint - stub_bot, Rp, S["tip_thread_socket"])
     if S["seal_type"] == "o_ring":
         # The replaceable-tip seal belongs in the tip's feed-side shoulder.
         # The prior cutter was applied to the smaller body-thread envelope,
@@ -430,18 +529,28 @@ def build_pintle_tip(cq, S, radial_style=None):
             S["tip_seal_center"] + 0.5 * S["tip_seal_w"],
             S["tip_seal_center"] - 0.5 * S["tip_seal_w"],
         ))
-    tip = tip.union(_ring(cq, zt, 0.5e-3, Rp, Ri))      # thin cap ring
-    nose = cq.Workplane("XY").workplane(offset=zt + 0.5e-3).sphere(Rp)
-    upper = (cq.Workplane("XY").workplane(offset=zt + 0.5e-3)
+    # ... then the tip's own full wall [Ri, Rp] from the spigot-top contact
+    # face up through the exit row, so no body ring crosses an exit.
+    if zt - z_joint > 0.0:
+        tip = tip.union(_ring(cq, z_joint, zt - z_joint, Rp, Ri))
+    tip = tip.union(_ring(cq, zt, cap_t, Rp, Ri))       # thin cap ring
+    nose = cq.Workplane("XY").workplane(offset=zt + cap_t).sphere(Rp)
+    upper = (cq.Workplane("XY").workplane(offset=zt + cap_t)
              .box(2.2 * Rp, 2.2 * Rp, 2.2 * Rp, centered=(True, True, False)))
     tip = tip.union(nose.intersect(upper))
-    n = S["n_exit"]
+    n = int(S["n_exit"])
+    # Topology only, no dimension: turn the solid-of-revolution blank half an
+    # exit pitch so its seam edges (at +X) fall mid-web.  With the seam inside
+    # exit 0, the SI-unit Boolean silently removed nothing there: the round-
+    # hole tip shipped with 23 of 24 holes (measured: exit 0 open fraction
+    # 0.0, volume removed 2e-21 m^3).
+    if n > 0:
+        tip = tip.rotate((0, 0, 0), (0, 0, 1), 180.0 / n)
     radial_style = radial_style or S["radial_exit_style"]
     if radial_style == "slots":
         w, h = S["slot_width_m"], S["slot_height_m"]
         depth = (Rp - Ri) + 2.0e-3
-        for i in range(n):
-            ang = 360.0 * i / n
+        for ang in _radial_exit_angles_deg(S):
             cutter = (cq.Workplane("XY").workplane(offset=zt)
                       .center(Rp - 0.5 * depth, 0.0)
                       .box(depth, w, h, centered=(True, True, True))
@@ -449,8 +558,7 @@ def build_pintle_tip(cq, S, radial_style=None):
             tip = tip.cut(cutter)
     elif radial_style == "holes":                      # round jets
         d = S["hole_d"]
-        for i in range(n):
-            ang = 360.0 * i / n
+        for ang in _radial_exit_angles_deg(S):
             cutter = (cq.Workplane("YZ").workplane(offset=0.0)
                       .center(0.0, zt).circle(0.5 * d).extrude(Rp + 1e-3)
                       .rotate((0, 0, 0), (0, 0, 1), ang))
@@ -896,6 +1004,360 @@ def audit_nominal_clearances(layout: dict) -> dict:
     }
 
 
+# ----------------------------------------------------------------------
+#  Radial-exit open-area gate (measured on the built solids)
+# ----------------------------------------------------------------------
+# Minimum straight-through open fraction every radial exit must realise.
+# Basis [RULE]: CAD_GEOMETRY_PROVENANCE_DECISION_2026-11-11 §7 P0.1 acceptance
+# ("at least 0.98·A_design").  Hydraulic meaning: the orifice law at fixed mdot
+# gives dp ∝ A^-2, so a passing part keeps the CAD-induced inner-stream dp
+# error below (1/0.98)^2 - 1 = 4.1 %.  Applied per exit, not only to the
+# total, so one missing jet in a large pattern still fails.
+RADIAL_EXIT_MIN_OPEN_FRACTION = 0.98
+# Sample lines per side of each exit's design cross-section (cell-centred).
+# 12 gives 112 lines in a round hole (0.89 % of the aperture each) and 144 in
+# a slot (0.69 % each), so the 2 % band is resolved by at least two lines.
+# The even count keeps every line off the exit centreline, where a joint face
+# through the exit plane would otherwise be sampled edge-on.
+RADIAL_EXIT_GRID_CELLS = 12
+# Hit-merging / contact length tolerance: 1 µm, 50x below the module's 50 µm
+# default machining tolerance and 10x above OCCT's 1e-7 confusion tolerance in
+# the metre-valued construction bodies.
+_RADIAL_EXIT_LENGTH_TOL_M = 1.0e-6
+# Neutral-file scale applied by cad._to_mm_step_solid to the export bodies.
+_EXPORT_BODY_UNITS_PER_M = 1000.0
+
+
+def analytic_radial_exit_window(layout: Mapping[str, Any]) -> dict:
+    """CadQuery-free layout twin of :func:`audit_radial_exit_open_area`.
+
+    The pintle-body spigot fills r in [Ri, tip_thread_major] up to
+    ``z_tip_joint``; every radial exit spans ``z_holes ± exit_axial_extent/2``
+    through r in [Ri, Rp].  The exits are clear of the joint only if the
+    spigot top sits at least ``exit_joint_ligament`` below the exits' lower
+    edge.  This checks resolved dimensions, not the built solids.
+    """
+    S = layout["coaxial"]
+    extent = float(S["exit_axial_extent_m"])
+    lower_edge = float(S["z_holes"]) - 0.5 * extent
+    joint_top = float(S["z_tip_joint"])
+    ligament = lower_edge - joint_top
+    minimum = float(S["exit_joint_ligament_m"])
+    passed = ligament >= minimum - 1.0e-12
+    return {
+        "passed": bool(passed),
+        "status": "pass" if passed else "fail",
+        "method": "analytic_layout_twin_of_built_solid_open_area_gate",
+        "joint_top_z_m": joint_top,
+        "exit_lower_edge_z_m": lower_edge,
+        "ligament_m": ligament,
+        "minimum_ligament_m": minimum,
+        # Reported only (P0.0 rule from the 2026-11-11 audit): with a cap
+        # thinner than half the exit, the exit's top breaks into the nose.
+        "cap_covers_exit_upper_half": bool(
+            float(S["tip_cap_t"]) >= 0.5 * extent
+        ),
+    }
+
+
+def _radial_exit_cross_section(S: Mapping[str, Any]) -> tuple[float, float]:
+    """(tangential width, axial height) of one exit's design cross-section."""
+    if S["radial_exit_style"] == "holes":
+        diameter = float(S["hole_d"])
+        return diameter, diameter
+    return float(S["slot_width_m"]), float(S["slot_height_m"])
+
+
+def _radial_exit_section_samples(S, cells: int) -> list[tuple[float, float]]:
+    """Cell-centred (t, s) sample offsets inside one exit's cross-section."""
+    width, height = _radial_exit_cross_section(S)
+    round_hole = S["radial_exit_style"] == "holes"
+    samples = []
+    for i in range(cells):
+        t = (-0.5 + (i + 0.5) / cells) * width
+        for j in range(cells):
+            s = (-0.5 + (j + 0.5) / cells) * height
+            if round_hole and t * t + s * s > (0.5 * width) ** 2:
+                continue
+            samples.append((t, s))
+    return samples
+
+
+def _material_intervals_along(probe, start, direction, length, tol):
+    """Material intervals [u0, u1] along ``start + u*direction``, 0<=u<=length.
+
+    ``start`` lies outside the body's bounding box, so the walk begins outside
+    material and OCCT's In/Out transitions give exact intervals.  Hits closer
+    than ``tol`` are merged (an edge shared by two faces reports one hit per
+    face).  If the transitions do not alternate, or the walk ends inside
+    material that the solid classifier says is outside, the segment is
+    re-classified at the midpoints between hits.  Returns
+    ``(intervals, reclassified)``.
+    """
+    from OCP.BRepClass3d import BRepClass3d_SolidClassifier
+    from OCP.gp import gp_Lin, gp_Pnt
+    from OCP.IntCurveSurface import IntCurveSurface_TransitionOnCurve as Tr
+    from OCP.TopAbs import TopAbs_IN, TopAbs_ON
+
+    def point(u):
+        return gp_Pnt(
+            start.X() + u * direction.X(),
+            start.Y() + u * direction.Y(),
+            start.Z() + u * direction.Z(),
+        )
+
+    def is_material(u):
+        classifier = probe.get("classifier")
+        if classifier is None:
+            classifier = BRepClass3d_SolidClassifier(probe["shape"])
+            probe["classifier"] = classifier
+        classifier.Perform(point(u), tol)
+        return classifier.State() in (TopAbs_IN, TopAbs_ON)
+
+    intersector = probe["intersector"]
+    intersector.Perform(gp_Lin(start, direction), 0.0, length)
+    done = bool(intersector.IsDone())
+    hits = sorted(
+        (
+            (intersector.WParameter(k), intersector.Transition(k))
+            for k in range(1, intersector.NbPnt() + 1)
+        ),
+        key=lambda hit: hit[0],
+    ) if done else []
+    groups: list[list[Any]] = []
+    for u, transition in hits:
+        if groups and u - groups[-1][0] <= tol:
+            groups[-1][1].append(transition)
+        else:
+            groups.append([u, [transition]])
+
+    consistent = done
+    intervals: list[tuple[float, float]] = []
+    inside, begin = False, 0.0
+    for u, transitions in groups if consistent else []:
+        n_in = transitions.count(Tr.IntCurveSurface_In)
+        n_out = transitions.count(Tr.IntCurveSurface_Out)
+        if n_in == n_out:            # tangent touch or graze: no change
+            continue
+        if n_in and n_out:
+            consistent = False
+            break
+        if n_in:
+            if inside:
+                consistent = False
+                break
+            inside, begin = True, u
+        else:
+            if not inside:
+                consistent = False
+                break
+            inside = False
+            intervals.append((begin, u))
+    if consistent and inside:
+        # Legitimate when the segment ends in material; verify that once.
+        if is_material(length):
+            intervals.append((begin, length))
+        else:
+            consistent = False
+    if consistent:
+        return intervals, False
+
+    cuts = sorted({0.0, float(length), *(u for u, _ in groups if 0.0 < u < length)})
+    intervals = []
+    for a, b in zip(cuts, cuts[1:]):
+        if b - a <= tol or not is_material(0.5 * (a + b)):
+            continue
+        if intervals and abs(intervals[-1][1] - a) <= tol:
+            intervals[-1] = (intervals[-1][0], b)
+        else:
+            intervals.append((a, b))
+    return intervals, True
+
+
+def audit_radial_exit_open_area(
+    bodies: Mapping[str, Any],
+    layout: Mapping[str, Any],
+    *,
+    length_scale: float = 1.0,
+    min_open_fraction: float = RADIAL_EXIT_MIN_OPEN_FRACTION,
+    grid_cells: int = RADIAL_EXIT_GRID_CELLS,
+) -> dict:
+    """Measure each radial exit's open cross-section on the built solids.
+
+    For every exit, a cell-centred grid of lines parallel to the exit axis is
+    laid over the exit's design cross-section (the hole circle or slot
+    rectangle the hydraulic model sized).  Each line is intersected with every
+    assembly body whose bounding box reaches the exit, and is *blocked* if
+    any body has material on it inside the metering passage r in [Ri, Rp].
+    The exit's open fraction is the share of unblocked lines, i.e. the
+    straight-through open area as a fraction of the design area; the realised
+    area is that fraction times the hydraulic model's per-exit area.
+
+    ``bodies`` is ``{name: solid}`` in model units of ``length_scale`` per
+    metre (1.0 for the SI construction bodies, 1000.0 for the millimetre
+    export bodies).  Point sampling along lines is used instead of Boolean
+    probes, per the 2026-11-11 audit (OCCT Booleans on sub-millimetre caps are
+    fragile; a silent Boolean failure is one of the defects this gate found).
+    This is a geometric gate, not a discharge-coefficient or pressure-loss
+    result, and it does not see blockages thinner than the 1 µm tolerance.
+    """
+    from OCP.gp import gp_Dir, gp_Pnt
+    from OCP.IntCurvesFace import IntCurvesFace_ShapeIntersector
+
+    S = layout["coaxial"]
+    n_exit = int(S["n_exit"])
+    scale = float(length_scale)
+    tol = _RADIAL_EXIT_LENGTH_TOL_M * scale
+    Ri, Rp, z_exit = float(S["Ri"]), float(S["Rp"]), float(S["z_holes"])
+    width, height = _radial_exit_cross_section(S)
+    samples = _radial_exit_section_samples(S, int(grid_cells))
+    if n_exit < 1 or not samples:
+        raise ValueError("radial-exit open-area gate needs exits and samples")
+    intended_total = float(
+        layout["hydraulic_basis"]["radial_opening_area_total_m2"]
+    )
+    intended_each = intended_total / n_exit
+    w_lo, w_hi = Ri * scale, Rp * scale
+    # Lines start outside the bodies on the chamber side and stop a quarter
+    # wall inside the bore radius: a sampling window, not a design dimension.
+    w_end = max(w_lo - 0.25 * (w_hi - w_lo), 0.0)
+
+    probes: dict[str, dict[str, Any]] = {}
+    for name, body in bodies.items():
+        shape = body.val() if hasattr(body, "val") else body
+        bb = shape.BoundingBox()
+        intersector = IntCurvesFace_ShapeIntersector()
+        intersector.Load(shape.wrapped, tol)
+        probes[name] = {
+            "shape": shape.wrapped,
+            "bbox": (bb.xmin, bb.ymin, bb.zmin, bb.xmax, bb.ymax, bb.zmax),
+            "intersector": intersector,
+        }
+
+    exits: list[dict[str, Any]] = []
+    reclassified = 0
+    evaluated: set[str] = set()
+    for index, angle in enumerate(_radial_exit_angles_deg(S)):
+        a = math.radians(angle)
+        er = (math.cos(a), math.sin(a))
+        et = (-math.sin(a), math.cos(a))
+        corners = [
+            ((r * er[0] + t * et[0]) * scale, (r * er[1] + t * et[1]) * scale)
+            for r in (Ri, Rp) for t in (-0.5 * width, 0.5 * width)
+        ]
+        box = (
+            min(c[0] for c in corners), min(c[1] for c in corners),
+            (z_exit - 0.5 * height) * scale,
+            max(c[0] for c in corners), max(c[1] for c in corners),
+            (z_exit + 0.5 * height) * scale,
+        )
+        local = {
+            name: probe for name, probe in probes.items()
+            if all(
+                probe["bbox"][k] <= box[k + 3] + tol
+                and box[k] <= probe["bbox"][k + 3] + tol
+                for k in range(3)
+            )
+        }
+        evaluated.update(local)
+        inward = gp_Dir(-er[0], -er[1], 0.0)
+        blocked = 0
+        blockers: set[str] = set()
+        span = [math.inf, -math.inf]
+        for t, s in samples:
+            ox, oy, oz = t * et[0] * scale, t * et[1] * scale, (z_exit + s) * scale
+            line_blocked = False
+            for name, probe in local.items():
+                bb = probe["bbox"]
+                w_far = math.sqrt(
+                    max(abs(bb[0] - ox), abs(bb[3] - ox)) ** 2
+                    + max(abs(bb[1] - oy), abs(bb[4] - oy)) ** 2
+                    + max(abs(bb[2] - oz), abs(bb[5] - oz)) ** 2
+                ) + 1.0e-3 * scale
+                start = gp_Pnt(ox + w_far * er[0], oy + w_far * er[1], oz)
+                intervals, redone = _material_intervals_along(
+                    probe, start, inward, w_far - w_end, tol
+                )
+                reclassified += int(redone)
+                for u0, u1 in intervals:
+                    lo = max(w_far - u1, w_lo)
+                    hi = min(w_far - u0, w_hi)
+                    if hi - lo > tol:
+                        line_blocked = True
+                        blockers.add(name)
+                        span[0] = min(span[0], lo / scale)
+                        span[1] = max(span[1], hi / scale)
+            blocked += int(line_blocked)
+        fraction = 1.0 - blocked / len(samples)
+        exits.append({
+            "index": index,
+            "angle_deg": angle,
+            "open_fraction": fraction,
+            "open_area_m2": fraction * intended_each,
+            "blocked_sample_count": blocked,
+            "blocking_bodies": sorted(blockers),
+            "blocked_radial_span_m": (
+                None if blocked == 0 else [span[0], span[1]]
+            ),
+        })
+
+    realised_total = sum(item["open_area_m2"] for item in exits)
+    failing = [
+        item["index"] for item in exits
+        if item["open_fraction"] < min_open_fraction
+    ]
+    passed = not failing
+    return {
+        "passed": bool(passed),
+        "status": "pass" if passed else "fail",
+        "method": "built_solid_line_sampling_parallel_to_each_exit_axis",
+        "model": (
+            "straight-through geometric open area of the built solids; not a "
+            "discharge-coefficient or pressure-loss result"
+        ),
+        "radial_exit_style": S["radial_exit_style"],
+        "exit_count": n_exit,
+        "exit_plane_z_m": z_exit,
+        "metering_passage_radial_span_m": [Ri, Rp],
+        "design_cross_section_m": {"width": width, "height": height},
+        "intended_area_total_m2": intended_total,
+        "intended_area_per_exit_m2": intended_each,
+        "cad_dimension_area_total_m2": float(S["radial_opening_area_m2"]),
+        "realised_open_area_total_m2": realised_total,
+        "realised_to_intended_area_ratio": realised_total / intended_total,
+        "minimum_exit_open_fraction": min(
+            item["open_fraction"] for item in exits
+        ),
+        "min_open_fraction_required": float(min_open_fraction),
+        "failing_exit_indices": failing,
+        "samples_per_exit": len(samples),
+        "sample_weight_fraction": 1.0 / len(samples),
+        "lines_reclassified_by_point_classifier": reclassified,
+        "length_unit_scale_per_m": scale,
+        "length_tolerance_m": _RADIAL_EXIT_LENGTH_TOL_M,
+        "bodies_evaluated": sorted(evaluated),
+        "tolerance_basis": (
+            "per-exit open fraction >= 0.98 from the 2026-11-11 CAD audit "
+            "P0.1 acceptance; dp ∝ A^-2 bounds the CAD-induced inner-stream "
+            "dp error to 4.1 %"
+        ),
+        "exits": exits,
+    }
+
+
+def audit_part_set_radial_exit_open_area(
+    part_set: "CoaxialPartSet", **kwargs: Any
+) -> dict:
+    """Run the open-area gate on a part set's exact millimetre export bodies."""
+    bodies = {name: part.export_body for name, part in part_set.parts.items()}
+    return audit_radial_exit_open_area(
+        bodies,
+        part_set.layout,
+        length_scale=_EXPORT_BODY_UNITS_PER_M,
+        **kwargs,
+    )
+
+
 def audit_component_interference(bodies: dict[str, Any]) -> dict:
     """Pairwise positive-volume interference gate for assembled hardware.
 
@@ -993,6 +1455,7 @@ def export_coaxial_pintle_cad(
             "geometry_id": coaxial_geometry_id(layout, radial_style),
             "representation": "report_only",
             "flow_separation_audit": seal,
+            "radial_exit_window_audit": analytic_radial_exit_window(layout),
             "required_extra": "pip install -e .[cad]",
         }
         notes.append("coaxial STEP export requested but CadQuery/OpenCascade is "
@@ -1050,6 +1513,24 @@ def export_coaxial_pintle_cad(
             raise RuntimeError(
                 "coaxial injector flow-connectivity gate failed: "
                 f"{connectivity}"
+            )
+        # Functional gate on the exact export bodies: every radial exit must
+        # realise its hydraulic metering area (connectivity above only checks
+        # idealised void primitives).
+        exit_open_area = audit_radial_exit_open_area(
+            {name: part.export_body for name, part in part_set.parts.items()},
+            layout,
+            length_scale=_EXPORT_BODY_UNITS_PER_M,
+        )
+        if not exit_open_area["passed"]:
+            raise RuntimeError(
+                "coaxial injector radial-exit open-area gate failed: minimum "
+                "exit open fraction "
+                f"{exit_open_area['minimum_exit_open_fraction']:.4f} < "
+                f"{exit_open_area['min_open_fraction_required']:.2f}; "
+                "realised/intended area "
+                f"{exit_open_area['realised_to_intended_area_ratio']:.4f}; "
+                f"failing exits {exit_open_area['failing_exit_indices']}"
             )
         clearances = audit_nominal_clearances(layout)
         if not clearances["passed"]:
@@ -1165,6 +1646,8 @@ def export_coaxial_pintle_cad(
             "component_interference_audit": interference,
             "flow_separation_audit": seal,
             "flow_connectivity_audit": connectivity,
+            "radial_exit_window_audit": analytic_radial_exit_window(layout),
+            "radial_exit_open_area_audit": exit_open_area,
             "nominal_clearance_audit": clearances,
             "geometry_topology_ready_for_cold_flow_build": not any(
                 gate.get("status") == "fail"
