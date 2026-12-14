@@ -254,6 +254,11 @@ A preference must never be silently converted into a physical constraint.
 
 Guided CLI, advanced configuration files, programmatic APIs, and a future graphical interface shall all produce the same versioned job specification. The existing `EngineJobSpec` is the intended starting point. No front end should implement an independent version of the engine-analysis workflow.
 
+*Amended 2026-12-12 (owner decision, Linear IBR-47).* The graphical interface is now a web application:
+- A React/TypeScript client and a FastAPI service.
+- It submits jobs only through `lrekit.service`, which runs the same versioned job specification.
+- Design: [JOB_SERVICE_PLAN_2026-12-12.md](JOB_SERVICE_PLAN_2026-12-12.md).
+
 ### 3.4 Proposed user-facing command organization
 
 | Command family | Responsibility |
@@ -470,7 +475,14 @@ This milestone does **not** require OpenFOAM-based refinement, trajectory optimi
 
 ## 16. Non-Goals for the Initial Refactor
 
-A second reference engine; the 500 N case; vehicle-level apogee optimization; replacing every numerical method; training models during optimization; every component variant; rebuilding all CAD from scratch; a GUI before the application contract is stable; declaring generated geometry manufacturing-ready; physical assembly or propulsion testing.
+A second reference engine; the 500 N case; vehicle-level apogee optimization; replacing every numerical method; training models during optimization; every component variant; rebuilding all CAD from scratch; declaring generated geometry manufacturing-ready; physical assembly or propulsion testing.
+
+*Amended 2026-12-12 (owner decision, Linear IBR-47).* "A GUI before the application contract is stable" is removed from the non-goals.
+- The web application is built alongside the contract work, not after it. It is the long-term interface to LREKit and grows as the components do.
+- It stays a thin client. It may only call `lrekit.service` (§3.3) and never re-implements a workflow.
+- Each capability appears in it only once the service exposes it, with that capability's evidence and fidelity limits shown.
+- Sequencing: [JOB_SERVICE_PLAN_2026-12-12.md](JOB_SERVICE_PLAN_2026-12-12.md) §8.
+
 
 ## 17. Long-Term Architectural Principle
 

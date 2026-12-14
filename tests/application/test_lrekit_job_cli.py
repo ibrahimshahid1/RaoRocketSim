@@ -167,7 +167,10 @@ def test_an_unknown_catalog_topic_is_invalid_input(capsys):
 
 def test_non_job_verbs_are_left_to_the_legacy_cli():
     """Additive by construction: no existing invocation changes meaning."""
-    assert JOB_VERBS == {"guided", "run", "validate", "catalog"}
+    # "service" (IBR-50, `lrekit service backfill`) is additive too: the
+    # legacy runner takes no positional arguments, so `lrekit service ...`
+    # was an argparse error before the verb existed.
+    assert JOB_VERBS == {"guided", "run", "validate", "catalog", "service"}
     with pytest.raises(LookupError):
         job_main(["--thrust", "13000"])
     with pytest.raises(LookupError):

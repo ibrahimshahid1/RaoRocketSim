@@ -1,0 +1,12 @@
+# Input to the uv lock (see the header of locks/lrekit-universal.txt).  Passed
+# twice: as a requirements input and as --overrides.
+#
+# Why: cadquery-ocp 7.8.1.1.post1 declares different dependencies per wheel.
+# Its cp310-cp312 wheels require vtk==9.3.1; its cp313 wheels require
+# cadquery-vtk==9.3.1 instead (vtk 9.3.1 has no cp313 wheels).  A universal
+# resolution reads one wheel's metadata, so without these lines the lock pins
+# vtk==9.3.1 for every Python and cannot install on 3.13.  Verified against the
+# per-wheel METADATA on PyPI, 2026-12-13.  Drop both lines when cadquery-ocp
+# moves past 7.8.1.1.post1.
+vtk==9.3.1 ; python_full_version < '3.13'
+cadquery-vtk==9.3.1 ; python_full_version >= '3.13'

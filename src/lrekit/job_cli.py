@@ -11,6 +11,8 @@ Verbs:
     lrekit validate JOB.yaml     resolve and report without solving
     lrekit catalog WHAT          list variables, targets, objectives,
                                  constraints, propellants or materials
+    lrekit service backfill DIR...  infer run records for existing build
+                                 directories into the app store (plan §6)
 
 Anything not recognized here falls through to the existing CLI unchanged, so
 this is additive rather than a replacement.
@@ -26,7 +28,7 @@ from typing import Any, Mapping, Sequence
 __all__ = ["JOB_VERBS", "main"]
 
 #: Verbs this module owns.  Everything else is the legacy CLI's.
-JOB_VERBS: frozenset[str] = frozenset({"guided", "run", "validate", "catalog"})
+JOB_VERBS: frozenset[str] = frozenset({"guided", "run", "validate", "catalog", "service"})
 
 _CATALOG_TOPICS = (
     "variables", "targets", "objectives", "constraints", "propellants",
@@ -317,6 +319,22 @@ def _cmd_guided(argv: Sequence[str]) -> int:
     return _cmd_run([str(save)])
 
 
+def _cmd_service(argv: Sequence[str]) -> int:
+    """``lrekit service SUBVERB ...``: job-service verbs (IBR-50).
+
+    Only ``backfill`` exists in M1; it is ``lrekit.service.backfill.main``
+    (``[--store PATH] [--catalog FILE] DIR...``, exit 0/1/2).  The service
+    package is standard library only, so this verb never imports JAX.
+    """
+
+    if argv and argv[0] == "backfill":
+        from lrekit.service.backfill import main as backfill_main
+
+        return int(backfill_main(list(argv[1:])))
+    print("usage: lrekit service backfill [--store PATH] [--catalog FILE] DIR...")
+    return 2
+
+
 def _cmd_catalog(argv: Sequence[str]) -> int:
     from lrekit.core.input_validation import WorkflowExitCode
 
@@ -408,6 +426,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "run": _cmd_run,
             "validate": _cmd_validate,
             "catalog": _cmd_catalog,
+            "service": _cmd_service,
         }[verb](rest)
     except (ValueError, TypeError, KeyError, OSError) as exc:
         from lrekit.core.input_validation import WorkflowExitCode
