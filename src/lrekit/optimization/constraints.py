@@ -94,6 +94,23 @@ page-verified):
   ``pintle_wall_fit``: the host CAD layout cap 0.8 r_o
   (``injector_cad.resolve_machined_pintle_layout``), a repository rule;
   ``property_domain``: the sampled CEA table box.
+
+Added in IBR-54 (appended after the existing rows, in this order):
+
+* ``coolant_property_domain`` -- the sampled (T, p) RP-1 coolant table box
+  (``rp1_coolant_interim_v1``); model-validity row, inert 1.0 for a
+  constant-property coolant.
+
+* ``coolant_wall_subcritical`` -- ``NASA-SP-125-eq4-23-eq4-25-
+  PDF115-printed106``: SP-125 restricts the Sieder-Tate relation (eq. 4-23)
+  to the nonboiling subcritical-temperature regions ("when the wall
+  temperature is below the coolant critical temperature"); above it the
+  vapor-film relation eq. 4-25 applies.  Model-validity row of the coolant
+  correlation; the reference temperature is the coolant table's
+  pseudo-critical temperature at the jacket property pressure
+  (``MissionSpec.coolant_wall_reference = "pseudo_critical"``, default) or
+  the literature critical temperature (``"critical_literature"``; RP-1
+  677 K, Huber et al. 2009 Table 3).
 """
 
 from __future__ import annotations
@@ -343,6 +360,28 @@ CONSTRAINT_MANIFEST: tuple[ConstraintSpec, ...] = (
                    "final_gate", "thermal", 1.0, None,
                    "Nasuti-Pizzarelli-2021-sec-2.2-Eq9-PDF6", "htd_coolant",
                    basis_class="literature"),
+    # IBR-54 rows, appended after every pre-existing row so no pre-existing
+    # row index moves (round 4 moved coolant_property_domain here from its
+    # round-1 position before chart_domain; consumers look rows up by name).
+    # The sampled (T, p) coolant property table box (IBR-54; inert 1.0 for a
+    # constant-property coolant).
+    ConstraintSpec("coolant_property_domain", "coolant_property_domain_margin",
+                   "inequality", "hard", "properties", 1.0, None, None,
+                   "sampled_coolant_property_table",
+                   basis_class="model_validity_domain"),
+    # IBR-54 round 3.  The
+    # Sieder-Tate coolant correlation (SP-125 eq. 4-23) applies to the
+    # nonboiling region with the wall below the coolant's critical
+    # temperature; above it a vapor-film regime (eq. 4-25) begins (SP-125
+    # PDF p.115).  The engine margin is (T_ref(p_ref) - smooth_max T_wc) /
+    # 100 K with T_ref the table's pseudo-critical temperature at the jacket
+    # property pressure (default) or the literature Tc; inert 1.0 for a
+    # constant-property coolant.
+    ConstraintSpec("coolant_wall_subcritical", "coolant_wall_subcritical_margin",
+                   "inequality", "hard", "thermal", 1.0, None,
+                   "NASA-SP-125-eq4-23-eq4-25-PDF115-printed106",
+                   "sampled_coolant_property_table",
+                   basis_class="model_validity_domain"),
 )
 
 

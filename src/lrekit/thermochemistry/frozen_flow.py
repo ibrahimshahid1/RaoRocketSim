@@ -44,7 +44,7 @@ from types import MappingProxyType
 from typing import Any, Mapping
 
 
-R_UNIVERSAL_J_MOL_K = 8.31446261815324
+from lrekit.core.constants import R_UNIVERSAL_J_MOL_K  # exact N_A k
 MODEL_ID = "thermally_perfect_frozen_composition_q1d_v1"
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _FREEZE_BASES = frozenset(

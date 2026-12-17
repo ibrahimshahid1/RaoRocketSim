@@ -49,23 +49,17 @@ def _cov(resolved, name):
 
 
 def _write_property_table(path, *, oxidizer="LOX", fuel="RP-1", flat=False):
-    from lrekit.optimization.properties import save_tables
+    """Synthetic v2 chamber table (labelled synthetic; IBR-54 format)."""
+    from lrekit.thermochemistry.chamber_table import write_synthetic_chamber_table
 
     Pc = np.linspace(1.5e6, 6.0e6, 5)
     OF = np.linspace(1.8, 3.0, 5)
     P, O = np.meshgrid(Pc, OF, indexing="ij")
     Tc = 3500.0 + 0.0 * P if flat else 3500.0 - 100.0 * O
-    save_tables(
-        str(path),
-        {
-            "Pc_grid": Pc,
-            "OF_grid": OF,
-            "gamma": 1.24 + 0.0 * P,
-            "Tc": Tc,
-            "R_gas": 380.0 + 0.0 * P,
-        },
-        oxidizer=oxidizer,
-        fuel=fuel,
+    write_synthetic_chamber_table(
+        path, propellant=f"{oxidizer}/{fuel}", Pc_grid=Pc, OF_grid=OF,
+        gamma_fr=1.24 + 0.0 * P, Tc=Tc, MW=8314.46261815324 / 380.0 + 0.0 * P,
+        mu=1.0e-4, Pr_fr=0.62,
     )
     return path
 
@@ -345,9 +339,19 @@ def test_resolved_constraint_set_exactly_tracks_active_requirement_rows():
         "isp_epsilon", "dry_mass_partial", "envelope_diameter",
         "envelope_length",
     } <= names
-    # Constant fallback grids are interpolation scaffolding rather than a
-    # physical validity claim, so their property-domain row is inapplicable.
-    assert "property_domain" not in names
+    # Re-baseline (IBR-54): the default requirement now resolves the packaged
+    # CEA table, a sampled box with a physical validity limit, so its
+    # property-domain row is required (it was inapplicable for the former
+    # constant fallback).  The explicit constant mode keeps it inapplicable:
+    # constant grids are interpolation scaffolding, not a validity claim.
+    assert "property_domain" in names
+    constant = resolve_requirement(_req(
+        burnout_mass_max=40.0,
+        envelope_diameter_max=0.5,
+        envelope_length_max=1.0,
+        analysis_config=RequirementAnalysisConfig(chamber_property_table="constant"),
+    ))
+    assert "property_domain" not in set(constant.required_constraint_names)
 
 
 def test_no_isp_floor_removes_only_the_isp_constraint():

@@ -45,6 +45,7 @@ from typing import Any
 
 import numpy as np
 
+from lrekit.core.constants import R_UNIVERSAL_J_MOL_K
 from lrekit.core.coolants import canonical_coolant_name
 from lrekit.components.injector.movable import (
     MovablePintleActuation,
@@ -125,6 +126,12 @@ class FeedLineSpec:
     npsh_required: float | None = None
     # Assumed pump efficiency for the ideal shaft-power estimate (0, 1].
     pump_efficiency: float = 0.7
+    # Fluid density at the pump / feed-line inlet [kg/m^3], used for the
+    # volumetric flow, head and power of this line.  None keeps the historical
+    # convention (the injector-inlet feed density).  Set it whenever the two
+    # states differ -- e.g. a regeneratively cooled fuel reaches the injector
+    # hot while the pump still moves tank-temperature liquid.
+    density: float | None = None
 
 
 @dataclass
@@ -566,9 +573,17 @@ class FaceTipThermal:
     governing_margin: float
     model: str
     notes: list[str] = field(default_factory=list)
+    #: ``"ok"`` or ``"unavailable"`` (the chamber-gas transport could not be
+    #: resolved; every numeric field is then NaN -- no substitute numbers).
+    status: str = "ok"
+    gas_transport_source: str = ""
+    gas_transport_is_estimate: bool = False
 
     def to_dict(self) -> dict:
         return {
+            "status": self.status,
+            "gas_transport_source": self.gas_transport_source,
+            "gas_transport_is_estimate": self.gas_transport_is_estimate,
             "recovery_temperature_K": self.recovery_temperature,
             "wall_temperature_limit_K": self.wall_temperature_limit,
             "tip": {
@@ -1437,12 +1452,18 @@ _LITERATURE_FEED_PROPERTIES = {
         "mu~1.9e-4 Pa.s, sigma~0.013 N/m, Pvap~100 kPa @90 K "
         "(constant-property screening fallback when CoolProp is unavailable)",
     ),
+    # Reached only by the Jet-A / JP-8 aliases: RP-1 itself ("rp1", "rp-1",
+    # "kerosene") resolves through the packaged RP-1 coolant table below
+    # (IBR-54).  These are the repository's earlier RP-1-class screening
+    # constants; no page-level citation was ever recorded for them.
     "rp1": dict(
         rho=810.0, mu=1.6e-3, sigma=0.023, Pvap=2.0e3, T_ref=298.0,
         Tcrit=678.0, Pcrit=2.2e6, cp=2010.0, k=0.13,
-        source="RP-1/Jet-A class (Sutton & Biblarz RPE; NASA SP-8087): "
-        "rho~810 kg/m^3, mu~1.6e-3 Pa.s, sigma~0.023 N/m, Pvap~2 kPa @298 K "
-        "(constant-property screening)",
+        source="RP-1-class constants for a Jet-A/JP-8 alias (repository "
+        "screening values as previously quoted from Sutton & Biblarz RPE / "
+        "NASA SP-8087, no page-level citation): rho~810 kg/m^3, "
+        "mu~1.6e-3 Pa.s @298 K; sigma 0.023 N/m and Pvap 2 kPa are an "
+        "unsourced screening constant (owner action)",
     ),
     "mmh": dict(
         rho=874.0, mu=0.775e-3, sigma=0.0341, Pvap=6.6e3, T_ref=298.0,
@@ -1478,6 +1499,148 @@ _LITERATURE_ALIASES = {
 
 def _norm(name: str | None) -> str:
     return (name or "").strip().lower().replace(" ", "").replace("_", "")
+
+
+# ---------------------------------------------------------------------------
+# RP-1 feed properties from the packaged coolant table (IBR-54)
+# ---------------------------------------------------------------------------
+#: Names that select the packaged RP-1 coolant table.  They match the RP-1
+#: aliases of :func:`lrekit.core.coolants.canonical_coolant_name`; Jet-A and
+#: JP-8 are different fuels and keep the labelled literature constants.
+_RP1_TABLE_KEYS = frozenset({"rp1", "rp-1", "kerosene"})
+
+#: RP-1 surface tension [N/m] and vapour pressure [Pa].  The packaged RP-1
+#: table carries neither, and no sourced RP-1 correlation for them exists in
+#: the repository; these keep injector Weber/Ohnesorge numbers and the
+#: cavitation margin computable and are labelled as such everywhere they are
+#: reported.  Above the table's 2.3 MPa floor the feed pressure exceeds the
+#: RP-1 surrogate critical pressure (Huber et al. 2009 Table 3: 2.21 MPa), so the
+#: vapour pressure never decides the phase inside the table domain.
+RP1_SCREENING_SURFACE_TENSION_N_M = 0.023
+RP1_SCREENING_VAPOR_PRESSURE_PA = 2.0e3
+RP1_SCREENING_CONSTANT_LABEL = "unsourced screening constant (owner action)"
+#: Liquid-like / dense-gas boundary as a fraction of the table-derived
+#: pseudo-critical temperature T_pc(P) (cp maximum on the isobar).  A
+#: numerical screening margin, not a literature value.
+RP1_PSEUDO_CRITICAL_MARGIN = 0.98
+#: Inlet temperature used when none is supplied (the documented storage-state
+#: reference the former literature constants were quoted at).
+RP1_DEFAULT_INLET_TEMPERATURE_K = 298.0
+
+
+def uses_rp1_coolant_table(name: str | None) -> bool:
+    """True when ``name`` resolves its feed properties from the RP-1 table."""
+
+    return _norm(name) in _RP1_TABLE_KEYS
+
+
+def _rp1_table_feed_state(
+    spec: PropellantFeedSpec,
+    *,
+    P: float,
+    subcool_margin: float,
+) -> FeedState:
+    """RP-1 feed state from the packaged coolant table, or a typed refusal.
+
+    rho, mu, cp and k come from the hash-pinned RP-1 coolant table at the
+    feed (T, P); the liquid-like/dense-gas split is ``T`` against
+    ``RP1_PSEUDO_CRITICAL_MARGIN * T_pc(P)`` with ``T_pc`` derived from the
+    same table.  Outside the table box (2.3-20 MPa, 270-800 K) the state is
+    refused -- the resolver never extrapolates and never substitutes
+    constants.  Explicit spec overrides still win field by field.
+    """
+
+    from lrekit.optimization.coolant_properties import (
+        PropertyDomainError,
+        load_coolant_table,
+    )
+
+    role = spec.role
+    raw = spec.name or "(unnamed)"
+    surfaces = load_coolant_table(coolant="rp1")
+    T = float(spec.inlet_temperature if spec.inlet_temperature is not None
+              else RP1_DEFAULT_INLET_TEMPERATURE_K)
+    p_lo, _ = surfaces.p_bounds
+    if P < p_lo:
+        raise InjectorUnsupportedState(
+            f"{raw} {role} feed at P={P / 1e6:.3f} MPa is below the coolant "
+            f"table floor ({p_lo / 1e6:.3f} MPa, {surfaces.backend_id}); "
+            "supply overrides (density, viscosity, surface_tension and "
+            "vapor_pressure) for this feed state"
+        )
+    try:
+        state = surfaces.evaluate_host(
+            T, P, strict=True, context=f"injector {role} feed {raw}"
+        )
+    except PropertyDomainError as exc:
+        raise InjectorUnsupportedState(
+            f"{raw} {role} feed at T={T:.1f} K, P={P / 1e6:.3f} MPa is "
+            f"outside the coolant table ({surfaces.backend_id}): {exc}; "
+            "supply overrides for this feed state"
+        ) from exc
+    T_pc = float(surfaces.pseudo_critical_temperature_host(P))
+    T_pc_located = bool(surfaces.pseudo_critical_in_box(P))
+    _, p_crit = surfaces.pseudo_critical_point
+    Pvap = float(spec.vapor_pressure if spec.vapor_pressure is not None
+                 else RP1_SCREENING_VAPOR_PRESSURE_PA)
+    sigma = float(spec.surface_tension if spec.surface_tension is not None
+                  else RP1_SCREENING_SURFACE_TENSION_N_M)
+    boundary = RP1_PSEUDO_CRITICAL_MARGIN * T_pc
+    if spec.phase != "gas" and T >= boundary:
+        liquid_ok, gas_ok, phase = False, True, "supercritical"
+        reason = (
+            f"T={T:.1f} K at/above {RP1_PSEUDO_CRITICAL_MARGIN:g}*T_pc(P)="
+            f"{boundary:.1f} K (table pseudo-critical "
+            f"temperature {T_pc:.1f} K at {P / 1e6:.3f} MPa"
+            + ("" if T_pc_located else
+               ", a lower bound: the cp maximum lies beyond the table edge")
+            + ") -> dense-gas branch"
+        )
+    else:
+        # Forced-gas requests and the vapour-pressure checks keep the shared
+        # classification (no critical temperature: handled above).
+        liquid_ok, gas_ok, phase, reason = _classify_phase(
+            T, P, Pvap, None, spec.phase, subcool_margin
+        )
+    if gas_ok:
+        # The RP-1 table carries no ideal-gas gamma/R; the compressible
+        # orifice branch cannot be sized from it.
+        gas_ok = False
+        reason = (reason + "; the RP-1 coolant table has no gas gamma/R "
+                  "(supply explicit overrides for a dense-gas feed)")
+    sigma_label = ("user-supplied" if spec.surface_tension is not None
+                   else RP1_SCREENING_CONSTANT_LABEL)
+    pvap_label = ("user-supplied" if spec.vapor_pressure is not None
+                  else RP1_SCREENING_CONSTANT_LABEL)
+    source = (
+        f"{surfaces.label} [{surfaces.backend_id}] at T={T:.1f} K, "
+        f"P={P / 1e6:.3f} MPa: rho, mu, cp, k from the table; phase boundary "
+        f"{RP1_PSEUDO_CRITICAL_MARGIN:g}*T_pc(P) (T_pc from the table cp "
+        "maximum; the margin is a numerical screening choice); surface "
+        f"tension {sigma:g} N/m ({sigma_label}); vapour pressure {Pvap:g} Pa "
+        f"({pvap_label})"
+    )
+    overridden = [name for name in ("density", "viscosity")
+                  if getattr(spec, name) is not None]
+    if overridden:
+        source += "; user overrides: " + ", ".join(overridden)
+    return FeedState(
+        role=role, name=raw, temperature=T, pressure=P,
+        density=float(spec.density if spec.density is not None
+                      else state["rho"]),
+        viscosity=float(spec.viscosity if spec.viscosity is not None
+                        else state["mu"]),
+        surface_tension=sigma, vapor_pressure=Pvap, phase=phase,
+        critical_temperature=T_pc,
+        critical_pressure=(float(p_crit) if p_crit is not None else None),
+        # A caller-supplied provenance note is kept, but never replaces the
+        # table identity that produced the remaining fields.
+        source=(f"{spec.property_source}; resolver: {source}"
+                if spec.property_source else source),
+        liquid_ok=liquid_ok, reason=reason, gas_ok=gas_ok,
+        gamma=None, gas_constant=None,
+        cp=float(state["cp"]), conductivity=float(state["k"]),
+    )
 
 
 def resolve_feed_state(
@@ -1519,7 +1682,11 @@ def resolve_feed_state(
             reason="" if liquid_ok else "user forced non-liquid phase",
         )
 
-    # 2) CoolProp-covered fluid.
+    # 2) RP-1: packaged coolant property table (typed refusal outside it).
+    if key in _RP1_TABLE_KEYS:
+        return _rp1_table_feed_state(spec, P=P, subcool_margin=subcool_margin)
+
+    # 3) CoolProp-covered fluid.
     fluid = _COOLPROP_FLUIDS.get(key)
     if fluid is not None:
         state = _coolprop_feed_state(spec, fluid, P, subcool_margin)
@@ -1527,7 +1694,7 @@ def resolve_feed_state(
             return state
         # CoolProp unavailable -> fall through to literature if we have it.
 
-    # 3) Literature constants.
+    # 4) Literature constants.
     lit_key = _LITERATURE_ALIASES.get(key)
     if lit_key is not None:
         d = _LITERATURE_FEED_PROPERTIES[lit_key]
@@ -1623,7 +1790,7 @@ def _coolprop_feed_state(spec, fluid, P, subcool_margin) -> FeedState | None:
             cv = float(PropsSI("Cvmass", "T", T, "P", P, fluid))
             mw = float(PropsSI("M", fluid))   # kg/mol
             gamma = cp / cv if cv > 0 else None
-            gas_constant = 8.31446 / mw if mw > 0 else None
+            gas_constant = R_UNIVERSAL_J_MOL_K / mw if mw > 0 else None
         except Exception:
             gamma = gas_constant = None
         if gamma is None or gas_constant is None:
@@ -2018,7 +2185,8 @@ def _convective_wall(T_aw, T_cool, h_g, h_c, t_wall, k_wall):
 def face_tip_thermal(result, spec, *, Pc, Tc, gamma, R_gas,
                      recirculation_temp_fraction=0.8,
                      recirculation_velocity_fraction=0.2,
-                     tip_wall_thickness=None):
+                     tip_wall_thickness=None,
+                     gas_cp=None, gas_Pr=None, gas_mu=None):
     """Screening heat balance for the injector face and pintle tip.
 
     Both surfaces sit in recirculating combustion gas (recovery temperature
@@ -2031,16 +2199,31 @@ def face_tip_thermal(result, spec, *, Pc, Tc, gamma, R_gas,
     a qualified thermal analysis.
     """
     from types import SimpleNamespace
-    from lrekit.components.cooling.screens import gas_transport_properties
+    from lrekit.thermochemistry.gas_transport import chamber_gas_transport
     notes = []
-    # Chamber-gas transport + density.
-    ns = SimpleNamespace(gamma=gamma, R_gas=R_gas,
-                         Mw=8.31446 / R_gas, Tc=Tc)
+    # Chamber-gas transport + density.  Explicit (CEA) values win; otherwise
+    # the labelled SP-125 estimates of thermochemistry.gas_transport.  If the
+    # gas state cannot support even the estimate, the screen is reported
+    # unavailable -- no substitute constants (IBR-54 removed the former
+    # cp 2000 / Pr 0.5 / mu 1e-4 fallback, which had no source).
     try:
-        cp_g, Pr_g, mu_g = gas_transport_properties(ns)
-    except Exception:
-        cp_g, Pr_g, mu_g = 2000.0, 0.5, 1.0e-4
-        notes.append("gas transport properties estimated (fallback)")
+        ns = SimpleNamespace(gamma=gamma, R_gas=R_gas,
+                             Mw=R_UNIVERSAL_J_MOL_K / R_gas, Tc=Tc)
+        transport = chamber_gas_transport(ns, cp=gas_cp, Pr=gas_Pr, mu=gas_mu)
+    except (TypeError, ValueError, ZeroDivisionError) as exc:
+        nan = float("nan")
+        return FaceTipThermal(
+            recovery_temperature=nan, tip_gas_coefficient=nan,
+            tip_coolant_coefficient=nan, tip_heat_flux=nan,
+            tip_wall_temperature=nan, tip_margin=nan, face_heat_flux=nan,
+            face_wall_temperature=nan, face_margin=nan, limiting="unavailable",
+            wall_temperature_limit=nan, governing_margin=nan,
+            model="recirculation_dittus_boelter_series_circuit_screen",
+            notes=[f"chamber-gas transport unavailable: {exc}"],
+            status="unavailable", gas_transport_source="unavailable")
+    cp_g, Pr_g, mu_g = transport.as_tuple()
+    if transport.is_estimate:
+        notes.append(f"gas transport: {transport.source}")
     rho_g = Pc / (R_gas * Tc)
     k_g = mu_g * cp_g / max(Pr_g, 1e-6)
     T_aw = recirculation_temp_fraction * Tc
@@ -2089,7 +2272,8 @@ def face_tip_thermal(result, spec, *, Pc, Tc, gamma, R_gas,
         limiting=limiting, wall_temperature_limit=T_limit,
         governing_margin=min(tip["margin"], face["margin"]),
         model="recirculation_dittus_boelter_series_circuit_screen",
-        notes=notes)
+        notes=notes, status="ok", gas_transport_source=transport.source,
+        gas_transport_is_estimate=transport.is_estimate)
 
 
 def stability_screen(result, *, Pc, Tc, gamma, R_gas, chi_fuel, chi_oxidizer):
@@ -3333,7 +3517,15 @@ def feed_system_ledger(
     for role, (regen_loss, line_spec) in by_role.items():
         stream = result.streams[role]
         feed = result.feed[role]
-        rho = feed.density
+        if line_spec.density is not None:
+            rho = float(line_spec.density)
+            if not (math.isfinite(rho) and rho > 0.0):
+                raise InjectorSpecError(
+                    f"feed_system.{role}.density must be finite and "
+                    f"positive; got {line_spec.density!r}"
+                )
+        else:
+            rho = feed.density
         mdot = stream.mdot
         dp_inj = float(stream.dp)
 
@@ -4294,7 +4486,11 @@ def injector_gates(
             "edge distance not checked (supply face OD via --injector-face-od)"))
 
     # 10) face / pintle-tip thermal margin (recirculation + series circuit).
-    if r.thermal is not None:
+    if r.thermal is not None and getattr(r.thermal, "status", "ok") == "unavailable":
+        g.append(InjectorGate(
+            "face_tip_thermal_margin", "warn",
+            "unavailable: " + "; ".join(r.thermal.notes)))
+    elif r.thermal is not None:
         t = r.thermal
         mg = t.governing_margin
         # Screening recirculation estimate -> warn-capped (never hard-fail on

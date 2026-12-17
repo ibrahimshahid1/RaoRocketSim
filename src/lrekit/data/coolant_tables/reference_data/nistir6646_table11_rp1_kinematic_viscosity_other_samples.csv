@@ -1,0 +1,10 @@
+# NISTIR 6646 (Magee et al. 2007) Table 11, PDF p.67: kinematic viscosity of three further RP-1 samples (capillary 0b),
+# ambient Boulder pressure (~0.083 MPa). The original (atypical) sample rows are not included here.
+# Source URL: https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nistir6646.pdf ; transcribed from the text layer (no signs/exponents).
+sample,T_K,p_MPa,nu_mm2_s
+second_rp1_2003,298.15,0.083,2.0214
+second_rp1_2003,313.15,0.083,1.5768
+ultra_low_sulfur_rp1,298.15,0.083,2.0491
+ultra_low_sulfur_rp1,313.15,0.083,1.5968
+ts5_rp1,298.15,0.083,2.0581
+ts5_rp1,313.15,0.083,1.6021

@@ -111,3 +111,85 @@ def test_explicit_overrides_win():
     m = MissionSpec.for_propellant("lox/rp-1", 13.0e3, OF=2.9, burn_time=42.0)
     assert m.OF == pytest.approx(2.9)
     assert m.burn_time == pytest.approx(42.0)
+
+
+def test_efficiencies_and_constant_mode_values_are_sourced_or_labelled():
+    """IBR-54 G5: the SP-125 frozen-composition efficiencies where SP-125
+    quotes them (PDF pp. 94-95), an explicit "unsourced" label elsewhere, and
+    every efficiency multiplies the frozen-chamber ideal."""
+    from lrekit.core.constants import R_UNIVERSAL_J_KMOL_K
+
+    rp1 = get_propellant("lox/rp-1")
+    assert (rp1.eta_cstar, rp1.eta_CF) == (0.975, 0.98)
+    assert "SP-125 PDF p94" in rp1.eta_source and "p95" in rp1.eta_source
+    # SP-125 PDF p94 frozen example: Tc 6460 R, M 22.5, gamma 1.222
+    assert rp1.gamma == pytest.approx(1.222)
+    assert rp1.Tc == pytest.approx(6460.0 / 1.8)
+    assert rp1.R_gas == pytest.approx(R_UNIVERSAL_J_KMOL_K / 22.5, rel=1e-12)
+    assert rp1.OF_default == pytest.approx(2.27)
+    lh2 = get_propellant("lox/lh2")
+    assert (lh2.eta_cstar, lh2.eta_CF) == (0.975, 1.01)
+    assert "SP-125 PDF p95" in lh2.eta_source
+    for name in ("lox/lch4", "n2o4/mmh", "n2o/ethanol"):
+        assert get_propellant(name).eta_source == "unsourced screening estimate"
+    for p in PROPELLANTS.values():
+        assert p.efficiency_baseline == "frozen_chamber"
+        assert p.chamber_constants_source != "unspecified"
+    m = MissionSpec()
+    assert m.efficiency_baseline == "frozen_chamber"
+    with pytest.raises(ValueError, match="frozen_chamber"):
+        MissionSpec(efficiency_baseline="shifting_equilibrium")
+
+
+def test_rp1_liquid_constants_are_the_packaged_table_host_values():
+    """IBR-54 G3-4: the LOX/RP-1 coolant/fuel liquid constants are a
+    generated block evaluated from the packaged RP-1 coolant table; any table
+    regeneration (identity or value drift) fails here until regenerated."""
+    import lrekit.optimization.propellants as props
+    from lrekit.optimization.coolant_properties import (
+        evaluate_coolant_state,
+        load_coolant_table,
+    )
+
+    table = load_coolant_table(coolant="rp1")
+    assert props.RP1_COOLANT_TABLE_ID == table.backend_id
+    assert props.RP1_COOLANT_TABLE_SHA256 == table.content_sha256
+    assert props.RP1_COOLANT_TABLE_ID.endswith(table.content_sha256[:12])
+
+    T, p = props.RP1_COOLANT_REFERENCE_STATE
+    assert (T, p) == (300.0, 5.0e6)
+    host = evaluate_coolant_state("rp1", T, p, strict=True)
+    rp1 = get_propellant("lox/rp-1")
+    for attr, key in (("rho_cool", "rho"), ("cp_cool", "cp"),
+                      ("k_cool", "k"), ("mu_cool", "mu"),
+                      ("coolant_sound_speed", "w")):
+        assert getattr(rp1, attr) == pytest.approx(float(host[key]), rel=1e-12)
+    Tf, pf = props.RP1_FUEL_REFERENCE_STATE
+    assert (Tf, pf) == (300.0, 2.3e6)
+    feed = evaluate_coolant_state("rp1", Tf, pf, strict=True)
+    assert rp1.rho_fuel == pytest.approx(float(feed["rho"]), rel=1e-12)
+    # The screens.py rounded reference values (same table, same state).
+    assert rp1.rho_cool == pytest.approx(803.86, abs=5e-3)
+    assert rp1.cp_cool == pytest.approx(1991.9, abs=5e-2)
+    assert rp1.k_cool == pytest.approx(0.11362, abs=5e-6)
+    assert rp1.mu_cool == pytest.approx(1.6252e-3, abs=5e-8)
+    assert rp1.coolant_sound_speed == pytest.approx(1320.67, abs=5e-3)
+
+
+def test_rp1_constant_blocks_are_labelled():
+    rp1 = get_propellant("lox/rp-1")
+    assert "generated from the packaged RP-1 coolant table" in rp1.coolant_constants_source
+    assert "rp1_coolant_interim_v1:7a91940d6013" in rp1.coolant_constants_source
+    assert "NOT the Huber 2009 multi-fluid model" in rp1.coolant_constants_source
+    assert rp1.film_constants_source == "unsourced screening estimate (owner action)"
+    # Values of the unsourced film block are unchanged (labelled, not tuned).
+    assert (rp1.film_latent_heat, rp1.cp_cool_vapor, rp1.film_mu_vapor,
+            rp1.p_vapor_fuel) == (2.5e5, 2.5e3, 1.0e-5, 3.0e3)
+    for name in ("lox/lch4", "lox/lh2", "n2o4/mmh", "n2o/ethanol"):
+        p = get_propellant(name)
+        assert p.coolant_constants_source == "unsourced screening estimate"
+        assert p.film_constants_source == "unsourced screening estimate"
+    m = MissionSpec.for_propellant("lox/rp-1", 13.0e3)
+    assert m.coolant_constants_source == rp1.coolant_constants_source
+    assert m.film_constants_source == rp1.film_constants_source
+    assert m.rho_fuel == rp1.rho_fuel and m.rho_cool == rp1.rho_cool

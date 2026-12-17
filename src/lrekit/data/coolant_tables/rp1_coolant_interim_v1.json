@@ -1,0 +1,505 @@
+{
+ "axes": {
+  "x": {
+   "max": 800.0,
+   "min": 270.0,
+   "n": 402,
+   "name": "T",
+   "spacing_spec": "270:350:5,350:550:10,550:640:2,640:660:1,660:700:0.25,700:740:0.5,740:800:1",
+   "transform": "identity",
+   "unit": "K"
+  },
+  "y": {
+   "max": 20000000.0,
+   "min": 2300000.0,
+   "n": 48,
+   "name": "p",
+   "spacing": "ln p = ln p_min + u**2.2 ln(p_max/p_min), u uniform on [0,1], 48 nodes",
+   "transform": "log",
+   "unit": "Pa"
+  }
+ },
+ "calibration_report": {
+  "conductivity": {
+   "coefficients": {
+    "c_k": 0.7394259071251044
+   },
+   "data": "NISTIR 6646 Table 10 lambda_c, Te <= 600.0 K",
+   "max_abs_pct": 3.0150379921778603,
+   "n": 365,
+   "rms_pct": 1.3084530689247014
+  },
+  "cp": {
+   "coefficients": {
+    "c_cp": 0.9098709499546712
+   },
+   "data": "SP-125 PDF p.119 single point (2093.4 J/kg-K at 333.3 K)",
+   "n": 1,
+   "single_point": true
+  },
+  "density": {
+   "coefficients": {
+    "d0": -0.03064860542637277,
+    "d1": -0.0040082603657879325
+   },
+   "data": "Outcalt 2009 Table 2 (measured rows)",
+   "max_abs_pct": 0.19552562836635534,
+   "n": 143,
+   "rms_pct": 0.09427583542934598
+  },
+  "speed_of_sound": {
+   "coefficients": {
+    "c_w": 0.9569363110147208
+   },
+   "data": "Outcalt 2009 Table 1",
+   "max_abs_pct": 0.2203122943275071,
+   "n": 8,
+   "rms_pct": 0.12114160502599049
+  },
+  "viscosity": {
+   "coefficients": {
+    "c_mu": 0.9427426215311152
+   },
+   "data": "Outcalt 2009 Table 4",
+   "max_abs_pct": 0.5190518462032223,
+   "n": 9,
+   "rms_pct": 0.2959084836329686
+  }
+ },
+ "content_sha256": "7a91940d60137ed09089dd39c2174f5a6cadf9cf8505cb09cf10c935b946ef32",
+ "coolant": "rp1",
+ "created_utc": "2026-12-14T09:42:04+00:00",
+ "domain_policy": {
+  "conformal_pc_Pa_calibrated": 2110762.564958779,
+  "huber2009_estimated_validity": {
+   "T_max_K": 800.0,
+   "p_max_Pa": 60000000.0
+  },
+  "pressure_floor_reason": "single-phase supercritical branch: p >= 2.3 MPa > Huber 2009 pc 2.21 MPa (Table 3, PDF p.4); the calibrated ECS critical pressure is lower still",
+  "reference_fluid_limits": {
+   "T_table_max_maps_to_T0_K": 777.6662060362809,
+   "T_table_min_maps_to_T0_K": 262.4623445372448,
+   "note": "T below 271.2 K and above 720 K evaluate the n-dodecane reference outside its stated EOS range (extrapolated)",
+   "reference_Tmax_K": 700.0,
+   "reference_triple_point_K": 263.6
+  }
+ },
+ "field_transforms": {
+  "cp": "log",
+  "k": "log",
+  "mu": "log",
+  "rho": "log",
+  "w": "log"
+ },
+ "fields": [
+  "rho",
+  "cp",
+  "mu",
+  "k",
+  "w"
+ ],
+ "generator": {
+  "argv": [],
+  "git_commit": "391385ca5f156c7cf732496dc5125dc6ad54c466",
+  "numpy": "2.5.5",
+  "python": "3.12.14",
+  "scipy": "1.18.1",
+  "script": "scripts/generate_rp1_coolant_table.py",
+  "script_uncommitted": true,
+  "sha256": "539a9ef826de0fd36d491285b334ba0d8daa8fc1305f8dbb2b896042eb454c8c"
+ },
+ "holdout_gate": {
+  "n": 1000,
+  "pass": true,
+  "per_field": {
+   "cp": {
+    "argmax_T_K": 688.1988303868307,
+    "argmax_p_Pa": 2482615.1490923385,
+    "max": 0.0003454616969611468,
+    "rms": 1.8059709535808008e-05
+   },
+   "k": {
+    "argmax_T_K": 688.1988303868307,
+    "argmax_p_Pa": 2482615.1490923385,
+    "max": 9.142637036929635e-05,
+    "rms": 4.623826094812412e-06
+   },
+   "mu": {
+    "argmax_T_K": 688.1988303868307,
+    "argmax_p_Pa": 2482615.1490923385,
+    "max": 7.497136226042311e-05,
+    "rms": 4.867604067359297e-06
+   },
+   "rho": {
+    "argmax_T_K": 685.9208413248094,
+    "argmax_p_Pa": 2445012.6601865403,
+    "max": 3.6543674276412474e-05,
+    "rms": 3.2229312129127684e-06
+   },
+   "w": {
+    "argmax_T_K": 697.1423420356695,
+    "argmax_p_Pa": 2869994.355505118,
+    "max": 9.102684360640101e-05,
+    "rms": 6.654096464736063e-06
+   }
+  },
+  "points": "stored in the npz as holdout_* (backend truth)",
+  "seed": 20261214,
+  "tol_rel_max": 0.001
+ },
+ "interpolant": {
+  "description": "tensor-product not-a-knot cubic spline (C2) in (T, ln p) on log fields; hold-out mirror = scipy RectBivariateSpline(kx=ky=3, s=0)",
+  "method": "not_a_knot"
+ },
+ "label": "derived_interim (ECS n-dodecane, Huber-2009 constants, NIST-calibrated); NOT the Huber 2009 multi-fluid model",
+ "literature": {
+  "huber2009": {
+   "M_kg_mol": 0.1635,
+   "Tc_K": 677.0,
+   "anchor_T_K": 288.7,
+   "anchor_k_W_mK": 0.11276,
+   "anchor_mu_Pa_s": 0.0019,
+   "anchor_p_Pa": 101325.0,
+   "anchor_rho_kg_m3": 808.1,
+   "anchor_w_m_s": 1330.9,
+   "citation": "Huber, M. L.; Lemmon, E. W.; Ott, L. S.; Bruno, T. J., 'Preliminary Surrogate Mixture Models for the Thermophysical Properties of Rocket Propellants RP-1 and RP-2', Energy & Fuels 23 (2009) 3083-3088, doi:10.1021/ef900216z",
+   "composition_table2_mole_fraction": {
+    "5-methylnonane": 0.15,
+    "alpha-methyldecalin": 0.354,
+    "heptylcyclohexane": 0.313,
+    "n-dodecane": 0.183
+   },
+   "estimated_validity": {
+    "T_max_K": 800.0,
+    "p_max_Pa": 60000000.0
+   },
+   "local_pdf": "propulsion_texts/huber2009.pdf",
+   "pc_Pa": 2210000.0,
+   "rho_c_kg_m3": 235.0,
+   "stated_uncertainty_pct": {
+    "k": 4.0,
+    "mu": 2.0,
+    "rho": 0.4,
+    "w": 2.0
+   },
+   "table3_pdf_page": 4
+  },
+  "sp125_cp": {
+   "T_K": 333.3333333333333,
+   "citation": "NASA SP-125 (Huzel & Huang 1971), PDF p.119 sample calc. 4-3",
+   "cp_J_kgK": 2093.4,
+   "local_pdf": "propulsion_texts/19710019929.pdf",
+   "p_Pa_assumed": 101325.0,
+   "pdf_page": 119,
+   "quote": "RP-1 at 600 R has the following properties: ... Cp = 0.5 Btu/lb-deg F",
+   "single_point": true
+  }
+ },
+ "measured_envelope": {
+  "cp": {
+   "T_K": [
+    333.3,
+    333.3
+   ],
+   "p_Pa": null,
+   "source": "SP-125 PDF p.119 single point; no public measured RP-1 cp"
+  },
+  "k": {
+   "T_K": [
+    300.0,
+    600.0
+   ],
+   "p_Pa": [
+    500000.0,
+    70000000.0
+   ],
+   "source": "NISTIR 6646 Table 10 (atypical sample); 650 K isotherm decomposed"
+  },
+  "mu": {
+   "T_K": [
+    293.38,
+    373.15
+   ],
+   "p_Pa": [
+    83000.0,
+    83000.0
+   ],
+   "source": "Outcalt 2009 Table 4 (pressure effect: NISTIR 6646 T12, atypical sample, 295-400 K to 68 MPa)"
+  },
+  "rho": {
+   "T_K": [
+    270.0,
+    470.0
+   ],
+   "p_Pa": [
+    83000.0,
+    40000000.0
+   ],
+   "source": "Outcalt 2009 Tables 1-2"
+  },
+  "w": {
+   "T_K": [
+    278.15,
+    343.15
+   ],
+   "p_Pa": [
+    83000.0,
+    83000.0
+   ],
+   "source": "Outcalt 2009 Table 1"
+  }
+ },
+ "model": {
+  "backend": "ecs_c12_huber2009_nist_calibrated",
+  "calibration": {
+   "c_cp": 0.9098709499546712,
+   "c_k": 0.7394259071251044,
+   "c_mu": 0.9427426215311152,
+   "c_w": 0.9569363110147208,
+   "d0": -0.03064860542637277,
+   "d1": -0.0040082603657879325
+  },
+  "conformal_constants": {
+   "M_kg_mol": 0.1635,
+   "Tc_K": 677.0,
+   "conformal_pc_Pa_uncalibrated": 2020096.9441493093,
+   "f": 1.0287189976758193,
+   "h": 0.9255834632063226,
+   "rho_c_kg_m3": 235.0,
+   "source": "Huber 2009 Table 3, PDF p.4 (surrogate-calculated)"
+  },
+  "formulas": {
+   "conductivity": "k = c_k * k_ref(T0,rho0) * f^0.5 * h_eff^(-2/3) * (M0/M)^0.5",
+   "corresponding_state": "T0 = T/f ; p0 = p*h_eff/f ; rho0 = rho_ref(T0,p0)",
+   "cp": "cp = c_cp * cp_ref,mass(T0,rho0)",
+   "density": "rho = M*rho0/h_eff ; h_eff = h*(1 + d0 + d1*(T - 370 K)/100 K)",
+   "speed_of_sound": "w = c_w * w_ref(T0,rho0) * (f*M0/M)^0.5",
+   "viscosity": "mu = c_mu * mu_ref(T0,rho0) * f^0.5 * h_eff^(-2/3) * (M/M0)^0.5"
+  },
+  "label": "derived_interim (ECS n-dodecane, Huber-2009 constants, NIST-calibrated); NOT the Huber 2009 multi-fluid model",
+  "reference_fluid": {
+   "M0_kg_mol": 0.17033484,
+   "Tc0_K": 658.1000268582027,
+   "Tmax0_K": 700.0,
+   "Ttriple0_K": 263.6,
+   "coolprop_gitrevision": "4e19537788421c957d7dab7ba5d6bff34404a023",
+   "coolprop_version": "8.1.0",
+   "eos": "Lemmon & Huber, Energy & Fuels 18 (2004) 960, doi:10.1021/ef0341062",
+   "library": "CoolProp HEOS",
+   "name": "n-Dodecane",
+   "pc0_Pa": 1817569.5498990365,
+   "rho_c0_mol_m3": 1330.3493202048062,
+   "transport": "Huber, Laesecke & Perkins, Energy & Fuels 18 (2004) 968, doi:10.1021/ef034109e"
+  },
+  "source_class": "derived_interim"
+ },
+ "schema": "raosim.coolant-property-table.v1",
+ "source_class": "derived_interim",
+ "table_id": "rp1_coolant_interim_v1",
+ "units": {
+  "T_grid": "K",
+  "cp": "J/(kg K)",
+  "k": "W/(m K)",
+  "mu": "Pa s",
+  "p_grid": "Pa",
+  "rho": "kg/m3",
+  "w": "m/s"
+ },
+ "validation": {
+  "huber2009_table3_anchors_288.7K": {
+   "independent": "partly (Huber's surrogate was fitted to the same Outcalt samples)",
+   "values": {
+    "k": {
+     "dev_pct": 1.6408186159141858,
+     "huber2009": 0.11276,
+     "model": 0.11461018707130483,
+     "pass": true,
+     "tol_pct": 4.0
+    },
+    "mu": {
+     "dev_pct": 1.2227562395304092,
+     "huber2009": 0.0019,
+     "model": 0.0019232323685510779,
+     "pass": true,
+     "tol_pct": 2.0
+    },
+    "rho": {
+     "dev_pct": 0.11145195753519133,
+     "huber2009": 808.1,
+     "model": 809.0006432688419,
+     "pass": true,
+     "tol_pct": 0.4
+    },
+    "w": {
+     "dev_pct": 0.7234130837341146,
+     "huber2009": 1330.9,
+     "model": 1340.5279047314175,
+     "pass": true,
+     "tol_pct": 2.0
+    }
+   }
+  },
+  "monotonicity": {
+   "10MPa": {
+    "mu_decreasing": true,
+    "mu_minimum_T_K": 800.0,
+    "rho_decreasing": true
+   },
+   "2.3MPa": {
+    "mu_decreasing": true,
+    "mu_minimum_T_K": 725.0,
+    "rho_decreasing": true
+   },
+   "20MPa": {
+    "mu_decreasing": true,
+    "mu_minimum_T_K": 800.0,
+    "rho_decreasing": true
+   },
+   "3MPa": {
+    "mu_decreasing": true,
+    "mu_minimum_T_K": 775.0,
+    "rho_decreasing": true
+   },
+   "5MPa": {
+    "mu_decreasing": true,
+    "mu_minimum_T_K": 800.0,
+    "rho_decreasing": true
+   }
+  },
+  "monotonicity_pass": true,
+  "nistir6646_table10_conductivity_650K": {
+   "independent": true,
+   "max_abs_pct": 8.28948244877924,
+   "mean_pct": -4.695499663109491,
+   "n": 100,
+   "note": "decomposition observed at 650 K (NISTIR PDF p.48)",
+   "rms_pct": 4.840847569793697
+  },
+  "nistir6646_table10_conductivity_le600K": {
+   "independent": false,
+   "max_abs_pct": 3.0150379921778603,
+   "mean_pct": 0.008553087400774444,
+   "n": 365,
+   "pass": true,
+   "rms_pct": 1.3084530689247007,
+   "tol_max_pct": 8.0,
+   "tol_rms_pct": 5.0
+  },
+  "nistir6646_table10_conductivity_mean_dev_by_isotherm_pct": {
+   "300": -0.11516766757473504,
+   "350": -1.0095771846261758,
+   "400": -0.3258746047570005,
+   "450": 0.49401069090806454,
+   "500": 0.9186870202503724,
+   "550": 0.3470221854046937,
+   "600": -4.104450751764155,
+   "650": -5.5820730301274954
+  },
+  "nistir6646_table11_kinematic_viscosity_other_samples": {
+   "independent": true,
+   "max_abs_pct": 3.4701865080443484,
+   "mean_pct": -2.6695374301871038,
+   "n": 6,
+   "pass": true,
+   "per_point_pct": {
+    "second_rp1_2003@298.15K": -1.717616925005483,
+    "second_rp1_2003@313.15K": -1.6662367980336934,
+    "ts5_rp1@298.15K": -3.4701865080443484,
+    "ts5_rp1@313.15K": -3.2191012940138264,
+    "ultra_low_sulfur_rp1@298.15K": -3.0462109473457066,
+    "ultra_low_sulfur_rp1@313.15K": -2.8978721086795667
+   },
+   "rms_pct": 2.7631028574145033,
+   "tol_max_pct": 6.0
+  },
+  "nistir6646_table12_eta_rho_original_sample_296K": {
+   "independent": true,
+   "max_abs_pct": 16.056604241517157,
+   "mean_pct": 12.094176146328845,
+   "n": 20,
+   "note": "atypical sample; report only",
+   "rms_pct": 12.613701490908644
+  },
+  "nistir6646_table12_eta_rho_original_sample_400K": {
+   "independent": true,
+   "max_abs_pct": 5.945224781553438,
+   "mean_pct": 3.7927249522747197,
+   "n": 10,
+   "note": "original sample is atypical (~8 % low viscosity, NISTIR p.66)",
+   "pass": true,
+   "rms_pct": 4.17311236800019,
+   "tol_max_pct": 12.0
+  },
+  "nistir6646_table8_density_original_sample": {
+   "independent": true,
+   "max_abs_pct": 0.6403621674970106,
+   "mean_pct": 0.5314836844905912,
+   "n": 12,
+   "note": "atypical sample; report only",
+   "rms_pct": 0.5360026714835133
+  },
+  "outcalt_table1_density": {
+   "independent": true,
+   "max_abs_pct": 0.16219103631536225,
+   "mean_pct": 0.1279556665580467,
+   "n": 8,
+   "pass": true,
+   "rms_pct": 0.1294427404711685,
+   "tol_max_pct": 0.3
+  },
+  "outcalt_table1_speed_of_sound": {
+   "independent": false,
+   "max_abs_pct": 0.2203122943275071,
+   "mean_pct": 7.333322686042809e-05,
+   "n": 8,
+   "rms_pct": 0.12114160502598907
+  },
+  "outcalt_table2_density": {
+   "independent": false,
+   "max_abs_pct": 0.19552562836635534,
+   "mean_pct": -0.0012351458420079087,
+   "n": 143,
+   "pass": true,
+   "rms_pct": 0.09427583542934598,
+   "tol_max_pct": 0.3
+  },
+  "outcalt_table2_density_extrapolated_0.083MPa": {
+   "independent": true,
+   "max_abs_pct": 0.20571744785529145,
+   "mean_pct": 0.11561004916621992,
+   "n": 11,
+   "note": "authors' extrapolated values, not measured",
+   "rms_pct": 0.12459546492509468
+  },
+  "outcalt_table4_viscosity": {
+   "independent": false,
+   "max_abs_pct": 0.5190518462032223,
+   "mean_pct": 0.00043825138033396865,
+   "n": 9,
+   "pass": true,
+   "rms_pct": 0.29590848363297084,
+   "tol_max_pct": 2.0
+  },
+  "sp125_cp_point": {
+   "dev_pct": 0.0,
+   "independent": false,
+   "model": 2093.4,
+   "pass": true,
+   "single_point": true,
+   "sp125": 2093.4,
+   "spread_2.3_to_20MPa": [
+    2091.7632446007187,
+    2082.2230934714535
+   ],
+   "tol_pct": 5.0
+  },
+  "sp125_viscosity_sample_values_report_only": {
+   "independent": true,
+   "mu_333K_model": 0.000910114021274076,
+   "mu_333K_sp125": 0.0007428914406299213,
+   "mu_556K_5MPa_model": 0.00015210759229011294,
+   "mu_556K_sp125": 7.428914406299213e-05,
+   "note": "SP-125 PDF p.119 sample-calculation values (no source given); Outcalt 2009 measurements supersede them"
+  }
+ }
+}

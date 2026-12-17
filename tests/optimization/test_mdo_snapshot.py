@@ -76,9 +76,20 @@ def test_to_design_input_maps_shared_conventions(mission, design_vector):
     )
     assert mapped.ambient.Pa == pytest.approx(mission.Pa)
     assert mapped.cooling.coolant == "RP-1"
-    assert mapped.cooling.coolant_density == pytest.approx(mission.rho_cool)
-    assert mapped.cooling.coolant_cp == pytest.approx(mission.cp_cool)
-    assert mapped.cooling.coolant_conductivity == pytest.approx(mission.k_cool)
+    # Contract item 6 (IBR-54): with a table-backed coolant (the "catalog"
+    # default for RP-1) the scalar coolant constants are not handed over --
+    # they are None and the table is identified by its SHA-256; only the
+    # explicit "constant" mode hands over the mission constants.
+    from lrekit.optimization.coolant_properties import coolant_surfaces_for
+
+    if coolant_surfaces_for(mission) is not None:
+        assert mapped.cooling.coolant_density is None
+        assert mapped.cooling.coolant_cp is None
+        assert mapped.cooling.coolant_conductivity is None
+    constant = to_design_input(d, replace(mission, coolant_property_table="constant"))
+    assert constant.cooling.coolant_density == pytest.approx(mission.rho_cool)
+    assert constant.cooling.coolant_cp == pytest.approx(mission.cp_cool)
+    assert constant.cooling.coolant_conductivity == pytest.approx(mission.k_cool)
     assert mapped.cooling.channel_count == mission.n_channels
     assert mapped.cooling.fuel_film_mass_flow > 0.0
     assert mapped.cooling.coolant_mass_flow + mapped.cooling.fuel_film_mass_flow > 0
@@ -165,11 +176,40 @@ def test_to_design_input_maps_shared_conventions(mission, design_vector):
         0.02
     )
 
-    cea_backed = to_design_input(
+    # Re-baseline (IBR-54): the default mission is table-backed ("catalog"),
+    # so the host thermo mode is cea_frozen by default; only the explicit
+    # constant mode maps to constant_gamma.  (The former check used a
+    # nonexistent fixture path, which the host mass-flow now refuses because
+    # it evaluates the selected surfaces.)
+    assert mapped.thermo.mode == "cea_frozen"
+    constant_thermo = to_design_input(
         d,
-        replace(mission, cea_table_path="manufactured_surface_fixture.npz"),
+        replace(mission, cea_table_path="constant"),
     )
-    assert cea_backed.thermo.mode == "cea_frozen"
+    assert constant_thermo.thermo.mode == "constant_gamma"
+
+
+def test_custom_coolant_handoff_checks_identity_even_after_file_replacement(
+    mission, design_vector, tmp_path
+):
+    from lrekit.components.cooling import coolant_table as ctab
+
+    entry = ctab.read_catalog()["tables"]["rp1"]
+    path = tmp_path / "selected.npz"
+    path.write_bytes((ctab.TABLE_DIR / entry["file"]).read_bytes())
+    selected = replace(mission, coolant_property_table=str(path))
+    mapped = to_design_input(design_vector, selected)
+    assert mapped.cooling.coolant_property_backend == "table"
+
+    # The array hash alone cannot detect a different interpolation rule.
+    with np.load(path, allow_pickle=False) as archive:
+        arrays = dict(archive)
+    metadata = json.loads(str(arrays["metadata_json"]))
+    metadata["interpolant"]["method"] = "pchip"
+    arrays["metadata_json"] = np.array(json.dumps(metadata))
+    np.savez(path, **arrays)
+    with pytest.raises(ctab.CoolantTableError, match="packaged coolant table"):
+        to_design_input(design_vector, selected)
 
 
 def test_engine_state_is_primary_snapshot_path(mission, design_vector):
@@ -338,6 +378,52 @@ def test_custom_surface_state_requires_and_accepts_exact_surface_identity(
     thermo = snap.provenance["thermochemistry"].value
     assert thermo["surface_provenance"] == surfaces.provenance
     assert len(thermo["surface_fingerprint"]) == 8
+
+
+def test_pinned_chamber_state_carries_table_transport_but_not_estimates(
+    mission, design_vector
+):
+    """IBR-54: the MDO -> traditional hand-off carries the CEA frozen
+    transport and table hash when the surfaces are the packaged table, and
+    carries no transport when the surfaces' transport is the SP-125 estimate
+    (the traditional resolver then recomputes the same estimate and keeps it
+    flagged ``is_estimate=True`` instead of laundering it)."""
+
+    from lrekit.optimization.postprocess import _pinned_chamber_state_from_mdo
+    from lrekit.thermochemistry.cea import resolve_thermochemistry
+    from lrekit.thermochemistry.gas_transport import chamber_gas_transport
+
+    def host_propellant(pinned, engine_state):
+        return resolve_thermochemistry(
+            thermo_mode=THERMO_PINNED_CHAMBER, propellant_name="LOX/RP-1",
+            Pc=float(engine_state.performance.Pc),
+            mixture_ratio=float(engine_state.performance.OF),
+            pinned_chamber_state=pinned).propellant
+
+    table = mission.chamber_surfaces()
+    state = solve_engine_state(design_vector, mission, surfaces=table)
+    pinned = _pinned_chamber_state_from_mdo(state, mission, surfaces=table)
+    host = table.evaluate_host(float(state.performance.Pc),
+                               float(state.performance.OF))
+    assert pinned.cp_frozen == pytest.approx(host["cp_fr"], rel=1e-12)
+    assert pinned.mu_chamber == pytest.approx(host["mu"], rel=1e-12)
+    assert pinned.Pr_frozen == pytest.approx(host["Pr_fr"], rel=1e-12)
+    assert pinned.table_sha256 == table.content_sha256
+    assert chamber_gas_transport(host_propellant(pinned, state)).is_estimate is False
+
+    flat = constant_chamber_surfaces(gamma=mission.gamma, Tc=mission.Tc,
+                                     R_gas=mission.R_gas)
+    assert flat.transport_is_estimate is True
+    flat_state = solve_engine_state(design_vector, mission, surfaces=flat)
+    pinned_flat = _pinned_chamber_state_from_mdo(flat_state, mission, surfaces=flat)
+    assert pinned_flat.cp_frozen is None and pinned_flat.mu_chamber is None
+    transport = chamber_gas_transport(host_propellant(pinned_flat, flat_state))
+    assert transport.is_estimate is True
+    expected = flat.transport(float(flat_state.performance.Pc),
+                              float(flat_state.performance.OF))
+    assert transport.cp == pytest.approx(float(expected.cp), rel=1e-9)
+    assert transport.Pr == pytest.approx(float(expected.Pr), rel=1e-9)
+    assert transport.mu == pytest.approx(float(expected.mu), rel=1e-9)
 
 
 def test_custom_surface_state_is_pinned_into_the_host_reevaluation(
@@ -755,6 +841,10 @@ def test_authoritative_reevaluation_is_end_to_end_and_sizes_pumps(
     assert reev.pump_sizing_error is None
     assert set(reev.electric_pump_result.lines) == {"fuel", "oxidizer"}
     assert reev.authoritative_snapshot.authoritative_result is reev.result
+    from lrekit.optimization.coolant_properties import load_coolant_table
+    expected = load_coolant_table(coolant="rp1").table.file_sha256
+    for snapshot in (reev.mdo_snapshot, reev.authoritative_snapshot):
+        assert snapshot.provenance["thermochemistry"].value["coolant_table_file_sha256"] == expected
     assert (
         reev.authoritative_snapshot.auxiliary_results["electric_pumps"]
         is reev.electric_pump_result
@@ -867,19 +957,38 @@ def test_authoritative_reevaluation_is_end_to_end_and_sizes_pumps(
     }
     for path, ceiling in profile_ceilings.items():
         assert reev.comparison.profiles[path].relative_delta <= ceiling
-    for path in (
-        "thermal.gas_side_wall_temperature_profile",
-        "thermal.coolant_side_wall_temperature_profile",
-        "thermal.heat_flux_profile",
-        "thermal.thermal_stress_profile",
-        "thermal.combined_stress_profile",
-        "cooling.coolant_temperature_profile",
+    # IBR-54 G3-1: the MDO film-effectiveness profile is pinned into the
+    # traditional regen screen (a common-input parity handoff, not an
+    # independent film model), so the film-sensitive thermal rows are now
+    # comparable.  Before, they were not_comparable ("does not apply a
+    # wall-film ...").  Bounded by the same category ceilings as the
+    # zero-film test (thermal 0.45, cooling 0.20).  Measured IBR-54 round 3:
+    # wall-T profiles 0.24/0.25, heat-flux/stress profiles 0.14, coolant-T
+    # profile 0.061.  Re-measured round 4 (Heun MDO march, traditional
+    # curvature correction off by default): wall-T 0.028/0.028,
+    # heat-flux/stress 0.072/0.072/0.070, coolant-T 0.016
+    # (builds/ibr54/gas/r4/snapshot_mach_r4_final.json).
+    handoff = reev.metadata["optimizer_metadata"]["film_effectiveness_handoff"]
+    assert handoff["source"].startswith("mdo_pinned_film_effectiveness:")
+    assert handoff["applied_by_traditional_screen"] is True
+    assert reev.result.input.cooling.film_effectiveness_profile["source"] == (
+        handoff["source"]
+    )
+    assert any(
+        "not an independent film model" in w for w in reev.warnings
+    )
+    for path, ceiling in (
+        ("thermal.gas_side_wall_temperature_profile", 0.45),
+        ("thermal.coolant_side_wall_temperature_profile", 0.45),
+        ("thermal.heat_flux_profile", 0.45),
+        ("thermal.thermal_stress_profile", 0.45),
+        ("thermal.combined_stress_profile", 0.45),
+        ("cooling.coolant_temperature_profile", 0.20),
     ):
         comparison = reev.comparison.profiles[path]
-        assert comparison.not_comparable
-        assert "does not apply a wall-film" in (
-            comparison.not_comparable_reason or ""
-        )
+        assert not comparison.not_comparable, path
+        assert np.isfinite(comparison.relative_delta), path
+        assert comparison.relative_delta <= ceiling, path
     for field_name in (
         "momentum_ratio",
         "spray_half_angle_deg",
@@ -897,9 +1006,23 @@ def test_authoritative_reevaluation_is_end_to_end_and_sizes_pumps(
         assert reev.comparison.scalars[
             f"injector.{field_name}"
         ].not_comparable
-    assert reev.comparison.scalars[
-        "cooling.coolant_outlet_temperature_k"
-    ].not_comparable
+    outlet = reev.comparison.scalars["cooling.coolant_outlet_temperature_k"]
+    # Was not_comparable before the film profile was pinned (see above);
+    # measured relative delta 0.060 in round 3 (MDO 563.8 K vs traditional
+    # 530.2 K, first-order upwind MDO march) and 0.014 in round 4 (MDO
+    # 536.0 K vs traditional 528.5 K, Heun march).
+    assert not outlet.not_comparable
+    assert outlet.relative_delta <= 0.20
+    # IBR-54 G3-4: the traditional coolant velocity/Mach rows are the station
+    # peaks (the MDO definition), not the throat-station velocity.
+    cooling_report = reev.result.report_sections["cooling"]
+    trad_cooling = reev.authoritative_snapshot.cooling
+    assert trad_cooling["coolant_velocity_m_s"].value == pytest.approx(
+        cooling_report["peak_channel_velocity"])
+    assert trad_cooling["coolant_mach"].value == pytest.approx(
+        cooling_report["peak_coolant_mach"])
+    assert cooling_report["peak_channel_velocity"] >= cooling_report[
+        "channel_velocity"]
     pressure_comparison = reev.comparison.profiles[
         "thermal.pressure_stress_profile"
     ]
@@ -1011,6 +1134,21 @@ def test_zero_film_structural_and_thermal_profiles_remain_comparable(
         "cooling": 0.20,
         "injector": 1.0e-8,
     }
+    # ``cooling.coolant_mach`` became comparable in IBR-54 (the traditional
+    # row reads the peak u/w from the station sound speed; before it was
+    # unavailable) and is held to the ordinary 0.20 cooling ceiling.  Near
+    # the RP-1 pseudo-critical line the table sound speed falls steeply
+    # (3.7 MPa: w = 253 m/s at 662 K, 158 m/s at 697 K), so the peak Mach is
+    # very sensitive to the jacket-outlet temperature.  IBR-54 round 3 had to
+    # bound it separately at 0.55 (measured 0.485-0.490, MDO 0.192 vs 0.098)
+    # because the first-order upwind MDO energy march ran 36 K hot (697.3 K
+    # vs 661.0 K).  The round-4 Heun march closes that gap to 4.2 K (665.2 K
+    # vs 661.0 K); re-measured relative delta 0.0595 (MDO 0.1041 vs
+    # 0.0979), with the traditional curvature correction on or off (0.056
+    # on).  Evidence: builds/ibr54/gas/r4/snapshot_mach_r4_{heun,upwind}.json.
+    comparison = reev.comparison.scalars["cooling.coolant_mach"]
+    assert not comparison.not_comparable
+    assert comparison.relative_delta <= category_ceilings["cooling"]
     bounded_counts = {name: 0 for name in category_ceilings}
     for comparisons in (
         reev.comparison.scalars,
@@ -1065,7 +1203,18 @@ def test_custom_efficiency_material_and_feed_inputs_survive_real_reevaluation(
     )
     assert reev.result.input.material.structural_fos == pytest.approx(1.7)
     feed = reev.result.report_sections["injector"]["feed"]
-    assert feed["fuel"]["density_kg_m3"] == pytest.approx(custom.rho_fuel)
+    # IBR-54: the fuel cools the jacket, so with the packaged RP-1 table the
+    # MDO meters the injector at the jacket-outlet table density; the
+    # traditional injector is pinned to that solved value (was: the custom
+    # tank rho_fuel 799.0).  The custom tank density still reaches the pump
+    # line, which moves tank-state liquid.
+    assert feed["fuel"]["density_kg_m3"] == pytest.approx(
+        float(state.injector.fuel_density), rel=1e-12)
+    assert float(state.injector.fuel_density) < custom.rho_fuel
+    pump_lines = reev.result.report_sections["injector"]["feed_system"]["lines"]
+    assert pump_lines["fuel"]["density_kg_m3"] == pytest.approx(custom.rho_fuel)
+    assert pump_lines["oxidizer"]["density_kg_m3"] == pytest.approx(
+        custom.rho_ox)
     assert feed["oxidizer"]["density_kg_m3"] == pytest.approx(custom.rho_ox)
     assert feed["fuel"]["vapor_pressure_pa"] == pytest.approx(
         custom.p_vapor_fuel

@@ -156,9 +156,18 @@ def test_optimize_requires_an_objective_and_analyze_forbids_one():
 
 
 def test_of_optimization_requires_a_validated_property_table():
-    """O/F is a lever only when the thermochemistry actually depends on it."""
+    """O/F is a lever only when the thermochemistry actually depends on it.
+
+    Re-baseline (IBR-54): the chamber table defaults to the packaged CEA
+    catalog, which has O/F dependence, so optimize is refused only with the
+    explicit flat "constant" mode (it was refused whenever no table was set).
+    """
     with pytest.raises(JobValidationError, match="requires a validated"):
-        ModelSelection(mixture_ratio_mode="optimize")
+        ModelSelection(mixture_ratio_mode="optimize",
+                       chamber_property_table="constant")
+    selected = ModelSelection(mixture_ratio_mode="optimize")
+    assert selected.chamber_property_table == "catalog"
+    assert selected.coolant_property_table == "catalog"
     with pytest.raises(JobValidationError, match="mixture_ratio_mode"):
         _analyze_job(variables=(VariableRequest("OF", "free"),))
 
@@ -379,3 +388,19 @@ def test_the_same_job_digests_identically_and_a_changed_one_does_not():
     ).job_digest
     assert a == b
     assert a != c
+
+
+def test_chamber_table_selection_defaults_constant_is_explicit_missing_raises(tmp_path):
+    """IBR-54 G3: "catalog" by default, "constant" only when chosen, and a
+    missing table is a JobValidationError at resolution (never a fallback)."""
+    default = resolve_engine_job(_analyze_job())
+    assert default.mission.cea_table_path == "catalog"
+    assert default.mission.coolant_property_table == "catalog"
+    constant = resolve_engine_job(_analyze_job(
+        models=ModelSelection(chamber_property_table="constant",
+                              coolant_property_table="constant")))
+    assert constant.mission.cea_table_path == "constant"
+    assert constant.mission.coolant_property_table == "constant"
+    with pytest.raises(JobValidationError):
+        resolve_engine_job(_analyze_job(models=ModelSelection(
+            chamber_property_table=str(tmp_path / "missing_chamber_v2.npz"))))

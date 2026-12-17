@@ -133,3 +133,26 @@ def test_regen_integrates_radiation_and_full_hydraulic_network():
     assert coupled["coolant_pressure_drop"] > coupled["channel_friction_pressure_drop"]
     assert np.max(coupled["radiative_heat_flux"]) > 0.0
     assert coupled["total_heat_load"] > convective["total_heat_load"]
+
+
+def test_rp1_real_fluid_state_uses_the_packaged_table():
+    """IBR-54: RP-1 under 'auto' or 'table' reads the packaged sampled table
+    (backend 'lrekit_rp1_table:<sha12>'); 'constant' stays unavailable;
+    'coolprop' has no RP-1 fluid; points off the table are counted."""
+    for backend in ("auto", "table"):
+        st = real_fluid_coolant_state("RP-1", np.array([300.0, 500.0]),
+                                      np.array([5e6, 5e6]), backend=backend)
+        assert st["available"] and st["backend"].startswith("lrekit_rp1_table:")
+        assert st["status"] == "sampled_property_table_evaluated"
+        assert np.all(st["rho"] > 0) and st["mu"][0] > st["mu"][1]
+        np.testing.assert_allclose(st["Pr"], st["mu"] * st["cp"] / st["k"])
+    assert not real_fluid_coolant_state("kerosene", 300.0, 5e6,
+                                        backend="constant")["available"]
+    assert not real_fluid_coolant_state("rp1", 300.0, 5e6,
+                                        backend="coolprop")["available"]
+    off = real_fluid_coolant_state("rp1", np.array([300.0]), np.array([1.0e6]))
+    assert off["status"].endswith("_1_points_clamped")
+    with pytest.raises(ValueError, match="no packaged"):
+        real_fluid_coolant_state("ethanol", 300.0, 5e6, backend="table")
+    with pytest.raises(ValueError, match="backend must be"):
+        real_fluid_coolant_state("rp1", 300.0, 5e6, backend="refprop")

@@ -166,3 +166,86 @@ def test_backward_compatible_keys_present(contour, prop):
               "adiabatic_wall_temperature", "model"):
         assert k in hf
     assert np.asarray(hf["q"]).shape == np.asarray(contour["x"]).shape
+
+
+# ---------------------------------------------------------------------
+#  Table transport (IBR-54): the traditional Bartz reads the packaged NASA
+#  CEA v2 frozen chamber transport -- the same numbers the MDO uses -- and
+#  the SP-125 eq. 4-15/4-16 estimates above are a labelled fallback only.
+# ---------------------------------------------------------------------
+
+_PC_TABLE, _OF_TABLE = 2.176e6, 2.27     # IBR-54 audit point (LOX/RP-1)
+
+
+@pytest.fixture(scope="module")
+def table_prop():
+    from lrekit.thermochemistry.cea import (
+        SOURCE_PACKAGED_TABLE,
+        THERMO_CONSTANT_GAMMA,
+        resolve_thermochemistry,
+    )
+
+    res = resolve_thermochemistry(thermo_mode=THERMO_CONSTANT_GAMMA,
+                                  propellant_name="LOX/RP-1", Pc=_PC_TABLE,
+                                  mixture_ratio=_OF_TABLE)
+    assert res.source == SOURCE_PACKAGED_TABLE
+    return res.propellant
+
+
+@pytest.fixture(scope="module")
+def table_contour(table_prop):
+    return bell_nozzle_contour(Rt=0.020, epsilon=5.0, gamma=table_prop.gamma,
+                               length_pct=80.0)
+
+
+def test_table_transport_reaches_bartz_labelled_and_matches_the_mdo_h_g(
+        table_prop, table_contour):
+    """Pipeline parity of the gas side: the traditional numpy Bartz with the
+    table transport equals the MDO JAX Bartz with ChamberSurfaces.transport
+    at the same point, wall temperature and c* (relative 1e-6; the residual
+    is the throat station's discrete area ratio)."""
+
+    import lrekit.numerics.jax  # noqa: F401
+    from lrekit.numerics.jax import thermal as jt
+    from lrekit.optimization.schema import MissionSpec
+
+    T_wg = 700.0
+    hf = bartz_heat_flux(table_contour, _PC_TABLE, table_prop, wall_temperature=T_wg)
+    assert hf["gas_transport_is_estimate"] is False
+    assert hf["gas_transport_source"].startswith("packaged_cea_table_v2:")
+    # CEA 3.3.4 frozen chamber transport at (21.76 bar, O/F 2.27):
+    # cp_fr 2087.5 J/(kg K), mu 1.0477e-4 Pa s, Pr_fr 0.621 (IBR-54 scout).
+    gas = hf["gas_properties"]
+    assert gas["cp"] == pytest.approx(2087.5, rel=2e-3)
+    assert gas["mu"] == pytest.approx(1.0477e-4, rel=2e-3)
+    assert gas["Pr"] == pytest.approx(0.621, rel=2e-3)
+
+    surfaces = MissionSpec().chamber_surfaces()
+    transport = surfaces.transport(_PC_TABLE, _OF_TABLE)
+    h_mdo = float(jt.bartz_hg(
+        1.0, 1.0, Dt=2.0 * float(table_contour["Rt"]), Pc=_PC_TABLE,
+        c_star=table_prop.c_star, cp=transport.cp, Pr=transport.Pr, mu=transport.mu,
+        gamma=surfaces.gamma(_PC_TABLE, _OF_TABLE), Tc=surfaces.Tc(_PC_TABLE, _OF_TABLE),
+        wall_temperature=T_wg,
+        throat_curvature_radius=gas["throat_curvature_radius"]))
+    assert hf["throat_h_g"] == pytest.approx(h_mdo, rel=1e-6)
+
+
+def test_estimate_path_is_flagged_and_reads_low_against_cea_transport(
+        table_prop, table_contour):
+    """The pre-IBR-54 traditional default (SP-125 eq. 4-15/4-16 estimates)
+    gives Pr 0.815 vs the CEA frozen 0.621 and mu ~30 % low, i.e. a throat
+    h_g ~21 % below the CEA-transport value at the same gamma/M/Tc.  It is
+    kept only as a labelled fallback."""
+
+    est = custom_propellant(gamma=table_prop.gamma, Mw=table_prop.Mw, Tc=table_prop.Tc)
+    T_wg = 700.0
+    h_table = bartz_heat_flux(table_contour, _PC_TABLE, table_prop,
+                              wall_temperature=T_wg)
+    h_est = bartz_heat_flux(table_contour, _PC_TABLE, est, wall_temperature=T_wg)
+    assert h_est["gas_transport_is_estimate"] is True
+    assert h_est["gas_transport_source"].startswith("estimate:")
+    assert h_est["gas_properties"]["Pr"] == pytest.approx(
+        prandtl_number_estimate(table_prop.gamma))
+    ratio = h_est["throat_h_g"] / h_table["throat_h_g"]
+    assert 0.75 < ratio < 0.83

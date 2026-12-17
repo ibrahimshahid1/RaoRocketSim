@@ -111,8 +111,14 @@ def _effective_of(
     return validate_mixture_ratio(mission.OF, name="MissionSpec.OF")
 
 
-def _mdo_mass_flow(design: Mapping[str, Any], mission: MissionSpec) -> float:
-    """Reproduce the MDO thrust/c-star closure without a hard-coded Cf."""
+def _mdo_mass_flow(design: Mapping[str, Any], mission: MissionSpec,
+                   *, of: float | None = None) -> float:
+    """Reproduce the MDO thrust/c-star closure without a hard-coded Cf.
+
+    gamma and the ideal c* come from the mission's chamber surfaces at the
+    design (Pc, O/F) -- the same frozen-chamber state the MDO solved with --
+    not from the constant-mode fields.
+    """
 
     from lrekit.core.gas_dynamics import (
         isentropic_pressure_ratio,
@@ -122,7 +128,11 @@ def _mdo_mass_flow(design: Mapping[str, Any], mission: MissionSpec) -> float:
 
     Pc = float(design["Pc"])
     eps = float(design["eps"])
-    gamma = float(mission.gamma)
+    resolved_of = float(of) if of is not None else _effective_of(design, mission)
+    chamber = mission.chamber_surfaces().evaluate_host(
+        Pc, resolved_of, context=f"{mission.propellant_name} chamber table (mass-flow handoff)"
+    )
+    gamma = float(chamber["gamma"])
     Me = mach_from_area_ratio(eps, gamma, supersonic=True)
     pe_pc = isentropic_pressure_ratio(Me, gamma)
     cf_ideal = thrust_coefficient(
@@ -135,7 +145,7 @@ def _mdo_mass_flow(design: Mapping[str, Any], mission: MissionSpec) -> float:
     eta_cstar = float(mission.eta_cstar) * (
         1.0 - float(mission.film_cstar_penalty) * film_frac
     )
-    return Pc * At / (eta_cstar * float(mission.c_star_ideal()))
+    return Pc * At / (eta_cstar * float(chamber["c_star_ideal"]))
 
 
 # --------------------------------------------------------------------------- #
@@ -162,6 +172,8 @@ def to_design_input(
     host_rao_solver_options: Mapping[str, Any] | None = None,
     pinned_chamber_state: Any | None = None,
     effective_of: float | None = None,
+    film_effectiveness_profile: Mapping[str, Any] | None = None,
+    fuel_injector_density: float | None = None,
 ) -> Any:
     """Build a convention-aligned traditional ``DesignInput``.
 
@@ -174,6 +186,13 @@ def to_design_input(
     A non-zero MDO film fraction is carried as an explicit branch downstream of
     the common fuel pump.  The regenerative-jacket and film flows must close to
     total cycle fuel; film-injector hardware remains explicitly unsupported.
+    ``film_effectiveness_profile`` (from :func:`film_effectiveness_profile_from_mdo`)
+    pins the MDO's station film effectiveness into the traditional regen
+    screen; it is a common-input parity handoff, not an independent model.
+    ``fuel_injector_density`` pins the MDO injector-inlet fuel density (the
+    coolant-table density at the MDO jacket outlet for a table-backed regen
+    fuel) into the injector metering; the pump lines keep the tank-side
+    densities through ``FeedLineSpec.density``.
     """
 
     from lrekit.application.design import (
@@ -194,7 +213,10 @@ def to_design_input(
         PintleGeometrySpec,
         PintleMechanicalSpec,
         PropellantFeedSpec,
+        RP1_SCREENING_CONSTANT_LABEL,
+        RP1_SCREENING_SURFACE_TENSION_N_M,
         resolve_feed_state,
+        uses_rp1_coolant_table,
     )
     from lrekit.components.nozzle.throat import ThroatGeometrySpec
 
@@ -214,6 +236,9 @@ def to_design_input(
         )
 
     d = _as_design_dict(design)
+    # Keep the source selector for the handoff identity check. The resolved
+    # contract supplies the coolant name, backend and expected table digest.
+    coolant_table_selection = getattr(mission, "coolant_property_table", "catalog")
 
     # Remediation item 9: every physical value below is read from the one
     # resolved contract rather than re-derived here.  This function is now the
@@ -230,7 +255,8 @@ def to_design_input(
         ),
         total_mass_flow=(
             float(mdot_total) if mdot_total is not None
-            else _mdo_mass_flow(d, mission)
+            else _mdo_mass_flow(
+                d, mission, of=_effective_of(d, mission, solved_of=effective_of))
         ),
         eta_cstar_effective=(
             float(eta_cstar) if eta_cstar is not None else None
@@ -240,6 +266,7 @@ def to_design_input(
         propellant=propellant,
         coolant=coolant,
         regen_mass_flow=mdot_cool,
+        fuel_injector_density=fuel_injector_density,
     )
     # The regen+film topology check is the contract's invariant, so a caller
     # supplying an inconsistent jacket flow fails here exactly as before.
@@ -253,6 +280,21 @@ def to_design_input(
     oxidizer = resolved.propellant.oxidizer if _paired else None
     fuel = resolved.propellant.fuel if _paired else None
     coolant_name = resolved.propellant.coolant
+    # CoolingSpec selects a packaged table by coolant name. Reject a custom
+    # file if this would quietly switch the data or interpolation metadata.
+    if (resolved.thermal.coolant_property_backend == "table"
+            and coolant_table_selection != "catalog"):
+        from lrekit.components.cooling.coolant_table import CoolantTableError
+        from lrekit.optimization.coolant_properties import load_coolant_table
+
+        selected = load_coolant_table(coolant_table_selection)
+        packaged = load_coolant_table(coolant=coolant_name)
+        if (selected.content_sha256 != resolved.thermal.coolant_property_table_sha256
+                or selected.content_sha256 != packaged.content_sha256
+                or selected.table.metadata != packaged.table.metadata):
+            raise CoolantTableError(
+                "Traditional handoff requires the packaged coolant table. "
+                f"The selected file for {coolant_name} has different data or metadata.")
     eta_cf = resolved.performance.eta_CF
     eta_cstar_effective = resolved.performance.eta_cstar_effective
     resolved_of = resolved.propellant.mixture_ratio
@@ -263,16 +305,28 @@ def to_design_input(
 
     Pc = resolved.chamber_pressure
     fuel_outlet_pressure = Pc * (1.0 + resolved.injector.fuel_dp_fraction)
-    # The MDO currently uses constant liquid feed properties even when a
-    # screening thermal march predicts a very hot jacket outlet.  Make that
-    # approximation explicit in the authoritative handoff by completing the
-    # property tuple (surface tension and oxidizer viscosity are not MDO
-    # variables) with the traditional resolver at its documented storage state.
-    # A full tuple prevents a backend/version-dependent partial override.
-    fuel_base = resolve_feed_state(
-        PropellantFeedSpec(role="fuel", name=fuel),
-        default_pressure=resolved.feed.fuel_tank_pressure,
-    )
+    # Fuel density may be pinned from the MDO outlet. Surface tension and
+    # oxidizer viscosity are separate inputs resolved by the host below.
+    if uses_rp1_coolant_table(fuel):
+        # RP-1 resolves through the packaged coolant table, whose 2.3 MPa
+        # floor lies above any tank pressure; only the surface tension is
+        # needed here and the table does not carry it.  Hand over the
+        # resolver's own labelled screening constant instead of evaluating a
+        # feed state the resolver would (correctly) refuse.
+        fuel_surface_tension = float(RP1_SCREENING_SURFACE_TENSION_N_M)
+        fuel_surface_tension_note = (
+            f"RP-1 surface tension {fuel_surface_tension:g} N/m "
+            f"({RP1_SCREENING_CONSTANT_LABEL})"
+        )
+    else:
+        fuel_base = resolve_feed_state(
+            PropellantFeedSpec(role="fuel", name=fuel),
+            default_pressure=resolved.feed.fuel_tank_pressure,
+        )
+        fuel_surface_tension = float(fuel_base.surface_tension)
+        fuel_surface_tension_note = (
+            "traditional documented storage-state surface tension"
+        )
     oxidizer_base = resolve_feed_state(
         PropellantFeedSpec(role="oxidizer", name=oxidizer),
         default_pressure=resolved.feed.oxidizer_tank_pressure,
@@ -292,7 +346,7 @@ def to_design_input(
         else (
             thermo_mode
             if thermo_mode is not None
-            else ("cea_frozen" if mission.cea_table_path else "constant_gamma")
+            else ("cea_frozen" if mission.uses_chamber_table else "constant_gamma")
         )
     )
     thermo = ThermoSpec(
@@ -328,6 +382,10 @@ def to_design_input(
             resolved.thermal.coolant_wall_temperature_limit
         ),
         coolant_property_backend=resolved.thermal.coolant_property_backend,
+        film_effectiveness_profile=(
+            dict(film_effectiveness_profile)
+            if film_effectiveness_profile is not None else None
+        ),
     )
     material = MaterialSpec(
         name=(
@@ -369,15 +427,20 @@ def to_design_input(
     )
     feed = FeedSystemSpec(
         architecture="pump_fed",
+        # The pumps move tank-state liquid: their volumetric flow and head
+        # use the MDO tank densities even when the fuel reaches the injector
+        # regeneratively heated (fuel_injector_density below).
         fuel=FeedLineSpec(
             line_loss=resolved.feed.line_pressure_loss,
             tank_pressure=resolved.feed.fuel_tank_pressure,
             pump_efficiency=resolved.feed.pump_efficiency,
+            density=resolved.propellant.fuel_density,
         ),
         oxidizer=FeedLineSpec(
             line_loss=resolved.feed.line_pressure_loss,
             tank_pressure=resolved.feed.oxidizer_tank_pressure,
             pump_efficiency=resolved.feed.pump_efficiency,
+            density=resolved.propellant.oxidizer_density,
         ),
     )
     injector = InjectorSpec(
@@ -401,14 +464,28 @@ def to_design_input(
             # the MDO parity convention remain explicit below.
             inlet_temperature=None,
             phase="liquid",
-            density=resolved.propellant.fuel_density,
+            density=resolved.propellant.injector_fuel_density,
             viscosity=resolved.thermal.coolant_viscosity,
-            surface_tension=float(fuel_base.surface_tension),
+            surface_tension=fuel_surface_tension,
             vapor_pressure=resolved.propellant.fuel_vapor_pressure,
             property_source=(
-                "constant-liquid parity input: MDO MissionSpec "
-                "density/viscosity/vapor pressure; traditional documented "
-                "storage-state surface tension"
+                (
+                    "injector-inlet fuel density pinned from the solved MDO "
+                    f"state ({float(fuel_injector_density):.6g} kg/m^3); "
+                    if fuel_injector_density is not None
+                    else "MDO MissionSpec density; "
+                )
+                + (
+                    "constant-liquid parity input: MDO MissionSpec "
+                    "viscosity/vapor pressure; "
+                    if resolved.thermal.coolant_viscosity is not None else
+                    "MDO MissionSpec vapor pressure; viscosity from the "
+                    "traditional feed resolver (the MDO coolant is "
+                    "table-backed, "
+                    f"{resolved.thermal.coolant_property_backend} "
+                    f"{resolved.thermal.coolant_property_table_sha256}); "
+                )
+                + fuel_surface_tension_note
             ),
         ),
         oxidizer=PropellantFeedSpec(
@@ -729,6 +806,60 @@ def _solve_mdo_for_snapshot(
     )
 
 
+FILM_PROFILE_HANDOFF_MESSAGE = (
+    "Using the film-effectiveness profile pinned from the solved MDO state "
+    "for common-input parity; this is not an independent film model."
+)
+
+
+def _mdo_film_mass_flow(mdo_result: Any) -> float:
+    performance = getattr(mdo_result, "performance", None)
+    value = getattr(performance, "mdot_film", None)
+    return float(value) if value is not None else 0.0
+
+
+def film_effectiveness_profile_from_mdo(mdo_result: Any) -> dict[str, Any] | None:
+    """Station film effectiveness retained by a solved ``EngineState``.
+
+    Returns ``{"x_from_throat_m", "eta", "film_inlet_temperature_K",
+    "source"}`` with x measured from the throat station (negative upstream),
+    or ``None`` for legacy results that do not retain the film profile.  The
+    ``source`` names the exact state through a SHA-256 of the profile arrays
+    and the design vector, so a report can be traced to the solve it came
+    from.
+    """
+
+    thermal = getattr(mdo_result, "thermal", None)
+    geometry = getattr(mdo_result, "geometry", None)
+    if (
+        thermal is None or geometry is None
+        or not hasattr(thermal, "eta_film") or not hasattr(thermal, "T_film_in")
+    ):
+        return None
+    x = np.asarray(geometry.x, dtype=np.float64).reshape(-1)
+    eta = np.asarray(thermal.eta_film, dtype=np.float64).reshape(-1)
+    throat = int(np.asarray(geometry.throat_index))
+    T_in = float(np.asarray(thermal.T_film_in))
+    if x.size != eta.size or not 0 <= throat < x.size:
+        raise ValueError(
+            "EngineState film profile does not match its station grid "
+            f"(x {x.size}, eta {eta.size}, throat index {throat})"
+        )
+    x_rel = x - x[throat]
+    digest = hashlib.sha256()
+    for array in (
+        x_rel, eta, np.asarray([T_in]),
+        np.asarray(getattr(mdo_result, "design_vector", ()), dtype=np.float64),
+    ):
+        digest.update(np.ascontiguousarray(array, dtype="<f8").tobytes())
+    return {
+        "x_from_throat_m": tuple(float(v) for v in x_rel),
+        "eta": tuple(float(v) for v in eta),
+        "film_inlet_temperature_K": T_in,
+        "source": f"mdo_pinned_film_effectiveness:{digest.hexdigest()[:16]}",
+    }
+
+
 def _mdo_total_mass_flow(mdo_result: Any) -> float:
     if hasattr(mdo_result, "performance") and hasattr(
         mdo_result.performance, "mdot_total"
@@ -790,13 +921,31 @@ def _pinned_chamber_state_from_mdo(
             conventions.surface_signature, dtype=np.uint32
         ).reshape(-1)
         fingerprint = "".join(f"{int(word):08x}" for word in words)
-    surface_provenance = getattr(surfaces, "provenance", None)
-    if surface_provenance is None:
-        surface_provenance = (
-            f"cea_frozen_table:{mission.cea_table_path}"
-            if mission.cea_table_path
-            else "constant_fallback_from_MissionSpec"
-        )
+    resolved_surfaces = surfaces if surfaces is not None else mission.chamber_surfaces()
+    surface_label = str(getattr(resolved_surfaces, "label", None)
+                        or getattr(resolved_surfaces, "provenance", "unspecified"))
+    # Transport at the solved chamber point, from the same surfaces (the
+    # EngineState retains gamma/Tc/R/c* but not the transport fields).
+    # When the surfaces' transport is itself the labelled SP-125 estimate
+    # (explicit constant mode), nothing is handed over: the traditional
+    # resolver recomputes the identical estimate from the same (gamma, R, Tc)
+    # and keeps ``is_estimate=True``.  Handing the numbers over as
+    # "propellant fields" would launder the estimate into a non-estimate.
+    transport = {}
+    evaluate = getattr(resolved_surfaces, "evaluate_host", None)
+    if (evaluate is not None and hasattr(performance, "Pc") and hasattr(performance, "OF")
+            and not bool(getattr(resolved_surfaces, "transport_is_estimate", False))):
+        state = evaluate(float(performance.Pc), float(performance.OF),
+                         context="MDO -> traditional pinned chamber state")
+        transport = {
+            "cp_frozen": state["cp_fr"],
+            "mu_chamber": state["mu"],
+            "Pr_frozen": state["Pr_fr"],
+            "k_frozen": state["k_fr"],
+            "transport_source": str(getattr(resolved_surfaces, "transport_source", "")
+                                    or surface_label),
+        }
+    table_sha = str(getattr(resolved_surfaces, "content_sha256", "") or "") or None
     return PinnedChamberState(
         gamma=float(performance.gamma),
         Tc=float(performance.Tc),
@@ -804,9 +953,11 @@ def _pinned_chamber_state_from_mdo(
         c_star_ideal=float(performance.cstar_ideal),
         source=(
             "pinned_from_mdo_EngineState:"
-            + str(surface_provenance)
+            + surface_label
         ),
         surface_fingerprint=fingerprint,
+        table_sha256=table_sha,
+        **transport,
     )
 
 
@@ -1064,7 +1215,28 @@ def reevaluate(
             )
             if pinned_chamber_state is not None:
                 kw["pinned_chamber_state"] = pinned_chamber_state
+        injector_state = getattr(mdo_result, "injector", None)
+        if (
+            "fuel_injector_density" not in kw
+            and hasattr(injector_state, "fuel_density")
+        ):
+            # Common-input parity: the MDO meters the fuel at the density it
+            # solved at the injector inlet (C3-5: the coolant-table density at
+            # the jacket outlet when the fuel coolant is table-backed).
+            kw["fuel_injector_density"] = float(
+                np.asarray(injector_state.fuel_density)
+            )
+        if (
+            "film_effectiveness_profile" not in kw
+            and _mdo_film_mass_flow(mdo_result) > 0.0
+        ):
+            film_profile = film_effectiveness_profile_from_mdo(mdo_result)
+            if film_profile is not None:
+                kw["film_effectiveness_profile"] = film_profile
     design_input = to_design_input(d, mission, **kw)
+    film_profile_handoff = getattr(
+        design_input.cooling, "film_effectiveness_profile", None
+    )
 
     # Remediation item 9: the resolved contract is the authority on every
     # convention the two pipelines share.  Building it here and crosschecking
@@ -1102,6 +1274,7 @@ def reevaluate(
                 ),
                 contour_comparison_policy=contour_comparison_policy,
                 surfaces=mdo_surfaces,
+                fuel_injector_density=kw.get("fuel_injector_density"),
             )
             resolved_inputs_drift = crosscheck_design_input(
                 resolved_inputs, design_input
@@ -1255,6 +1428,20 @@ def reevaluate(
             "MDO EngineState unavailable for full snapshot comparison: "
             + mdo_solve_error
         )
+    if film_profile_handoff is not None:
+        warnings.append(FILM_PROFILE_HANDOFF_MESSAGE)
+        snapshot_optimizer_metadata.setdefault(
+            "film_effectiveness_handoff",
+            {
+                "source": str(film_profile_handoff.get("source", "")),
+                "applied_by_traditional_screen": bool(
+                    (result.report_sections.get("cooling") or {}).get(
+                        "film_effectiveness_applied", False
+                    )
+                ),
+                "note": FILM_PROFILE_HANDOFF_MESSAGE,
+            },
+        )
     if pump_error:
         warnings.append(f"Electric-pump authoritative sizing unavailable: {pump_error}")
 
@@ -1386,8 +1573,40 @@ def reevaluate(
                 if variational_contour_validation is None
                 else variational_contour_validation.to_dict()
             ),
+            "chamber_table_recheck": _chamber_table_recheck(
+                d, mission, mdo_surfaces, mdo_result),
         },
     )
+
+
+def _chamber_table_recheck(d: Mapping[str, Any], mission: MissionSpec,
+                           surfaces: Any | None, mdo_result: Any | None) -> dict[str, Any]:
+    """Optional live NASA CEA re-check of the final chamber point (G7).
+
+    Report-only: ``ok`` / ``deviation_exceeds_tolerance`` / ``unavailable``
+    (``cea`` absent) / ``not_applicable`` (constant or synthetic surfaces).
+    """
+
+    if not mission.uses_chamber_table:
+        return {"status": "not_applicable",
+                "reason": "constant chamber properties selected"}
+    resolved = surfaces if surfaces is not None else mission.chamber_surfaces()
+    if getattr(resolved, "source_class", "generated") != "generated":
+        return {"status": "not_applicable",
+                "reason": f"{resolved.source_class} chamber table (not CEA-generated)"}
+    try:
+        of = (_mdo_effective_of(mdo_result) if mdo_result is not None
+              else _effective_of(d, mission))
+        Pc = float(d["Pc"])
+        state = resolved.evaluate_host(Pc, of, context="chamber_table_recheck")
+    except (KeyError, TypeError, ValueError) as exc:
+        return {"status": "unavailable", "reason": f"design point not evaluable: {exc}"}
+    from lrekit.thermochemistry.live_cea_check import recheck_chamber_state
+
+    report = recheck_chamber_state(resolved.propellant, Pc, of, state).as_dict()
+    report["table_sha256"] = str(resolved.content_sha256)
+    report["table_label"] = str(resolved.label)
+    return report
 
 
 def summarise(reev: ReEvaluation) -> str:

@@ -1,0 +1,14 @@
+# Outcalt, Laesecke & Brumback, J. Propulsion Power 25(5) 2009, Table 4 (PDF p.5, journal p.1036), RP-1 sample.
+# Open gravitational capillary viscometer at ambient pressure 0.083 MPa (Boulder). Expanded uncertainty 1.5 % (k=2), PDF p.3.
+# Dynamic viscosity is the authors' own derived value (kinematic x their density). Transcribed from the 200-dpi page image.
+# Source URL: https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=832303
+T_K,p_MPa,nu_mm2_s,eta_mPa_s
+373.15,0.083,0.7678,0.5727
+363.15,0.083,0.8445,0.6362
+353.15,0.083,0.9335,0.7103
+343.15,0.083,1.042,0.8007
+333.15,0.083,1.173,0.9100
+323.18,0.083,1.341,1.050
+313.12,0.083,1.549,1.225
+303.18,0.083,1.814,1.447
+293.38,0.083,2.166,1.743

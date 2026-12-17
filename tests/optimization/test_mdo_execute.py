@@ -405,3 +405,73 @@ def test_only_met_candidates_are_ranked():
     assert len(payload["ranked"]) + len(payload["unranked"]) == 2
     for row in payload["unranked"]:
         assert row["verdict"] and "liner_material" in row
+
+
+# --------------------------------------------------------------------------- #
+# IBR-54 G3-3: an injector-model coverage refusal is INDETERMINATE, not a      #
+# solver failure; every other exception still is a solver failure.            #
+# --------------------------------------------------------------------------- #
+def test_injector_coverage_unknown_alone_is_indeterminate():
+    from lrekit.optimization.execute import _REQUIRED_STATUS_KEYS
+
+    statuses = {name: "pass" for name in _REQUIRED_STATUS_KEYS}
+    statuses["injector_coverage"] = "unknown"
+    verdict, code = _verdict(statuses, ())
+    assert verdict == "INDETERMINATE"
+    assert code == WorkflowExitCode.INDETERMINATE
+
+
+def test_injector_refusal_is_read_only_from_the_typed_report_status():
+    from types import SimpleNamespace
+
+    from lrekit.optimization.execute import _injector_refusal
+
+    def reev(section):
+        return SimpleNamespace(result=SimpleNamespace(
+            report_sections={"injector": section}))
+
+    assert _injector_refusal(reev({"status": "unsupported_state",
+                                   "reason": "below floor"})) == "below floor"
+    assert _injector_refusal(reev({"feasible": False, "gates": []})) is None
+    assert _injector_refusal(reev({"type": "none", "status": "disabled"})) is None
+    assert _injector_refusal(SimpleNamespace(result=None)) is None
+
+
+def test_forced_supercritical_injector_feed_is_indeterminate(monkeypatch):
+    """Force the real typed refusal path: shrinking the pseudo-critical margin
+    makes the regen-heated RP-1 feed a dense gas the injector cannot size."""
+    import lrekit.components.injector.design as injector_design
+
+    monkeypatch.setattr(injector_design, "RP1_PSEUDO_CRITICAL_MARGIN", 0.1)
+    result = execute_engine_job(_spec())
+
+    assert result.verdict != "SOLVER_FAILED", result.messages
+    assert result.statuses["workflow"] == "pass"
+    assert result.statuses["injector_coverage"] == "unknown"
+    injector = result.reevaluation.result.report_sections["injector"]
+    assert injector["status"] == "unsupported_state"
+    assert "dense-gas" in injector["reason"] or "supercritical" in injector["reason"]
+    assert any("injector coverage unknown" in m for m in result.messages)
+    trad = result.snapshot
+    assert not trad.injector.get("pintle_diameter_m").available
+    assert "refused the feed state" in trad.injector.get(
+        "pintle_diameter_m").availability_reason
+    if not any(value == "fail" for value in result.statuses.values()):
+        assert result.verdict == "INDETERMINATE"
+    else:
+        # A demonstrated violation elsewhere still outranks the unknown.
+        assert result.verdict == "CANDIDATE_VIOLATES"
+
+
+def test_other_injector_exceptions_remain_solver_failures(monkeypatch):
+    import lrekit.application.design as design_module
+
+    def broken(*_args, **_kwargs):
+        raise RuntimeError("injector model crashed")
+
+    monkeypatch.setattr(design_module, "evaluate_pintle_injector", broken)
+    result = execute_engine_job(_spec())
+
+    assert result.verdict == "SOLVER_FAILED"
+    assert result.statuses["workflow"] == "fail"
+    assert any("injector model crashed" in m for m in result.messages)

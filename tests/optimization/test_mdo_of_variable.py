@@ -15,14 +15,19 @@ thermochemistry is FLAT in O/F, so moving O/F would change the propellant mass
 split without changing combustion — a wrong model, not a coarse one.  These
 tests pin the two-regime behaviour:
 
-* no CEA table  -> O/F is **absent** from the design space, and the solver uses
-  the mission's fixed value;
-* CEA table     -> O/F is the eleventh variable, bounded by the sampled domain,
-  and it is **alive** (non-zero constraint/objective sensitivity).
+* O/F pinned (the MissionSpec default since IBR-54, even though the packaged
+  CEA table is loaded by default) -> O/F is **absent** from the design space,
+  and the solver uses the mission's fixed value;
+* table + ``of_is_pinned=False`` -> O/F is the thirteenth variable, bounded by
+  the sampled domain, and it is **alive** (non-zero sensitivity).
 
-The synthetic surface below is not a physics claim — it exists only to give the
+Re-baseline (IBR-54): Regime B missions now set ``of_is_pinned=False``
+explicitly, because ``of_is_pinned`` defaults to True now that a table is
+always loaded (a bare MissionSpec keeps the fixed-O/F layout).
+
+The synthetic surface below is not a physics claim -- it exists only to give the
 wiring something with real (Pc, O/F) curvature to differentiate through.  The
-production table comes from ``scripts/sample_cea_surface.py``.
+production tables come from ``scripts/generate_chamber_tables.py``.
 """
 
 from __future__ import annotations
@@ -50,7 +55,7 @@ def synthetic_table(tmp_path_factory):
     and falls either side; molecular weight rises with O/F; gamma drifts down
     as T_c rises.  Enough structure that a flat-surface bug cannot pass.
     """
-    from lrekit.optimization.properties import save_tables
+    from lrekit.thermochemistry.chamber_table import write_synthetic_chamber_table
 
     Pc = np.linspace(_PC_LO, _PC_HI, 9)
     OF = np.linspace(_OF_LO, _OF_HI, 9)
@@ -58,20 +63,19 @@ def synthetic_table(tmp_path_factory):
 
     Tc = 3700.0 - 900.0 * (O - 2.6) ** 2 + 40.0 * (P / 1.0e6 - 3.0)
     Mw = 21.0 + 1.6 * (O - 1.8)                      # g/mol, rising with O/F
-    R_gas = 8314.462618 / Mw
     gamma = 1.26 - 0.02 * (Tc - 3400.0) / 300.0
 
     path = tmp_path_factory.mktemp("cea") / "synthetic_lox_rp1.npz"
-    save_tables(str(path), {"Pc_grid": Pc, "OF_grid": OF, "gamma": gamma,
-                            "Tc": Tc, "R_gas": R_gas},
-                oxidizer="LOX", fuel="RP-1")
+    write_synthetic_chamber_table(path, propellant="LOX/RP-1", Pc_grid=Pc,
+                                  OF_grid=OF, gamma_fr=gamma, Tc=Tc, MW=Mw,
+                                  mu=1.0e-4, Pr_fr=0.62)
     return str(path)
 
 
 # --------------------------------------------------------------------------- #
-# Regime A — no surfaces: O/F must NOT be offered as a lever                   #
+# Regime A -- O/F pinned (default): O/F must NOT be offered as a lever        #
 # --------------------------------------------------------------------------- #
-def test_of_absent_from_design_space_without_surfaces():
+def test_of_absent_from_design_space_when_pinned():
     m = MissionSpec.for_thrust(_THRUST)
     names = [s.name for s in default_design_space(m)]
     assert "OF" not in names
@@ -106,7 +110,8 @@ def test_compatibility_short_array_contains_no_numeric_sentinel():
 # Regime B — surfaces loaded: O/F becomes the eleventh variable                #
 # --------------------------------------------------------------------------- #
 def test_of_enters_the_design_space_with_surfaces(synthetic_table):
-    m = MissionSpec.for_thrust(_THRUST, cea_table_path=synthetic_table)
+    m = MissionSpec.for_thrust(_THRUST, cea_table_path=synthetic_table,
+                         of_is_pinned=False)
     space = default_design_space(m)
     names = [s.name for s in space]
     assert names[-1] == "OF"
@@ -117,7 +122,8 @@ def test_of_bounds_come_from_the_sampled_domain(synthetic_table):
     """Bounding O/F at the sampled box (rather than a physical band) keeps the
     bound and ``property_domain_margin`` from being two sources of truth about
     the same limit."""
-    m = MissionSpec.for_thrust(_THRUST, cea_table_path=synthetic_table)
+    m = MissionSpec.for_thrust(_THRUST, cea_table_path=synthetic_table,
+                         of_is_pinned=False)
     of_spec = [s for s in default_design_space(m) if s.name == "OF"][0]
     assert of_spec.lower == pytest.approx(_OF_LO)
     assert of_spec.upper == pytest.approx(_OF_HI)
@@ -127,7 +133,8 @@ def test_of_bounds_come_from_the_sampled_domain(synthetic_table):
 def test_solver_uses_the_design_of_when_it_is_a_variable(synthetic_table):
     from lrekit.optimization.engine import solve_engine
 
-    m = MissionSpec.for_thrust(_THRUST, cea_table_path=synthetic_table)
+    m = MissionSpec.for_thrust(_THRUST, cea_table_path=synthetic_table,
+                         of_is_pinned=False)
     arr = [s.ref() for s in default_design_space(m)]
     arr[-1] = 2.45                                   # deliberately != mission.OF
     x = DesignVector.from_active_array(
@@ -145,7 +152,8 @@ def test_thermochemistry_actually_responds_to_of(synthetic_table):
     A flat response here means the surfaces were bypassed."""
     from lrekit.optimization.engine import solve_engine
 
-    m = MissionSpec.for_thrust(_THRUST, cea_table_path=synthetic_table)
+    m = MissionSpec.for_thrust(_THRUST, cea_table_path=synthetic_table,
+                         of_is_pinned=False)
     base = [s.ref() for s in default_design_space(m)]
 
     def isp_at(of):
@@ -172,7 +180,8 @@ def test_of_is_not_a_dead_variable(synthetic_table):
         _make_callables, _OptimizationSpace, CONSTRAINT_NAMES, DEFAULT_ENFORCED,
     )
 
-    m = MissionSpec.for_thrust(_THRUST, cea_table_path=synthetic_table)
+    m = MissionSpec.for_thrust(_THRUST, cea_table_path=synthetic_table,
+                         of_is_pinned=False)
     # Free optimizer coordinates: D_cg is pinned for the slotted pintle.
     space = _OptimizationSpace.for_mission(m).free_specs
     idx = tuple(CONSTRAINT_NAMES.index(n) for n in DEFAULT_ENFORCED)
@@ -195,7 +204,8 @@ def test_host_bridge_reads_the_design_of_not_the_mission(synthetic_table):
     through design_nozzle_v2 than the one the optimiser produced."""
     from lrekit.optimization.postprocess import _effective_of
 
-    m = MissionSpec.for_thrust(_THRUST, cea_table_path=synthetic_table)
+    m = MissionSpec.for_thrust(_THRUST, cea_table_path=synthetic_table,
+                         of_is_pinned=False)
     assert _effective_of({"Pc": 3.0e6, "OF": 2.45}, m) == pytest.approx(2.45)
     with pytest.raises(ValueError, match="missing its optimized"):
         _effective_of({"Pc": 3.0e6}, m)
@@ -215,7 +225,8 @@ def test_optimized_of_survives_engine_state_and_both_snapshot_adapters(
     from lrekit.optimization.snapshot import snapshot_from_mdo
     from lrekit.optimization.state import solve_engine_state
 
-    m = MissionSpec.for_thrust(_THRUST, cea_table_path=synthetic_table)
+    m = MissionSpec.for_thrust(_THRUST, cea_table_path=synthetic_table,
+                         of_is_pinned=False)
     active = [s.ref() for s in default_design_space(m)]
     active[-1] = 2.65
     x = DesignVector.from_active_array(
@@ -251,7 +262,8 @@ def test_invalid_variable_of_fails_numerical_validity_gate(
 ):
     from lrekit.optimization.engine import solve_engine
 
-    m = MissionSpec.for_thrust(_THRUST, cea_table_path=synthetic_table)
+    m = MissionSpec.for_thrust(_THRUST, cea_table_path=synthetic_table,
+                         of_is_pinned=False)
     active = [s.ref() for s in default_design_space(m)]
     active[-1] = value
     x = DesignVector.from_active_array(

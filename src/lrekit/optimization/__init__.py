@@ -10,8 +10,11 @@ Build state (see the plan's §11 tracker):
 
 * Phase 1 — ``schema.py`` + ``scaling.py``: design-variable pytrees, bounds,
   affine scaling, jit/jacfwd-clean evaluate.                      [this commit]
-* Phase 2 — ``properties.py``: C¹ shape-preserving property surfaces with an
-  offline CEA sampler (``scripts/sample_cea_surface.py``).        [this commit]
+* Phase 2 — ``properties.py``: chamber-property surfaces on the C2
+  not-a-knot ``spline_table.TensorSpline2D`` (ln Pc x O/F) over the packaged
+  NASA CEA 3.3.4 frozen-chamber v2 tables from the offline generator
+  ``scripts/generate_chamber_tables.py`` (IBR-54; replaced the C1 PCHIP
+  surfaces and the RocketCEA sampler).
 * Phases 3–7 — ``assembly.py``: the walking-skeleton coupled residual
   R(y, x) = 0 (analytic nozzle + throat thermal + injector/pump/battery
   algebra) solved with a square Newton root-find and differentiated via the

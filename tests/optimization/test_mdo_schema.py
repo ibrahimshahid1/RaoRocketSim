@@ -92,9 +92,19 @@ def test_scaled_space_roundtrip_and_membership():
 
 
 def test_mission_cstar_matches_gas_dynamics_oracle():
-    m = MissionSpec()
+    # Re-baseline (IBR-54): MissionSpec.c_star_ideal() evaluates the selected
+    # chamber surfaces.  In the explicit constant mode that is the CPG c* of
+    # the scalar constants (now the SP-125 p94 set); with the packaged CEA
+    # table (default) it is the CPG frozen c* of (gamma_fr, Ru/MW, Tc) at the
+    # 3 MPa reference and the mission O/F.
+    m = MissionSpec(cea_table_path="constant")
     oracle = characteristic_velocity(m.gamma, m.R_gas, m.Tc)
     assert m.c_star_ideal() == pytest.approx(oracle, rel=1e-14)
+
+    t = MissionSpec()
+    st = t.chamber_state_host(3.0e6)
+    table_oracle = characteristic_velocity(st["gamma"], st["R_gas"], st["Tc"])
+    assert t.c_star_ideal() == pytest.approx(table_oracle, rel=1e-12)
 
 
 def test_mission_uses_distinct_traditional_top_throat_fillet_factors():
@@ -170,3 +180,28 @@ def test_phase1_gate_jit_and_jacobians_no_callbacks():
     np.testing.assert_allclose(np.asarray(g_fwd), np.asarray(g_rev),
                                rtol=1e-12)
     assert np.all(np.isfinite(np.asarray(g_fwd)))
+
+
+def test_bare_mission_coolant_constants_are_the_generated_rp1_block():
+    """IBR-54 G3-4: the class defaults are the same generated table values as
+    the LOX/RP-1 catalog entry, so a bare MissionSpec and
+    ``for_propellant('lox/rp-1')`` describe one fluid, and both say where the
+    numbers come from."""
+    import lrekit.optimization.propellants as props
+    from lrekit.optimization.coolant_properties import evaluate_coolant_state
+
+    m = MissionSpec()
+    host = evaluate_coolant_state("rp1", 300.0, 5.0e6, strict=True)
+    for attr, key in (("rho_cool", "rho"), ("cp_cool", "cp"),
+                      ("k_cool", "k"), ("mu_cool", "mu"),
+                      ("coolant_sound_speed", "w")):
+        assert getattr(m, attr) == pytest.approx(float(host[key]), rel=1e-12)
+    feed = evaluate_coolant_state("rp1", 300.0, 2.3e6, strict=True)
+    assert m.rho_fuel == pytest.approx(float(feed["rho"]), rel=1e-12)
+    rp1 = props.get_propellant("lox/rp-1")
+    for attr in ("rho_cool", "cp_cool", "k_cool", "mu_cool",
+                 "coolant_sound_speed", "rho_fuel", "film_latent_heat",
+                 "cp_cool_vapor", "film_mu_vapor", "p_vapor_fuel"):
+        assert getattr(m, attr) == getattr(rp1, attr), attr
+    assert m.coolant_constants_source == props.RP1_COOLANT_CONSTANTS_SOURCE
+    assert m.film_constants_source == "unsourced screening estimate (owner action)"

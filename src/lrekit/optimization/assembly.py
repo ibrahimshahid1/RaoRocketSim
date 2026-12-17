@@ -47,7 +47,7 @@ from lrekit.numerics.jax.primitives import (
     isentropic_pressure_ratio,
     mach_from_area_ratio,
 )
-from lrekit.optimization.properties import ChamberSurfaces, constant_chamber_surfaces
+from lrekit.optimization.properties import ChamberSurfaces
 from lrekit.optimization.schema import DesignVector, MissionSpec
 
 Array = jnp.ndarray
@@ -67,10 +67,13 @@ class StateScales:
         # Crude but stable references: a 1.5 kN/cm²-class throat and the
         # c*-closure flow at the reference Pc; exact values are irrelevant
         # (only conditioning), so plain constants keep them static under jit.
-        cstar = mission.eta_cstar * mission.c_star_ideal()
+        # The chamber state comes from the selected surfaces at the 3 MPa
+        # reference (the same state the residuals use), not constant fields.
+        chamber = mission.chamber_state_host(3.0e6)
+        cstar = mission.eta_cstar * chamber["c_star_ideal"]
         Rt_ref = (mission.thrust / (1.4 * 3.0e6 * jnp.pi)) ** 0.5
         mdot_ref = 3.0e6 * jnp.pi * Rt_ref**2 / cstar
-        return cls(float(Rt_ref), float(mdot_ref), float(mission.Tc))
+        return cls(float(Rt_ref), float(mdot_ref), float(chamber["Tc"]))
 
 
 # --------------------------------------------------------------------------- #
@@ -102,10 +105,13 @@ def assemble_residual(y: Array, x: DesignVector, mission: MissionSpec,
     # equation jax.thermal.throat_wall_temperature fixed-points; here it is a
     # residual so the converged state is differentiated by the IFT instead of
     # unrolling — plan §4.4).
-    Taw = jt.recovery_temperature(1.0, gamma, Tc, mission.Pr_gas)
+    # Bartz transport from the chamber surfaces (CEA frozen cp/Pr/mu, or the
+    # labelled SP-125 estimates in constant mode) -- no mission constants.
+    gas = surfaces.transport(Pc, mission.OF)
+    Taw = jt.recovery_temperature(1.0, gamma, Tc, gas.Pr)
     h_g = jt.bartz_hg(
         1.0, 1.0, Dt=2.0 * Rt, Pc=Pc, c_star=c_star_del,
-        cp=mission.cp_gas, Pr=mission.Pr_gas, mu=mission.mu_gas,
+        cp=gas.cp, Pr=gas.Pr, mu=gas.mu,
         gamma=gamma, Tc=Tc, wall_temperature=T_wg,
         throat_curvature_radius=mission.throat_rd_factor * Rt,
     )
@@ -263,8 +269,7 @@ def make_engine_fn(mission: MissionSpec,
     solved state come from Optimistix's implicit differentiation of the
     Newton root (plan §4.3 — never through iterations).
     """
-    surfaces = surfaces if surfaces is not None else constant_chamber_surfaces(
-        gamma=mission.gamma, Tc=mission.Tc, R_gas=mission.R_gas)
+    surfaces = surfaces if surfaces is not None else mission.chamber_surfaces()
     scales = StateScales.from_mission(mission)
     for k in outputs:
         if k not in _SCALAR_OUTPUTS:

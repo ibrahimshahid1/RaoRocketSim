@@ -112,19 +112,31 @@ def test_viscosity_ratio_term_enhances_when_wall_hotter():
 
 
 def test_andrade_viscosity_drops_with_temperature():
-    props = resolve_coolant_properties(_Cool())
+    # IBR-54: RP-1's unsourced Andrade parameters were removed (its μ(T) now
+    # comes from the sampled property table), so the Andrade model is pinned
+    # on a coolant that still uses it.
+    class E(_Cool):
+        coolant = "ethanol"
+    props = resolve_coolant_properties(E())
     assert coolant_viscosity(props, 600.0) < coolant_viscosity(props, 300.0)
     # explicit μ override disables the T-model
-    class C(_Cool):
+    class C(E):
         coolant_viscosity = 1e-3
     p2 = resolve_coolant_properties(C())
     assert coolant_viscosity(p2, 600.0) == pytest.approx(1e-3)
+    # RP-1 constant mode is a single labelled constant (no T-model)
+    rp1 = resolve_coolant_properties(_Cool())
+    assert "andrade_B" not in rp1 and "mu_ref" not in rp1
+    assert coolant_viscosity(rp1, 600.0) == coolant_viscosity(rp1, 300.0)
 
 
 def test_coolant_property_lookup_and_override():
     props = resolve_coolant_properties(_Cool())
-    assert props["cp"] == pytest.approx(2010.0)   # RP-1 table
-    assert props["k"] == pytest.approx(0.12)
+    assert props["cp"] == pytest.approx(2010.0)   # explicit _Cool override
+    # RP-1 constant-mode k: the packaged table at (300 K, 5 MPa) (IBR-54;
+    # was the unsourced 0.12)
+    from lrekit.components.cooling.screens import RP1_K_300K_5MPA
+    assert props["k"] == pytest.approx(RP1_K_300K_5MPA)
 
     class C(_Cool):
         coolant = "water"
@@ -297,6 +309,54 @@ def test_curvature_factor_sign_convention():
     assert concave * convex == pytest.approx(1.0, rel=1e-9)
 
 
+def test_curvature_factor_straight_pipe_limit_is_exactly_one():
+    """IBR-54 round 4 (C4-2): a nominally straight wall (|R_c| ~ 1e9 m, the
+    ``_wall_radius_of_curvature_signed`` sentinel, either round-off sign)
+    gives C == 1 exactly.  The old 1e-12 floor returned 1e-12^(+-0.05) =
+    3.981 / 0.251 there."""
+    from lrekit.components.cooling.screens import curvature_correction_factor
+    for Re in (2.5e3, 3e4, 5e5):
+        for Rc in (1e9, -1e9, 1e6, -1e6):
+            assert float(curvature_correction_factor(Re, 0.001, Rc)) == 1.0
+    # continuous at Re kappa^2 = 1: C = 1 from both sides, both signs
+    Dh, Re = 0.001, 4.0e4
+    Rc1 = Dh / 2.0 * np.sqrt(Re)              # Re (Dh/(2 Rc))^2 == 1
+    for sgn in (+1.0, -1.0):
+        assert float(curvature_correction_factor(Re, Dh, sgn * Rc1)) == pytest.approx(1.0, abs=1e-12)
+        just_in = float(curvature_correction_factor(Re, Dh, sgn * Rc1 * (1 - 1e-6)))
+        assert just_in == pytest.approx(1.0, abs=1e-6)
+    # a real bend: concave enhances, convex degrades, reciprocal pair
+    concave = float(curvature_correction_factor(5e4, 0.001, 0.015))
+    convex = float(curvature_correction_factor(5e4, 0.001, -0.015))
+    arg = 5e4 * (0.001 / (2 * 0.015)) ** 2
+    assert concave == pytest.approx(arg ** 0.05, rel=1e-12) and concave > 1.0
+    assert convex == pytest.approx(arg ** -0.05, rel=1e-12) and convex < 1.0
+
+
+def test_regen_analysis_curvature_is_off_by_default(contour, prop, heat):
+    """IBR-54 round 4 (C4-2): ``regenerative_cooling_analysis`` defaults to
+    ``curvature_correction=False`` (its own status label, the runner and
+    ``cooling.design`` already did); opting in still runs and stays bounded,
+    and the straight barrel stations get C == 1 exactly."""
+    import inspect
+    sig = inspect.signature(regenerative_cooling_analysis)
+    assert sig.parameters["curvature_correction"].default is False
+    default = regenerative_cooling_analysis(heat, contour, _Cool(), _Mat(),
+                                            0.001, prop, 7.0e6)
+    off = regenerative_cooling_analysis(heat, contour, _Cool(), _Mat(), 0.001,
+                                        prop, 7.0e6, curvature_correction=False)
+    on = regenerative_cooling_analysis(heat, contour, _Cool(), _Mat(), 0.001,
+                                       prop, 7.0e6, curvature_correction=True)
+    np.testing.assert_array_equal(np.asarray(default["curvature_factor"]), 1.0)
+    np.testing.assert_array_equal(
+        np.asarray(default["coolant_side_wall_temperature"]),
+        np.asarray(off["coolant_side_wall_temperature"]))
+    assert default["curvature_correlation_status"] == "disabled_by_default_for_liquid_sizing"
+    c_on = np.asarray(on["curvature_factor"])
+    assert np.all(np.isfinite(c_on)) and np.all(c_on > 0.0)
+    assert on["curvature_correlation_status"] == "niino_kumakawa_screening_enabled"
+
+
 def test_darcy_friction_factor_blasius():
     from lrekit.components.cooling.screens import darcy_friction_factor
     Re = 3e4
@@ -369,7 +429,9 @@ def test_rp1_coking_screen_and_radiation_omission_are_explicit(
     res = regenerative_cooling_analysis(
         heat, contour, _Cool(), _Mat(), 0.001, prop, 7.0e6
     )
-    assert res["coolant_wall_temperature_limit"] == pytest.approx(700.0)
+    # SP-8087 PDF p. 78: 850 °F (728 K) liquid-wall limit for RP-1 (IBR-54;
+    # was a 700 K "conservative" value with no source)
+    assert res["coolant_wall_temperature_limit"] == pytest.approx(728.0)
     assert res["coolant_chemistry_feasible"] == (
         res["coolant_chemistry_margin"] >= 1.0
     )
@@ -556,3 +618,92 @@ def test_fidelity_dispatcher(contour, prop, heat):
     with pytest.raises(ValueError, match="fidelity"):
         regenerative_cooling(heat, contour, _Cool(), Cu(), 0.001, prop,
                              7.0e6, fidelity="4d")
+
+
+# ---------------------------------------------------------------------
+#  IBR-54: RP-1 sampled property table in the traditional regen solve
+# ---------------------------------------------------------------------
+
+
+class _CoolTable(_Cool):
+    coolant_cp = None          # no constant overrides -> "auto" uses the table
+
+
+def test_rp1_auto_uses_the_sampled_table(contour, prop, heat):
+    from lrekit.optimization.coolant_properties import (
+        evaluate_coolant_state, load_coolant_table,
+    )
+    surf = load_coolant_table(coolant="rp1")
+    res = regenerative_cooling_analysis(heat, contour, _CoolTable(), _Mat(),
+                                        0.001, prop, 7.0e6)
+    assert res["coolant_property_backend"] == (
+        f"lrekit_rp1_table:{surf.content_sha256[:12]}")
+    assert res["coolant_property_status"].startswith(
+        "sampled_property_table_evaluated")
+    # station-wise properties follow the table at the marched state
+    rho = np.asarray(res["coolant_density_profile"])
+    assert np.ptp(rho) > 1.0                       # varies with T_c and p
+    # the explicit cp override keeps the labelled constant screen
+    const = regenerative_cooling_analysis(heat, contour, _Cool(), _Mat(),
+                                          0.001, prop, 7.0e6)
+    assert const["coolant_property_backend"] == "constant_property_screen"
+    assert const["coolant_property_source"].startswith(
+        "explicit CoolingSpec overrides ['coolant_cp']")
+    assert res["coolant_property_source"] == res["coolant_property_backend"]
+    # This fixture's small channels lose ~13.6 MPa, so the jacket inlet sits
+    # above the table's 20 MPa ceiling: those stations are evaluated at the
+    # clamped edge and the count is reported -- on the bulk status and on the
+    # wall-viscosity counter -- rather than extrapolated silently.
+    n_clamped = res["coolant_wall_viscosity_points_clamped"]
+    assert isinstance(n_clamped, int)
+    p_c = np.asarray(res["coolant_pressure"])
+    assert np.max(p_c) > surf.p_bounds[1]
+    assert n_clamped > 0
+    assert res["coolant_property_status"].endswith("_points_clamped")
+    # density at the inlet station equals the table at the inlet state
+    st = evaluate_coolant_state("rp1", 300.0, 7.0e6)
+    assert float(np.max(rho)) == pytest.approx(float(st["rho"]), rel=0.02)
+    # liquid Mach diagnostic from the table's station-wise sound speed; the
+    # constant screen has no sound speed and reports None (not an estimate)
+    w = np.asarray(res["coolant_sound_speed_profile"])
+    V = np.asarray(res["channel_velocity_profile"])
+    assert w.shape == V.shape and np.all(w > 0.0)
+    assert res["peak_coolant_mach"] == pytest.approx(float(np.max(V / w)), rel=1e-12)
+    assert 0.0 < res["peak_coolant_mach"] < 0.3
+    assert const["coolant_sound_speed_profile"] is None
+    assert const["peak_coolant_mach"] is None
+
+
+def test_backend_selection_does_not_hide_catalog_errors(contour, prop, heat, monkeypatch):
+    from lrekit.components.cooling import coolant_table as ctab
+
+    def broken_catalog(*args):
+        raise ctab.CoolantTableError("invalid catalog")
+
+    monkeypatch.setattr(ctab, "read_catalog", broken_catalog)
+    spec = _CoolTable()
+    for backend in ("auto", "table"):
+        spec.coolant_property_backend = backend
+        with pytest.raises(ctab.CoolantTableError, match="invalid catalog"):
+            regenerative_cooling_analysis(heat, contour, spec, _Mat(), 0.001, prop, 7.0e6)
+    spec.coolant_property_backend = "typo"
+    with pytest.raises(ValueError, match="coolant_property_backend"):
+        regenerative_cooling_analysis(heat, contour, spec, _Mat(), 0.001, prop, 7.0e6)
+    spec.coolant_property_backend = "constant"
+    result = regenerative_cooling_analysis(heat, contour, spec, _Mat(), 0.001, prop, 7.0e6)
+    assert result["coolant_property_backend"] == "constant_property_screen"
+
+
+def test_table_backend_refuses_constant_overrides(contour, prop, heat):
+    class T(_Cool):
+        coolant_property_backend = "table"     # _Cool carries coolant_cp
+    with pytest.raises(ValueError, match="conflicts"):
+        regenerative_cooling_analysis(heat, contour, T(), _Mat(), 0.001,
+                                      prop, 7.0e6)
+
+    class M(_CoolTable):
+        coolant = "methane"
+        coolant_property_backend = "table"
+    with pytest.raises(ValueError, match="no packaged"):
+        regenerative_cooling_analysis(heat, contour, M(), _Mat(), 0.001,
+                                      prop, 7.0e6)

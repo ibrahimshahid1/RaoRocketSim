@@ -82,7 +82,10 @@ lrekit = [
     "benchmark_data/*.json",
     "benchmark_data/cases/*.json",
     "benchmark_data/curves/*.csv",
-    "data/cea_tables/catalog_v1.json",
-    "data/cea_tables/*.npz",
+    "data/cea_tables/catalog_v2.json",
+    "data/cea_tables/*_v2.npz",
+    "data/cea_tables/*_v2.json",
+    "data/coolant_tables/*.json",
+    "data/coolant_tables/*.npz",
     "data/rao_domains/*.json",
 ]

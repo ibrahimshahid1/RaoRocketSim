@@ -53,7 +53,11 @@ def cleanup():
 
 
 def _gates(propellant: str):
-    mission = replace(MissionSpec(), propellant_name=propellant)
+    # IBR-54: the default chamber table is the packaged CEA catalog, which
+    # refuses user-registered pairs; these wall-side gates are independent of
+    # the chamber gas, so the explicit labelled constant mode is selected.
+    mission = replace(MissionSpec(), propellant_name=propellant,
+                      cea_table_path="constant")
     app, avail, req, reasons = constraint_metadata(
         mission, chamber_surfaces_for(mission)
     )
@@ -83,9 +87,12 @@ def test_registered_propellant_becomes_solvable(methane_like, cleanup):
     cleanup.append("LOX/LNG")
     assert "lox/lng" in registered_propellants()
 
-    mission = MissionSpec.for_propellant("LOX/LNG", 13.0e3).with_materials(
-        liner="GRCop-84", closeout="Inconel 718"
-    )
+    # IBR-54: a user-registered pair has no certified CEA table, so its
+    # chamber gas must be selected explicitly (labelled constants here); the
+    # packaged-catalog default refuses it instead of inheriting a table.
+    mission = MissionSpec.for_propellant(
+        "LOX/LNG", 13.0e3, cea_table_path="constant"
+    ).with_materials(liner="GRCop-84", closeout="Inconel 718")
     layout = mission.design_layout()
     values = {v.name: v.ref() for v in default_design_space(mission)}
     x = DesignVector.from_active_array(
@@ -234,6 +241,9 @@ def test_a_job_document_can_carry_its_own_propellant(tmp_path, cleanup):
         "custom_propellants": [payload],
         "architecture": {"propellant": "LOX/LNG",
                          "liner_material": "GRCop-84"},
+        # IBR-54: no certified CEA table exists for a registered pair; the
+        # job selects the labelled constant chamber model explicitly.
+        "models": {"chamber_property_table": "constant"},
     }
     cleanup.append("LOX/LNG")
 
@@ -250,3 +260,18 @@ def test_a_job_document_can_carry_its_own_propellant(tmp_path, cleanup):
     replay = resolve_engine_job(_build_spec(json.loads(json.dumps(replay_document))))
     assert replay.job_digest == job.job_digest
     assert replay.mission.propellant_name == "LOX/LNG"
+
+
+def test_registered_pair_cannot_inherit_the_catalog_table(methane_like, cleanup):
+    """IBR-54: the catalog default refuses a user-registered pair (no silent
+    inheritance of the LOX/LCH4 table through reactant-name aliases)."""
+    from lrekit.optimization.properties import CatalogTableUnavailable
+
+    register_propellant(
+        replace(methane_like, name="LOX/LNG", coolant_name="LNG",
+                wall_side_mechanism=WallSideMechanism.SUPERCRITICAL_HTD),
+        evidence=_EVIDENCE,
+    )
+    cleanup.append("LOX/LNG")
+    with pytest.raises(CatalogTableUnavailable, match="user-registered"):
+        MissionSpec.for_propellant("LOX/LNG", 13.0e3)

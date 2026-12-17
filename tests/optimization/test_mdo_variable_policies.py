@@ -137,7 +137,10 @@ def test_reduced_jacobian_has_no_columns_for_fixed_coordinates():
 
 
 def test_fixed_of_in_active_model_survives_final_reconstruction(analytic_engine, monkeypatch):
-    mission = replace(MissionSpec(), cea_table_path="test-of-dependent-surface")
+    # IBR-54: of_is_pinned now defaults to True (a table is always loaded),
+    # so the variable-O/F layout is requested explicitly.
+    mission = replace(MissionSpec(), cea_table_path="test-of-dependent-surface",
+                      of_is_pinned=False)
     specs = default_design_space(MissionSpec()) + (VariableSpec("OF", 1.0, 4.0, 2.27),)
     monkeypatch.setattr(nlp, "default_design_space", lambda mission: specs)
     fixed = {spec.name: spec.ref() for spec in specs if spec.name != "eps"}

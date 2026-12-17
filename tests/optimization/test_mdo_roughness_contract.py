@@ -14,7 +14,9 @@ import numpy as np
 import pytest
 
 from lrekit import physics
+from lrekit.core.constants import R_UNIVERSAL_J_KMOL_K
 from lrekit.optimization.cooling import cooling_march
+from lrekit.thermochemistry.gas_transport import estimate_chamber_transport
 from lrekit.optimization.grid import build_station_grid
 from lrekit.optimization.postprocess import to_design_input
 from lrekit.optimization.resolved_inputs import (
@@ -31,7 +33,13 @@ WIDTHS = (0.0005, 0.0009, 0.0012)
 HEIGHT = 0.002
 KS = 20e-6
 LEGACY_RELATIVE = 0.015
-COOLANT_MDOT = 1.02
+# Test input, not a design value.  IBR-54 G3-4 moved the constant-mode RP-1
+# viscosity onto the packaged coolant table (mu_cool 1.0e-3 -> 1.625e-3 Pa s);
+# Re = mdot D_h / (n w h mu) does not depend on rho, so at the old 1.02 kg/s the
+# widest channel fell to Re 3923, inside the 2300-4000 transition band that the
+# ``re > 4000`` guard below keeps out of.  1.30 kg/s restores Re ~5000 for the
+# widest channel; every expected value is computed from this constant.
+COOLANT_MDOT = 1.30
 
 
 def _design(width):
@@ -53,12 +61,22 @@ def grid():
     return build_station_grid(jnp.asarray(0.025), jnp.asarray(8.0), MissionSpec())
 
 
+# Gas transport test inputs (IBR-54: explicit, no MissionSpec defaults): the
+# labelled SP-125 estimates for M 22.5, gamma 1.222, Tc 6460 R.
+_T = estimate_chamber_transport(gamma=1.222, MW_kg_per_kmol=22.5, Tc=6460.0 / 1.8)
+GAS = dict(gas_cp=_T.cp, gas_Pr=_T.Pr, gas_mu=_T.mu,
+           gas_R=R_UNIVERSAL_J_KMOL_K / 22.5)
+
+
 def _march(mission, grid, width):
+    # The roughness unit contract is checked against constant-property
+    # reference arithmetic, so the march runs in explicit constant mode.
     return cooling_march(
         jnp.full(grid.r.shape, 900.0), grid,
         Pc=3e6, gamma=1.24, Tc=3550.0, c_star_del=1750.0,
-        mdot_cool=COOLANT_MDOT, mission=mission,
-        channel_width=width, channel_height=HEIGHT,
+        mdot_cool=COOLANT_MDOT,
+        mission=replace(mission, coolant_property_table="constant"),
+        channel_width=width, channel_height=HEIGHT, **GAS,
     )
 
 

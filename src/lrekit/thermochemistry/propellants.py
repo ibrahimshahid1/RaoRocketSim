@@ -44,7 +44,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from lrekit.core.gas_dynamics import characteristic_velocity
 
-R_UNIVERSAL = 8314.46  # J/(kmol·K)  ← note: we store Mw in kg/mol, so R = R_u/Mw
+from lrekit.core.constants import R_UNIVERSAL_J_KMOL_K as R_UNIVERSAL  # J/(kmol K), exact
 
 
 @dataclass
@@ -61,6 +61,16 @@ class Propellant:
     eta_cstar: float | None = None
     eta_CF: float | None = None
     source: str | None = None
+    # Frozen chamber transport (IBR-54): set from the packaged v2 CEA table
+    # or a live CEA solve; ``None`` means unknown, and the Bartz/injector
+    # consumers then use the labelled SP-125 estimates of
+    # lrekit.thermochemistry.gas_transport (never an unlabelled constant).
+    cp_frozen: float | None = None      # J/(kg K)
+    mu_chamber: float | None = None     # Pa s
+    Pr_frozen: float | None = None
+    k_frozen: float | None = None       # W/(m K)
+    transport_source: str | None = None
+    table_sha256: str | None = None
 
 
     R_gas: float = field(init=False)
@@ -135,14 +145,16 @@ _register(Propellant(
 
 _register(Propellant(
     name="LOX/RP-1",
-    gamma=1.24,
-    Mw=0.0219,    # 21.9 g/mol  (Sutton Table 5-5, O/F 2.24)
-    Tc=3571.0,    # K           (Sutton Table 5-5)
-    eta_cstar=0.975,
-    eta_CF=0.985,
+    gamma=1.222,
+    Mw=0.0225,          # 22.5 g/mol    (NASA SP-125 PDF p94)
+    Tc=6460.0 / 1.8,    # 6460 deg R    (NASA SP-125 PDF p94)
+    eta_cstar=0.975,    # SP-125 PDF p94, LO2/RP-1 frozen composition
+    eta_CF=0.98,        # SP-125 PDF p95, LO2/RP-1 frozen composition
     OF=2.27,
-    source="Sutton & Biblarz RPE 9th ed. Table 5-5 (LOX/RP-1, O/F 2.24, "
-           "Pc 1000 psia); eta split per RPE §3.2.",
+    source="NASA SP-125 PDF p94 LOX/RP-1 frozen example (1000 psia, O/F "
+           "2.35): Tc 6460 R, M 22.5, gamma 1.222; eta_c* 0.975 (p94), "
+           "eta_CF 0.98 (p95).  Constant screening only; the packaged CEA "
+           "v2 table supplies the chamber state when available.",
 ))
 
 _register(Propellant(
@@ -162,11 +174,12 @@ _register(Propellant(
     gamma=1.26,
     Mw=0.0089,    # 8.9 g/mol  (Sutton Table 5-5, O/F 4.83; H2-rich exhaust)
     Tc=2999.0,    # K          (Sutton Table 5-5)
-    eta_cstar=0.99,
-    eta_CF=0.99,
+    eta_cstar=0.975,    # SP-125 PDF p95, LO2/LH2 frozen composition
+    eta_CF=1.01,        # SP-125 PDF p95, LO2/LH2 frozen composition
     OF=4.83,
     source="Sutton & Biblarz RPE 9th ed. Table 5-5 (LOX/LH2, O/F 4.83, "
-           "Pc 1000 psia); eta split per RPE §3.2.",
+           "Pc 1000 psia) gas constants; eta_c* 0.975 and eta_CF 1.01 per "
+           "NASA SP-125 PDF p95 (LO2/LH2 frozen composition).",
 ))
 
 _register(Propellant(

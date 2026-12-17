@@ -1,0 +1,407 @@
+{
+ "content_sha256": "af0d4b59ce653919f89100d67bf564056ebf60db92d2b1f056e8ea0bf6361fa5",
+ "file_sha256": "26cffcf729bc2d2741cd082bf126e4af5b5db14a524a525f4bfa52f88fa0b3f1",
+ "metadata": {
+  "Ru_basis": {
+   "R_UNIVERSAL_J_KMOL_K": 8314.46261815324,
+   "cea_internal_R": 8314.51,
+   "relative_difference": 5.698726296188283e-06,
+   "source": "CODATA 2018 exact (lrekit.core.constants)"
+  },
+  "baseline": "frozen_at_chamber (CEA n_frz=1)",
+  "chamber_enthalpy": "hc = sum_i w_i h_i(T_i) / R  (cea Mixture.calc_property(ENTHALPY))",
+  "cpg_model_form_error": {
+   "definition": "calorically perfect frozen model (gamma_fr, Ru/M, Tc) vs CEA n_frz=1; relative difference (CPG/CEA - 1) over all grid nodes",
+   "values": {
+    "cstar_cpg_vs_cea_frozen": {
+     "max": 0.0008337443576775794,
+     "min": 0.000403512811683715
+    },
+    "eps_12": {
+     "Isp_vac_cpg_vs_cea_frozen": {
+      "max": 0.00989242939668511,
+      "min": 0.004810239370832914
+     },
+     "Pe_cpg_vs_cea_frozen": {
+      "max": 0.11760122838039977,
+      "min": 0.04960857181304568
+     }
+    },
+    "eps_20": {
+     "Isp_vac_cpg_vs_cea_frozen": {
+      "max": 0.012930521025917185,
+      "min": 0.006382658203873293
+     },
+     "Pe_cpg_vs_cea_frozen": {
+      "max": 0.16320235856505017,
+      "min": 0.06904662708663589
+     }
+    },
+    "eps_3": {
+     "Isp_vac_cpg_vs_cea_frozen": {
+      "max": 0.0033289438198669252,
+      "min": 0.0015919039141050195
+     },
+     "Pe_cpg_vs_cea_frozen": {
+      "max": 0.035195738030332935,
+      "min": 0.015284034441213734
+     }
+    },
+    "eps_40": {
+     "Isp_vac_cpg_vs_cea_frozen": {
+      "max": 0.017401483802829576,
+      "min": 0.00883653531909756
+     },
+     "Pe_cpg_vs_cea_frozen": {
+      "max": 0.2397572531124308,
+      "min": 0.10317887100837297
+     }
+    },
+    "eps_5": {
+     "Isp_vac_cpg_vs_cea_frozen": {
+      "max": 0.005417113755333602,
+      "min": 0.0025954323299228754
+     },
+     "Pe_cpg_vs_cea_frozen": {
+      "max": 0.059113205633278154,
+      "min": 0.025274985348976875
+     }
+    },
+    "eps_8": {
+     "Isp_vac_cpg_vs_cea_frozen": {
+      "max": 0.007691144986362364,
+      "min": 0.0037082190596680054
+     },
+     "Pe_cpg_vs_cea_frozen": {
+      "max": 0.0875666595874589,
+      "min": 0.03707082406062634
+     }
+    }
+   }
+  },
+  "domain": {
+   "OF": [
+    1.6,
+    3.4
+   ],
+   "Pc_Pa": [
+    1000000.0,
+    8000000.0
+   ],
+   "note": "O/F floor 1.6: below ~1.5 condensed carbon appears and the chamber state stops being smooth in O/F (IBR-54 scout)"
+  },
+  "fields": [
+   "Tc",
+   "MW",
+   "gamma_fr",
+   "cp_fr",
+   "mu",
+   "k_fr",
+   "Pr_fr",
+   "gamma_s_eq",
+   "cstar_eq",
+   "cstar_fr"
+  ],
+  "fuel": "RP-1",
+  "gamma_definition": "frozen_chamber_cp_over_cv",
+  "gates": {
+   "gradients": {
+    "axes": "d/dlnPc and d/dOF",
+    "count": 60,
+    "fd_step_fraction_of_13x17_cell": 0.01,
+    "per_field": {
+     "MW": {
+      "d_dOF": {
+       "max_error_over_mean_abs_gradient": 0.00023628411699121475,
+       "mean_abs_gradient": 3.995542049605055
+      },
+      "d_dlnPc": {
+       "max_error_over_mean_abs_gradient": 8.719571810674374e-05,
+       "mean_abs_gradient": 0.2428985148604884
+      }
+     },
+     "Pr_fr": {
+      "d_dOF": {
+       "max_error_over_mean_abs_gradient": 0.0006474454054345599,
+       "mean_abs_gradient": 0.07540982039891254
+      },
+      "d_dlnPc": {
+       "max_error_over_mean_abs_gradient": 0.0007912774027377843,
+       "mean_abs_gradient": 0.0028584929056931583
+      }
+     },
+     "Tc": {
+      "d_dOF": {
+       "max_error_over_mean_abs_gradient": 0.0008631124312250665,
+       "mean_abs_gradient": 514.9358930070742
+      },
+      "d_dlnPc": {
+       "max_error_over_mean_abs_gradient": 0.00017522088834972065,
+       "mean_abs_gradient": 113.98402257059185
+      }
+     },
+     "cp_fr": {
+      "d_dOF": {
+       "max_error_over_mean_abs_gradient": 0.0007232872900689196,
+       "mean_abs_gradient": 176.56711191341319
+      },
+      "d_dlnPc": {
+       "max_error_over_mean_abs_gradient": 0.0005361275149089129,
+       "mean_abs_gradient": 7.267986405798182
+      }
+     },
+     "cstar_eq": {
+      "d_dOF": {
+       "max_error_over_mean_abs_gradient": 0.0009536716587960027,
+       "mean_abs_gradient": 117.24032206359006
+      },
+      "d_dlnPc": {
+       "max_error_over_mean_abs_gradient": 0.0044005816515427475,
+       "mean_abs_gradient": 15.666994526849534
+      }
+     },
+     "cstar_fr": {
+      "d_dOF": {
+       "max_error_over_mean_abs_gradient": 0.0018633886532805988,
+       "mean_abs_gradient": 101.81207671108595
+      },
+      "d_dlnPc": {
+       "max_error_over_mean_abs_gradient": 0.00036529897643882857,
+       "mean_abs_gradient": 21.13874875832085
+      }
+     },
+     "gamma_fr": {
+      "d_dOF": {
+       "max_error_over_mean_abs_gradient": 0.0011972893060312826,
+       "mean_abs_gradient": 0.028499992636329866
+      },
+      "d_dlnPc": {
+       "max_error_over_mean_abs_gradient": 0.00031771071735620663,
+       "mean_abs_gradient": 0.00372086301057984
+      }
+     },
+     "gamma_s_eq": {
+      "d_dOF": {
+       "max_error_over_mean_abs_gradient": 0.006635136163759555,
+       "mean_abs_gradient": 0.06118960993606808
+      },
+      "d_dlnPc": {
+       "max_error_over_mean_abs_gradient": 0.0009704661628058325,
+       "mean_abs_gradient": 0.007305530722543248
+      }
+     },
+     "k_fr": {
+      "d_dOF": {
+       "max_error_over_mean_abs_gradient": 0.0018497560463513645,
+       "mean_abs_gradient": 0.03239642599284838
+      },
+      "d_dlnPc": {
+       "max_error_over_mean_abs_gradient": 0.00027384909946034697,
+       "mean_abs_gradient": 0.00808862437530943
+      }
+     },
+     "mu": {
+      "d_dOF": {
+       "max_error_over_mean_abs_gradient": 0.0002914644610881764,
+       "mean_abs_gradient": 1.7539819307696115e-05
+      },
+      "d_dlnPc": {
+       "max_error_over_mean_abs_gradient": 0.0001783948131344179,
+       "mean_abs_gradient": 2.6537581606175164e-06
+      }
+     }
+    }
+   },
+   "grid_attempts": [
+    {
+     "grid": [
+      13,
+      17
+     ],
+     "passed": true,
+     "worst_gradient_ratio": 0.006635136163759555,
+     "worst_holdout_relative": 2.318627940404297e-05
+    }
+   ],
+   "holdout": {
+    "count": 400,
+    "per_field": {
+     "MW": {
+      "max_relative_error": 3.998732386885087e-06,
+      "rms_relative_error": 7.963696746141695e-07
+     },
+     "Pr_fr": {
+      "max_relative_error": 5.988561781344786e-06,
+      "rms_relative_error": 1.1496966479178781e-06
+     },
+     "Tc": {
+      "max_relative_error": 1.163377712824428e-05,
+      "rms_relative_error": 2.320529949743996e-06
+     },
+     "cp_fr": {
+      "max_relative_error": 4.140330337124832e-06,
+      "rms_relative_error": 8.116800764526434e-07
+     },
+     "cstar_eq": {
+      "max_relative_error": 4.314370082587419e-06,
+      "rms_relative_error": 6.841340316000211e-07
+     },
+     "cstar_fr": {
+      "max_relative_error": 8.850978618237642e-06,
+      "rms_relative_error": 1.4838554600265004e-06
+     },
+     "gamma_fr": {
+      "max_relative_error": 2.096418075920783e-06,
+      "rms_relative_error": 3.724266144413004e-07
+     },
+     "gamma_s_eq": {
+      "max_relative_error": 2.318627940404297e-05,
+      "rms_relative_error": 4.365012863985258e-06
+     },
+     "k_fr": {
+      "max_relative_error": 1.428921393125396e-05,
+      "rms_relative_error": 2.5021228902330407e-06
+     },
+     "mu": {
+      "max_relative_error": 4.025662062024135e-06,
+      "rms_relative_error": 7.487674358582345e-07
+     }
+    },
+    "reference": "CEA at seeded random interior points (not grid nodes)",
+    "seed": 20261214
+   },
+   "interpolant_used_by_gate": "scipy RectBivariateSpline(kx=3, ky=3, s=0) on (ln Pc, O/F)",
+   "sp125_crosscheck": {
+    "cea": {
+     "M": 22.530200439333168,
+     "Tc_K": 3596.3343744078534,
+     "cstar_m_s": 1767.3412974614273,
+     "gamma": 1.215619644397489
+    },
+    "passed": true,
+    "reference": {
+     "M": 22.5,
+     "Tc_K": 3588.8888888888887,
+     "cstar_m_s": 1770.8880000000001,
+     "gamma": 1.222
+    },
+    "relative_difference": {
+     "M": 0.0013422417481407933,
+     "Tc_K": 0.0020745934882564487,
+     "cstar_m_s": -0.0020027819594310436,
+     "gamma": -0.005221240263920679
+    },
+    "source": "NASA SP-125 PDF p. 94 (propulsion_texts/19710019929.pdf)",
+    "tolerances": {
+     "M": 0.005,
+     "Tc_K": 0.005,
+     "cstar_m_s": 0.005,
+     "gamma": 0.01
+    }
+   },
+   "thresholds": {
+    "Tc_equilibrium_vs_frozen_solve_relative": 1e-06,
+    "condensed_phase_M_vs_MW_relative": 1e-09,
+    "cpg_cstar_vs_cea_frozen_relative": 0.002,
+    "gamma_fr_vs_frozen_station_gamma_s_relative": 0.0002,
+    "gradient_max_error_over_mean_abs_gradient": 0.03,
+    "holdout_max_relative_error": 0.0001,
+    "pr_consistency_relative": 0.001
+   }
+  },
+  "generator": {
+   "cea_solves": 1723,
+   "generated_utc": "2026-12-14T09:52:24+00:00",
+   "git_commit": "391385ca5f156c7cf732496dc5125dc6ad54c466",
+   "git_dirty": true,
+   "numpy": "2.5.5",
+   "platform": "macOS-15.8-arm64-arm-64bit",
+   "python": "3.12.14",
+   "scipy": "1.18.1",
+   "script": "scripts/generate_chamber_tables.py",
+   "script_sha256": "af3a30f4ffd2d8b4e71bf334793212b108bf419c2c8fe0f033a482e0fc7e2a85",
+   "wall_s": 1.877
+  },
+  "grid": {
+   "OF_nodes": 17,
+   "OF_spacing": "uniform",
+   "Pc_nodes": 13,
+   "Pc_spacing": "geometric (uniform in ln Pc)"
+  },
+  "interpolation": {
+   "class": "TensorSpline2D",
+   "field_transforms": "identity",
+   "method": "not_a_knot",
+   "x_axis": "Pc_grid",
+   "x_transform": "log",
+   "y_axis": "OF_grid",
+   "y_transform": "identity"
+  },
+  "of_convention": "oxidizer_to_fuel_mass_ratio",
+  "oxidizer": "LOX",
+  "products": "products_from_reactants=True (full CEA product set for the reactant elements)",
+  "propellant": "LOX/RP-1",
+  "reactants": [
+   {
+    "T_K": 90.17,
+    "cea_species": "O2(L)",
+    "role": "oxidizer",
+    "source": "CEA thermo.inp O2(L): McBride 1996 pp85,93; h -12979 J/mol at 90.17 K"
+   },
+   {
+    "T_K": 298.15,
+    "cea_species": "RP-1",
+    "role": "fuel",
+    "source": "CEA thermo.inp RP-1: Mehta et al. AIAA 95-2962 (1995), CH1.95, MW 13.976183, Hf -24717.7 J/mol at 298.15 K"
+   }
+  ],
+  "recipe": {
+   "gamma_fr": "cp_fr/cv_fr of solve (a) at the chamber",
+   "never": "transport=True with a frozen station (CEA 3.3.4 defect; scout t6.py)",
+   "solve_a": "RocketSolver(transport=True), shifting equilibrium, iac=True, supar=[3.0, 5.0, 8.0, 12.0, 20.0, 40.0]: chamber Tc, M(=1/n), cp_fr, cv_fr, viscosity, conductivity_fr, Pr_fr, gamma_s, c_star; Isp_vacuum at supar",
+   "solve_b": "RocketSolver(transport=False), n_frz=1 (composition frozen at the combustion chamber; RP-1311 Part II PDF p50), iac=True, supar=[3.0, 5.0, 8.0, 12.0, 20.0, 40.0]: c_star, Isp_vacuum, P at supar",
+   "strict": "warnings->errors; converged; last_error==SUCCESS; num_pts==2+len(supar); finite; ae_at matches supar",
+   "unit_conversions": "cp,cv kJ/(kg K)*1e3; viscosity mP*1e-4; conductivity mW/(cm K)*0.1; Pc Pa/1e5 bar; Isp m/s / 9.80665"
+  },
+  "schema": "raosim.chamber-property-table.v2",
+  "schema_version": 2,
+  "source_class": "generated",
+  "thermochemistry_mode": "frozen_chamber",
+  "tool": {
+   "R_internal_J_kmol_K": 8314.51,
+   "docs": "https://nasa.github.io/cea/",
+   "license": "Apache-2.0",
+   "name": "NASA CEA (Chemical Equilibrium with Applications)",
+   "python_package": "cea",
+   "thermo_database": "NASA TP-2002-211556 (McBride, Zehe, Gordon) via thermo.lib",
+   "thermo_lib_sha256": "dab359a56d3001c6d2c320aaf5eee9c2dc4069cb74ad0c7e36ecd1f61d905e7d",
+   "trans_lib_sha256": "c203d9330746405e1b57008cd697354745ab991694b4ca11ed556b18cb834111",
+   "transport_database": "Svehla NASA TM-4647 and species literature via trans.lib",
+   "url": "https://github.com/nasa/cea",
+   "version": "3.3.4"
+  },
+  "units": {
+   "Isp_vac_eq": "s",
+   "Isp_vac_fr": "s",
+   "MW": "kg/kmol",
+   "OF_grid": "kg_oxidizer/kg_fuel",
+   "Pc_grid": "Pa",
+   "Pe_over_Pc_fr": "1",
+   "Pr_fr": "1",
+   "Tc": "K",
+   "cp_fr": "J/(kg*K)",
+   "cstar_eq": "m/s",
+   "cstar_fr": "m/s",
+   "eps_ref": "1",
+   "gamma_fr": "1",
+   "gamma_s_eq": "1",
+   "holdout_OF": "kg_oxidizer/kg_fuel",
+   "holdout_Pc": "Pa",
+   "holdout_values": "per CHAMBER_FIELDS",
+   "k_fr": "W/(m*K)",
+   "mu": "Pa*s"
+  }
+ },
+ "note": "Human-readable copy of the metadata embedded in the .npz; the npz metadata_json is authoritative and content-hashed.",
+ "resource": "lox_rp1_chamber_v2.npz"
+}

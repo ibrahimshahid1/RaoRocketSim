@@ -119,23 +119,29 @@ class InjectorReadout:
 def injector_readouts(*, Pc: Array, chi_f: Array, chi_o: Array,
                       D_pintle: Array, mdot_fuel: Array, mdot_ox: Array,
                       mission: MissionSpec, t_post: Array | None = None,
-                      D_cg: Array | None = None) -> InjectorReadout:
+                      D_cg: Array | None = None,
+                      rho_fuel: Array | None = None) -> InjectorReadout:
     """Closed-form pintle-injector readouts + constraint margins.
 
     All of ``Pc, chi_f, chi_o, D_pintle, mdot_fuel, mdot_ox`` are differentiable
     inputs; ``mission`` carries the architecture constants.  ``t_post`` and
     ``D_cg`` are the pintle component's design variables (``mdo/pintle.py``);
-    omitted, they fall back to the mission's reference geometry.  Pure jnp —
-    safe inside jit/jacfwd/jacrev with no host callbacks.
+    omitted, they fall back to the mission's reference geometry.  ``rho_fuel``
+    is the fuel density AT THE INJECTOR (differentiable); ``None`` keeps
+    ``mission.rho_fuel`` (the tank/feed value).  For a regeneratively cooled
+    engine whose coolant is the fuel, the engine passes the jacket-outlet
+    density (IBR-54 round 3).  Pure jnp — safe inside jit/jacfwd/jacrev with
+    no host callbacks.
     """
     t_post = mission.pintle_post_thickness if t_post is None else t_post
     D_cg = mission.pintle_center_gap_diameter if D_cg is None else D_cg
+    rho_f = mission.rho_fuel if rho_fuel is None else rho_fuel
     # --- orifice metering (incompressible) ---------------------------------- #
     dp_f = chi_f * Pc
     dp_o = chi_o * Pc
-    G_f = mission.injector_cd_fuel * jnp.sqrt(2.0 * mission.rho_fuel * dp_f)
+    G_f = mission.injector_cd_fuel * jnp.sqrt(2.0 * rho_f * dp_f)
     G_o = mission.injector_cd_ox * jnp.sqrt(2.0 * mission.rho_ox * dp_o)
-    v_f = G_f / mission.rho_fuel
+    v_f = G_f / rho_f
     v_o = G_o / mission.rho_ox
     A_f = mdot_fuel / G_f                     # radial metering area
     A_o = mdot_ox / G_o                       # axial metering area

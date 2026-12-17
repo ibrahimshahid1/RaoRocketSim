@@ -158,6 +158,20 @@ def test_property_table_identity_is_carried_for_parity_proof():
     assert inputs.model_identities["contour_provider"]
 
 
+@pytest.mark.parametrize("selector", ["constant", "catalog"])
+def test_resolved_thermochemistry_identity_uses_selector_semantics(selector):
+    from pathlib import Path
+
+    mission = MissionSpec(cea_table_path=Path(selector))
+    design = {spec.name: spec.ref() for spec in default_design_space(mission)}
+    inputs = resolve_engine_inputs(
+        design, mission, effective_of=mission.OF, of_source="mission_nominal",
+        total_mass_flow=1.0, surfaces=mission.chamber_surfaces(),
+    )
+    expected = "mdo_constant_property" if selector == "constant" else "mdo_cea_surface"
+    assert inputs.model_identities["thermochemistry"] == expected
+
+
 def test_postsolve_contour_evidence_is_content_addressed_and_cannot_orphan():
     mission = MissionSpec.for_material("GRCop-84", 13.0e3)
     policy = {
@@ -252,6 +266,62 @@ def test_crosscheck_actually_detects_a_planted_divergence():
     assert any("liner_conductivity" in row for row in drift)
 
 
+def test_solved_injector_fuel_density_is_a_contract_input():
+    """IBR-54: the injector meters the fuel at the MDO-solved injector-inlet
+    density (jacket-outlet table density for a table-backed regen fuel); the
+    pump lines keep the tank-state densities.  Both are contract slots the
+    crosscheck guards."""
+    from lrekit.optimization.postprocess import to_design_input
+    from lrekit.optimization.resolved_inputs import crosscheck_design_input
+
+    mission = MissionSpec.for_material("GRCop-84", 13.0e3)
+    x, surfaces, r = _solved(mission)
+    design = x.as_contract_dict(effective_of=r.OF)
+    rho_inj = 0.75 * float(mission.rho_fuel)
+    resolved = resolve_engine_inputs(
+        design, mission, effective_of=float(r.OF),
+        of_source="mission_nominal", total_mass_flow=float(r.mdot),
+        surfaces=surfaces, fuel_injector_density=rho_inj,
+    )
+    assert resolved.propellant.fuel_injector_density == rho_inj
+    assert resolved.propellant.injector_fuel_density == rho_inj
+    assert resolved.propellant.fuel_density == float(mission.rho_fuel)
+    # Without a solved value the injector density is the tank density.
+    bare = _resolve(mission)
+    assert bare.propellant.fuel_injector_density is None
+    assert bare.propellant.injector_fuel_density == float(mission.rho_fuel)
+    assert bare.digest() != resolved.digest()
+
+    design_input = to_design_input(
+        design, mission, effective_of=float(r.OF),
+        fuel_injector_density=rho_inj,
+    )
+    assert design_input.injector.fuel.density == rho_inj
+    feed = design_input.injector.feed_system
+    assert feed.fuel.density == float(mission.rho_fuel)
+    assert feed.oxidizer.density == float(mission.rho_ox)
+    assert crosscheck_design_input(resolved, design_input) == ()
+
+    # The crosscheck catches the hot density leaking into the pump line, and
+    # a handoff that silently drops the solved injector density.
+    design_input.injector.feed_system.fuel.density = rho_inj
+    assert any(
+        "propellant.fuel_density" in row
+        for row in crosscheck_design_input(resolved, design_input)
+    )
+    tank_input = to_design_input(design, mission, effective_of=float(r.OF))
+    assert any(
+        "propellant.injector_fuel_density" in row
+        for row in crosscheck_design_input(resolved, tank_input)
+    )
+    with pytest.raises(ValueError, match="fuel_injector_density"):
+        resolve_engine_inputs(
+            design, mission, effective_of=float(r.OF),
+            of_source="mission_nominal", total_mass_flow=float(r.mdot),
+            surfaces=surfaces, fuel_injector_density=0.0,
+        )
+
+
 def test_bridge_derives_physics_only_from_the_contract():
     """``to_design_input`` must stay a consumer, not drift back to a builder.
 
@@ -275,8 +345,10 @@ def test_bridge_derives_physics_only_from_the_contract():
         for line in body.splitlines()
         if re.search(r"\bmission\.|d\[\"", line)
     ]
+    # IBR-54 (gas track) renamed the backend switch cea_table_path ->
+    # uses_chamber_table; it is still the one tolerated configuration read.
     allowed = {
-        'else ("cea_frozen" if mission.cea_table_path else "constant_gamma")'
+        'else ("cea_frozen" if mission.uses_chamber_table else "constant_gamma")'
     }
     unexpected = [line for line in offenders if line not in allowed]
     assert not unexpected, (
@@ -295,7 +367,12 @@ def test_parity_run_crosschecks_the_handoff_and_records_the_identity():
     from lrekit.optimization.postprocess import reevaluate
     from lrekit.optimization.state import solve_engine_state
 
-    mission = MissionSpec.for_material("GRCop-84", 13.0e3)
+    # Constant-property coolant: the subject here is the input contract.  The
+    # table-backed run of the same design is covered by the companion test
+    # below (its fuel feed is sized from the coolant table).  The constant
+    # path still runs the full traditional pipeline end to end.
+    mission = replace(MissionSpec.for_material("GRCop-84", 13.0e3),
+                      coolant_property_table="constant")
     x, surfaces, _ = _solved(mission)
     state = solve_engine_state(x, mission, surfaces=surfaces)
     design = {k: float(v) for k, v in x.as_dict().items()}
@@ -318,6 +395,58 @@ def test_parity_run_crosschecks_the_handoff_and_records_the_identity():
     assert not [
         w for w in reev.authoritative_snapshot.warnings if "disagree" in w.lower()
     ]
+    assert recorded["model_identities"]["coolant_property_backend"].startswith(
+        "constant_screening(")
+
+
+def test_table_backed_parity_run_sizes_the_fuel_feed_from_the_coolant_table():
+    """No silent fallback end to end (IBR-54 round 3, re-baselined).
+
+    Before: the pintle feed resolver used RP-1 literature constants with
+    T_crit = 677.2 K, so the ~676 K traditional jacket outlet at this
+    reference design was refused as near-critical (``InjectorUnsupportedState``
+    raised out of ``reevaluate``).  Now the RP-1 feed comes from the packaged
+    coolant table, whose near-critical boundary is 0.98 * T_pc(p) (T_pc =
+    722.6 K at the 3.6 MPa injector inlet), and the MDO's injector-inlet
+    density is pinned into the traditional injector for parity.  At this
+    design the traditional outlet is ~530 K, so the feed is sized as a
+    table-backed liquid with labelled provenance.  The refusal path itself is
+    covered by ``test_forced_supercritical_injector_feed_is_indeterminate``
+    (typed INDETERMINATE) and ``test_injector_feed_state.py``.
+    """
+    from lrekit.optimization.coolant_properties import load_coolant_table
+    from lrekit.optimization.postprocess import reevaluate
+    from lrekit.optimization.state import solve_engine_state
+
+    mission = MissionSpec.for_material("GRCop-84", 13.0e3)
+    assert mission.coolant_property_table == "catalog"
+    x, surfaces, _ = _solved(mission)
+    state = solve_engine_state(x, mission, surfaces=surfaces)
+    reev = reevaluate(
+        {k: float(v) for k, v in x.as_dict().items()}, mission,
+        mdo_result=state, mdo_surfaces=surfaces,
+        mdo_summary={"Isp": float(state.performance.Isp_delivered)},
+        size_pumps=False,
+    )
+    injector = reev.result.report_sections["injector"]
+    assert injector.get("status") != "unsupported_state"
+    fuel = injector["feed"]["fuel"]
+    table = load_coolant_table(coolant="rp1")
+    p_inlet = float(x.Pc) * (1.0 + float(x.dp_f_frac))
+    assert fuel["pressure_pa"] == pytest.approx(p_inlet)
+    assert fuel["phase"] == "liquid"
+    # Density: the MDO-solved injector-inlet value (jacket-outlet table
+    # density), not the tank constant.
+    assert fuel["density_kg_m3"] == pytest.approx(
+        float(state.injector.fuel_density), rel=1e-12)
+    assert fuel["density_kg_m3"] < float(mission.rho_fuel)
+    # Viscosity: the table at the traditional jacket-outlet state.
+    T_feed = float(fuel["temperature_K"])
+    assert T_feed < 0.98 * float(table.pseudo_critical_temperature_host(p_inlet))
+    props = table.evaluate_host(T_feed, p_inlet, strict=True)
+    assert fuel["viscosity_pa_s"] == pytest.approx(float(props["mu"]), rel=1e-9)
+    assert table.backend_id in fuel["source"]
+    assert "unsourced screening constant (owner action)" in fuel["source"]
 
 
 def test_nonphysical_inputs_are_rejected_at_construction():
@@ -326,3 +455,31 @@ def test_nonphysical_inputs_are_rejected_at_construction():
         _resolve(mission, effective_of=0.0)
     with pytest.raises(ValueError, match="must be positive"):
         _resolve(mission, total_mass_flow=-1.0)
+
+
+def test_coolant_property_identity_table_and_constant():
+    """IBR-54: an RP-1 contract carries the sampled coolant table identity and
+    no constant coolant properties; constant mode carries the labelled
+    constants and ``constant_screening(<coolant>)``."""
+    from lrekit.optimization.coolant_properties import load_coolant_table
+
+    surf = load_coolant_table(coolant="rp1")
+    mission = MissionSpec.for_material("GRCop-84", 13.0e3)
+    inputs = _resolve(mission)
+    ids = inputs.model_identities
+    assert ids["coolant_property_backend"] == (
+        f"rp1_coolant_interim_v1:{surf.content_sha256[:12]}")
+    assert ids["thermochemistry_baseline"] == "frozen_chamber"
+    th = inputs.thermal
+    assert th.coolant_property_backend == "table"
+    assert th.coolant_property_table_sha256 == surf.content_sha256
+    assert (th.coolant_density, th.coolant_viscosity,
+            th.coolant_conductivity, th.coolant_cp) == (None, None, None, None)
+
+    const = _resolve(replace(mission, coolant_property_table="constant"))
+    assert const.model_identities["coolant_property_backend"] == (
+        "constant_screening(RP-1)")
+    assert const.thermal.coolant_property_backend == "constant"
+    assert const.thermal.coolant_density == pytest.approx(mission.rho_cool)
+    assert const.thermal.coolant_property_table_sha256 is None
+    assert const.digest() != inputs.digest()

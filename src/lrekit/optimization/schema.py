@@ -45,7 +45,26 @@ from lrekit.components.electrical.technology import (
     validate_mission_electric_fields,
 )
 
+from lrekit.core.constants import R_UNIVERSAL_J_KMOL_K
+from lrekit.core.coolants import RP1_COKING_WALL_LIMIT_K
+from lrekit.optimization.propellants import (
+    FILM_CONSTANTS_UNSOURCED,
+    RP1_COOLANT_CONSTANTS_SOURCE,
+    RP1_COOLANT_CP_J_KG_K,
+    RP1_COOLANT_K_W_M_K,
+    RP1_COOLANT_MU_PA_S,
+    RP1_COOLANT_RHO_KG_M3,
+    RP1_COOLANT_SOUND_SPEED_M_S,
+    RP1_FUEL_RHO_KG_M3,
+)
+
 Array = jnp.ndarray
+
+#: Reference chamber pressure for host-side scale/seed evaluations of the
+#: chamber surfaces (the same 3.0 MPa ``for_thrust`` and ``StateScales`` use
+#: as their conditioning reference; inside every packaged table's 1-8 MPa box).
+#: A numerical-method choice, not a design value.
+REFERENCE_CHAMBER_PRESSURE_PA = 3.0e6
 
 
 # Huzel & Huang, *Design of Liquid Propellant Rocket Engines* (1967),
@@ -120,7 +139,7 @@ class DesignLayout:
     def for_mission(cls, mission: "MissionSpec") -> "DesignLayout":
         return (
             cls.variable_of()
-            if mission.cea_table_path and not mission.of_is_pinned
+            if mission.uses_chamber_table and not mission.of_is_pinned
             else cls.fixed_of()
         )
 
@@ -169,29 +188,59 @@ class MissionSpec:
     Pa: float = 101325.0            # Pa ambient
     burn_time: float = 120.0        # s
 
-    # Propellant / combustion constants (Phase-2 property surfaces replace
-    # gamma/R_gas/Tc/c_star_ideal as functions of (Pc, OF); constants here
-    # keep the skeleton runnable without RocketCEA).
+    # Propellant / combustion.  The chamber gas normally comes from the
+    # packaged NASA CEA v2 table (``cea_table_path='catalog'``, frozen-chamber
+    # baseline).  gamma/R_gas/Tc below are used ONLY when the constant mode is
+    # selected explicitly (``cea_table_path='constant'``), and are labelled by
+    # ``chamber_constants_source``.  Class default = NASA SP-125 PDF p. 94
+    # LOX/RP-1 frozen example: Tc 6460 R, M 22.5, gamma 1.222 at 1000 psia,
+    # O/F 2.35 (the generator reproduces this point with CEA as a gate).
     OF: float = 2.27                # oxidizer/fuel mass ratio
-    gamma: float = 1.24
-    R_gas: float = 379.6557077625571  # J/(kg K), Mw=21.9 g/mol
-    Tc: float = 3571.0              # K
+    gamma: float = 1.222
+    R_gas: float = R_UNIVERSAL_J_KMOL_K / 22.5  # J/(kg K), M = 22.5 kg/kmol
+    Tc: float = 6460.0 / 1.8        # K (6460 deg R)
+    chamber_constants_source: str = (
+        "NASA SP-125 PDF p94 LOX/RP-1 frozen example (1000 psia, O/F 2.35)"
+    )
+    # Efficiencies quoted against the FROZEN-composition ideal (the baseline
+    # the table supplies): NASA SP-125 PDF p. 94 "c* correction factor for
+    # LO2/RP-1 and frozen composition will be about 0.975"; PDF p. 95 "Cf
+    # correction factor of 0.98 for LO2/RP-1 frozen composition".
     eta_cstar: float = 0.975        # delivered = eta * ideal (plan rule 2)
     # Nozzle losses act on the ideal thrust coefficient, independently of the
     # combustion/c* efficiency above.  Thus Isp = eta_CF * Cf_ideal *
     # (eta_cstar * c*_ideal) / g0; do not fold this into eta_cstar.
-    eta_CF: float = 0.985
+    eta_CF: float = 0.98
+    eta_source: str = (
+        "NASA SP-125 PDF p94 (eta_c* 0.975) and p95 (eta_CF 0.98), "
+        "LO2/RP-1 frozen composition"
+    )
+    #: Where rho_cool/cp_cool/k_cool/mu_cool/coolant_sound_speed/rho_fuel come
+    #: from (class default: generated from the packaged RP-1 coolant table).
+    coolant_constants_source: str = RP1_COOLANT_CONSTANTS_SOURCE
+    #: Where film_latent_heat/cp_cool_vapor/film_mu_vapor/p_vapor_fuel come
+    #: from (no sourced value exists; values unchanged).
+    film_constants_source: str = FILM_CONSTANTS_UNSOURCED
+    #: The ideal the efficiencies multiply.  Only ``frozen_chamber`` is
+    #: implemented (the v2 table baseline); recorded in every snapshot.
+    efficiency_baseline: str = "frozen_chamber"
     # Exit pressure must exceed the Schmucker separation-pressure estimate by
     # this factor.  SP-8120 p.82 recommends reducing expansion/selecting a
     # non-separating contour when the exit is within about 20% of separation.
     separation_design_margin: float = 1.20
-    # Phase-2: path to a saved CEA property table (.npz) produced host-side by
-    # ``scripts/sample_cea_surface.py``, or the explicit ``catalog`` sentinel
-    # selecting the hash-pinned packaged table for ``propellant_name``.  When
-    # set, γ/T_c/R (and hence c*) come from C¹ surfaces over (P_c, O/F) and
-    # **O/F becomes a real design lever** (flame temperature is a second coking
-    # lever).  When empty, the constants above remain the default flat surfaces.
-    cea_table_path: str = ""
+    # Chamber-property selection (IBR-54): ``"catalog"`` (default) = the
+    # hash-pinned packaged NASA CEA v2 table for ``propellant_name``; a path =
+    # a v2 table written by ``scripts/generate_chamber_tables.py``;
+    # ``"constant"`` = flat surfaces from the labelled constants above.  An
+    # empty value is refused (no silent constant fallback).  O/F becomes a
+    # design variable only with a table AND ``of_is_pinned=False``.
+    cea_table_path: str = "catalog"
+    #: RP-1 coolant property selection, consumed by the coolant model
+    #: (``"catalog"`` = the packaged rp1_coolant_interim_v1 table
+    #: (derived_interim ECS; NOT the Huber 2009 multi-fluid model);
+    #: ``"constant"`` = the labelled constant coolant fields below, labelled by
+    #: ``coolant_constants_source``).
+    coolant_property_table: str = "catalog"
     #: Feed architecture this mission describes.  Selects the chamber-pressure
     #: window in :mod:`lrekit.optimization.bounds` -- Parsley & Zhang (2004) give a
     #: different pressure regime and limiting mechanism for each cycle.  Only
@@ -204,12 +253,13 @@ class MissionSpec:
     #: window.  Property-table domains remain separate hard constraints.
     chamber_pressure_search_min_pa: float | None = None
     chamber_pressure_search_max_pa: float | None = None
-    #: Pin O/F at :attr:`OF` even when surfaces are loaded.  Set by
-    #: :func:`lrekit.application.requirements.resolve_requirement` when the user states a
-    #: mixture ratio explicitly.  Without this a pinned requirement would be
-    #: silently overridden the moment a CEA table appeared, which is the
-    #: opposite of what "pinned" means.
-    of_is_pinned: bool = False
+    #: Pin O/F at :attr:`OF` even when surfaces are loaded.  Defaults to True
+    #: because a table is now loaded by default (``cea_table_path='catalog'``):
+    #: a bare MissionSpec keeps the fixed-O/F layout, and O/F enters the design
+    #: vector only when a caller unpins it explicitly (the job layer does so
+    #: for ``mixture_ratio_mode='optimize'``; requirements and the runner set
+    #: it explicitly).
+    of_is_pinned: bool = True
     # OPTIONAL spray→c* feedback edge (Phase 7, default OFF).  Plan §5 flags this
     # as the strongest coupling but the *weakest physics* — a one-way correlation,
     # not energy-closed — and asks for an ablation (η_cstar frozen) to bound how
@@ -222,10 +272,11 @@ class MissionSpec:
     eta_cstar_tmr_opt: float = 1.0       # TMR at peak (Sakaki design target)
     eta_cstar_tmr_width: float = 2.5     # log-TMR Gaussian width (mild)
 
-    # Gas transport at the throat (Bartz inputs; Phase-2 surfaces later)
-    cp_gas: float = 2000.0          # J/(kg K)
-    Pr_gas: float = 0.55
-    mu_gas: float = 9.0e-5          # Pa s
+    # Gas transport (Bartz cp/Pr/mu) is NOT a mission constant: it comes from
+    # the chamber surfaces (``ChamberSurfaces.transport``), i.e. the CEA
+    # frozen transport of the v2 table, or the labelled SP-125 estimates in
+    # constant mode.  (The former cp_gas 2000 / Pr_gas 0.55 / mu_gas 9e-5
+    # fields were unsourced and were removed in IBR-54.)
 
     # Throat thermal screen constants (used by the "throat0" fidelity; the
     # 4a march computes h_c and the coolant state itself)
@@ -243,7 +294,7 @@ class MissionSpec:
     # temperatures above 850°F (728 K) for RP-1" (coking onset 800–900°F,
     # 700–756 K; ref. Sellers, ARS J. 31(5), 1961).  Applied as a stationwise
     # inequality on T_wc; the design owns the margin, not a clamp (plan §9).
-    rp1_coking_wall_temp_K: float = 728.0
+    rp1_coking_wall_temp_K: float = RP1_COKING_WALL_LIMIT_K
     # --- film cooling (§6.2b; the coking lever) -------------------------------
     #   A fuel fraction ``film_frac`` injected at the wall reduces the gas-side
     #   driving temperature over the chamber→throat region.  SP-8087/SP-125:
@@ -281,6 +332,8 @@ class MissionSpec:
     #   Emmons phase-change energy balance; Huzel & Huang SP-125 Eq. 4-34):
     #   the film absorbs sensible + latent + vapour-superheat enthalpy and so
     #   protects a finite film-cooled length.
+    #   (film_latent_heat, cp_cool_vapor, film_mu_vapor and p_vapor_fuel are
+    #   unsourced screening estimates -- see ``film_constants_source``.)
     film_latent_heat: float = 2.5e5        # J/kg, RP-1 heat of vaporisation
     cp_cool_vapor: float = 2.5e3           # J/(kg K), vapour-phase cp
     #   η_fc — the "dimensionless liquid coolant efficiency factor" (Stechman,
@@ -397,7 +450,7 @@ class MissionSpec:
     #   (Mirzamoghadam limits coolant Mach ≤ 0.35 to avoid sonic choking at
     #   bends; measured ≈0.002 here, i.e. ~173× margin — reported, not
     #   constrained, so it does not add a dead Jacobian column).
-    coolant_sound_speed: float = 1300.0   # m/s
+    coolant_sound_speed: float = RP1_COOLANT_SOUND_SPEED_M_S  # m/s (table, 300 K, 5 MPa)
 
     # --- 4a station-grid geometry (analytic bulk-sweep contour, mdo/grid.py) --
     contraction_ratio: float = 8.0        # A_c/A_t
@@ -435,12 +488,15 @@ class MissionSpec:
     # jacket; this fraction is applied to the remaining fuel after the film
     # split.  Other plumbing topologies require a separate model, not a switch.
     cooling_fraction: float = 1.0
-    # Coolant transport constants (RP-1-class screening values; Phase-2
-    # CoolProp surfaces over (T, p) replace these)
-    rho_cool: float = 810.0               # kg/m3
-    cp_cool: float = 2093.0               # J/(kg K)
-    k_cool: float = 0.11                  # W/(m K)
-    mu_cool: float = 1.0e-3               # Pa s
+    # Coolant transport constants for the explicit constant coolant mode
+    # (the catalog mode reads the packaged table instead).  Generated from the
+    # packaged RP-1 coolant table at 300 K, 5 MPa -- see
+    # ``lrekit.optimization.propellants.RP1_COOLANT_*`` and
+    # ``coolant_constants_source``.
+    rho_cool: float = RP1_COOLANT_RHO_KG_M3     # kg/m3
+    cp_cool: float = RP1_COOLANT_CP_J_KG_K      # J/(kg K)
+    k_cool: float = RP1_COOLANT_K_W_M_K         # W/(m K)
+    mu_cool: float = RP1_COOLANT_MU_PA_S        # Pa s
     channel_roughness: float = 0.0        # relative (smooth -> Blasius branch)
 
     # --- thrust-chamber hardware mass (lrekit.assembly.mass, differentiable
@@ -586,7 +642,7 @@ class MissionSpec:
     blockage_factor_max: float = 0.90
 
     # Feed / tanks (per-stream; §3 ledger placeholders explicit)
-    rho_fuel: float = 810.0         # kg/m3 (RP-1)
+    rho_fuel: float = RP1_FUEL_RHO_KG_M3  # kg/m3 (RP-1 table, 300 K, 2.3 MPa)
     rho_ox: float = 1141.0          # kg/m3 (LOX)
     P_tank_fuel: float = 4.0e5      # Pa
     P_tank_ox: float = 4.0e5        # Pa
@@ -681,6 +737,22 @@ class MissionSpec:
 
     def __post_init__(self) -> None:
         validate_mixture_ratio(self.OF, name="MissionSpec.OF")
+        if not str(self.cea_table_path).strip():
+            raise ValueError(
+                "MissionSpec.cea_table_path must be 'catalog', 'constant' or a "
+                "v2 table path; an empty selection no longer falls back to "
+                "constants silently"
+            )
+        if not str(self.coolant_property_table).strip():
+            raise ValueError(
+                "MissionSpec.coolant_property_table must be 'catalog', "
+                "'constant' or a table path"
+            )
+        if self.efficiency_baseline != "frozen_chamber":
+            raise ValueError(
+                "MissionSpec.efficiency_baseline must be 'frozen_chamber' (the "
+                "only implemented ideal the efficiencies multiply)"
+            )
         validate_mission_electric_fields(self)
         if self.pintle_architecture not in ("fixed_slotted", "son_movable"):
             raise ValueError(
@@ -780,11 +852,13 @@ class MissionSpec:
                        Pc_ref: float = 3.0e6, **overrides) -> "MissionSpec":
         """Thrust-scaled architecture for a **named propellant combination**.
 
-        Pulls the chamber gas (γ, T_c, R), L*, densities, coolant
-        thermophysical properties and the coolant wall/coking limit from
-        ``raosim.mdo.propellants`` (SP-125 Table 4-1 for L*, SP-8087 for the
-        wall limits, the repo's Sutton-sourced table for the gases), then
-        applies the thrust scaling of :meth:`for_thrust`.
+        Pulls the constant-mode chamber gas (γ, T_c, R, labelled by
+        ``chamber_constants_source``), the efficiencies (``eta_source``), L*,
+        densities, coolant thermophysical properties and the coolant
+        wall/coking limit from ``raosim.mdo.propellants`` (SP-125 Table 4-1
+        for L*, SP-8087 for the wall limits), then applies the thrust scaling
+        of :meth:`for_thrust`, which evaluates the selected chamber surfaces
+        (``cea_table_path``: the packaged CEA table by default).
 
         Hydrogen has no coking limit — ``coolant_wall_limit_K is None`` — so
         its coking row is not applicable.  This does **not** prove the gas-side
@@ -803,7 +877,11 @@ class MissionSpec:
         derived = dict(
             propellant_name=p.name,
             OF=p.OF_default, gamma=p.gamma, Tc=p.Tc, R_gas=p.R_gas,
-            eta_cstar=p.eta_cstar, eta_CF=p.eta_CF,
+            chamber_constants_source=p.chamber_constants_source,
+            coolant_constants_source=p.coolant_constants_source,
+            film_constants_source=p.film_constants_source,
+            eta_cstar=p.eta_cstar, eta_CF=p.eta_CF, eta_source=p.eta_source,
+            efficiency_baseline=p.efficiency_baseline,
             l_star=p.l_star,
             rho_fuel=p.rho_fuel, rho_ox=p.rho_ox,
             rho_cool=p.rho_cool, cp_cool=p.cp_cool, k_cool=p.k_cool,
@@ -953,7 +1031,7 @@ class MissionSpec:
         n_channels = max(int(round(math.pi * D_c / probe.channel_pitch_ref)), 8)
 
         # 4. pintle sized so BF lands mid-band
-        cstar_del = probe.eta_cstar * probe.c_star_ideal()
+        cstar_del = probe.eta_cstar * probe.c_star_ideal(Pc_ref)
         mdot = Pc_ref * At / cstar_del
         mdot_f = mdot / (1.0 + probe.OF)
         dp_f = 0.20 * Pc_ref
@@ -1067,46 +1145,68 @@ class MissionSpec:
     def of_design_space(self) -> tuple["VariableSpec", ...]:
         """The O/F variable spec — empty unless CEA surfaces make it real.
 
-        With constant gamma/T_c/R the property surfaces are flat in O/F, so an
-        O/F design variable would change the propellant mass split without
-        changing combustion at all.  That is not a conservative approximation,
-        it is a wrong model, and the honest response is to not offer the lever:
-        the returned tuple is empty and the design space stays 10-dimensional.
+        With the explicit ``"constant"`` mode the property surfaces are flat in
+        O/F, so an O/F design variable would change the propellant mass split
+        without changing combustion at all.  That is not a conservative
+        approximation, it is a wrong model, and the honest response is to not
+        offer the lever: the returned tuple is empty.  It is also empty when
+        ``of_is_pinned`` (the default) holds the mission O/F fixed.
 
-        Once ``cea_table_path`` points at a sampled table, O/F becomes a real
-        variable bounded by the **sampled domain**.  Bounding it there rather
-        than at some physical band is deliberate: outside the sampled box the
-        C1 surfaces are extrapolating, and ``property_domain_margin`` would
-        already be screening the design as inadmissible.  Two mechanisms
+        With a sampled table (the ``"catalog"`` default or a path) and
+        ``of_is_pinned=False``, O/F is a real variable bounded by the
+        **sampled domain**.  Bounding it there rather than at some physical
+        band is deliberate: outside the sampled box the C2 spline is
+        extrapolating, and ``property_domain_margin`` would already be
+        screening the design as inadmissible.  Two mechanisms
         disagreeing about the same limit is how the two pipelines drifted apart
         before, so the bound and the constraint are taken from one source.
         """
 
-        if not self.cea_table_path or self.of_is_pinned:
+        if not self.uses_chamber_table or self.of_is_pinned:
             return ()
-        from lrekit.optimization.properties import load_chamber_surfaces
+        from lrekit.optimization.properties import surfaces_for_mission
 
-        surfaces = load_chamber_surfaces(
-            self.cea_table_path,
-            expected_propellant=self.propellant_name,
-            require_of_dependence=True,
-        )
-        lo = float(surfaces.gamma.yg[0])
-        hi = float(surfaces.gamma.yg[-1])
+        surfaces = surfaces_for_mission(self)
+        lo, hi = surfaces.OF_bounds
         ref = min(max(float(self.OF), lo), hi)
-        return (VariableSpec("OF", lo, hi, ref),)
+        return (VariableSpec("OF", float(lo), float(hi), ref),)
 
-    def c_star_ideal(self) -> float:
-        """Ideal c* from the constant-property chamber state (SP-125 form,
-        algebraically = sqrt(R·Tc)/Gamma(gamma); parity with
-        gas_dynamics.characteristic_velocity is test-pinned)."""
-        g = self.gamma
-        gp1, gm1 = g + 1.0, g - 1.0
-        import math
+    @property
+    def uses_chamber_table(self) -> bool:
+        """True when the chamber gas comes from a sampled table (catalog or
+        path), False for the explicit constant mode."""
 
-        return math.sqrt(g * self.R_gas * self.Tc) / (
-            g * math.sqrt((2.0 / gp1) ** (gp1 / gm1))
+        from lrekit.optimization.properties import CONSTANT_SENTINEL
+
+        return bool(self.cea_table_path) and str(self.cea_table_path) != CONSTANT_SENTINEL
+
+    def chamber_surfaces(self):
+        """The resolved :class:`~lrekit.optimization.properties.ChamberSurfaces`
+        (cached for the packaged catalog)."""
+
+        from lrekit.optimization.properties import surfaces_for_mission
+
+        return surfaces_for_mission(self)
+
+    def chamber_state_host(self, Pc: float = REFERENCE_CHAMBER_PRESSURE_PA,
+                           OF: float | None = None) -> dict[str, float]:
+        """Concrete chamber state at (Pc, O/F) from the selected surfaces.
+
+        Raises :class:`~lrekit.optimization.spline_table.PropertyDomainError`
+        outside a sampled table's box.
+        """
+
+        return self.chamber_surfaces().evaluate_host(
+            float(Pc), float(self.OF if OF is None else OF),
+            context=f"{self.propellant_name} chamber table (MissionSpec host query)",
         )
+
+    def c_star_ideal(self, Pc: float = REFERENCE_CHAMBER_PRESSURE_PA) -> float:
+        """Ideal frozen c* at (Pc, mission O/F) from the selected surfaces
+        (calorically perfect form, sqrt(R Tc)/Gamma(gamma); parity with
+        gas_dynamics.characteristic_velocity is test-pinned)."""
+
+        return float(self.chamber_state_host(Pc)["c_star_ideal"])
 
 
 # --------------------------------------------------------------------------- #

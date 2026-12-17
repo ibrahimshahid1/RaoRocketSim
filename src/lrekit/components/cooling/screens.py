@@ -12,7 +12,15 @@ from typing import Any
 
 import numpy as np
 
-from lrekit.core.coolants import canonical_coolant_name
+from lrekit.core.coolants import (
+    RP1_COKING_WALL_LIMIT_K,
+    RP1_HUBER2009_TC_K,
+    SIEDER_TATE_GENERIC,
+    SP125_EQ4_23_RP1,
+    canonical_coolant_name,
+    coolant_correlation,
+    default_coolant_correlation,
+)
 from lrekit.core.gas_dynamics import (
     isentropic_pressure_ratio,
     isentropic_temperature_ratio,
@@ -22,11 +30,19 @@ from lrekit.components.cooling.correlations import bartz_derate_factor
 from lrekit.components.cooling.profile import helix_passage_lengths, normal_offset_contour
 from lrekit.components.nozzle.separation import check_separation
 from lrekit.components.cooling.thermofluids import (
+    REAL_FLUID_BACKENDS,
+    TABLE_STATUS,
     boiling_chf_screen,
+    coolant_has_property_table,
     leccese_participating_gas_radiation,
     real_fluid_coolant_state,
     solve_annular_manifold_network,
     spectral_band_radiative_heat_flux,
+)
+from lrekit.thermochemistry.gas_transport import (
+    chamber_gas_transport,
+    sp125_prandtl_estimate,
+    sp125_viscosity_estimate,
 )
 
 
@@ -98,34 +114,26 @@ def boundary_layer_displacement(
 
 
 def prandtl_number_estimate(gamma: float) -> float:
-    """Prandtl number of combustion products, Pr = 4γ/(9γ−5).
+    """Prandtl number estimate of combustion products, Pr = 4γ/(9γ−5).
 
-    The standard Eucken-relation estimate used in the Bartz workflow
-    (Huzel & Huang, *Modern Engineering for Design of Liquid-Propellant
-    Rocket Engines*, NASA SP-125, Eq. 4-18).  Supply a CEA/measured Pr
-    instead when available.
+    NASA SP-125 eq. (4-15), PDF p. 110 (delegates to
+    :func:`lrekit.thermochemistry.gas_transport.sp125_prandtl_estimate`).
+    An estimate for gases with no CEA transport data.
     """
-    return 4.0 * gamma / (9.0 * gamma - 5.0)
+    return sp125_prandtl_estimate(gamma)
 
 
 def combustion_gas_viscosity(T_kelvin: float, Mw_g_per_mol: float) -> float:
-    """Dynamic viscosity μ [Pa·s] of combustion gas at temperature ``T``.
+    """Dynamic viscosity estimate μ [Pa·s] of combustion gas at ``T``.
 
-    The Huzel & Huang correlation (NASA SP-125, Eq. 4-23):
-
-        μ = 46.6e-10 · M^0.5 · T^0.6     [lbm/(in·s), T in °R]
-
-    converted to SI exactly (1 lbm/(in·s) = 17.8579 Pa·s; °R = 1.8 K):
-
-        μ = 1.1929e-7 · M^0.5 · T_K^0.6  [Pa·s]
-
-    with ``M`` the mean molecular weight in g/mol.  This is the
-    viscosity Bartz pairs with his correlation; supply a CEA/measured μ
-    (evaluated at chamber stagnation temperature) for better accuracy.
+    NASA SP-125 eq. (4-16), PDF p. 110: μ = 46.6e-10 · M^0.5 · T^0.6
+    [lbm/(in·s), T in °R], converted exactly (1 lbm/(in·s) =
+    0.45359237/0.0254 Pa·s; T_R = 1.8 T_K), i.e. 1.18409e-7 · M^0.5 · T_K^0.6.
+    (The former hand-converted coefficient 1.1929e-7 was 0.74 % high.)
+    Delegates to :func:`lrekit.thermochemistry.gas_transport
+    .sp125_viscosity_estimate`; ``M`` in g/mol (= kg/kmol).
     """
-    return 1.1929e-7 * math.sqrt(max(Mw_g_per_mol, 1e-9)) * (
-        max(T_kelvin, 1.0) ** 0.6
-    )
+    return sp125_viscosity_estimate(T_kelvin, Mw_g_per_mol)
 
 
 def gas_transport_properties(
@@ -136,27 +144,16 @@ def gas_transport_properties(
     mu: float | None = None,
 ) -> tuple[float, float, float]:
     """Return ``(cp, Pr, mu)`` for the Bartz correlation at chamber
-    stagnation conditions, from the :class:`Propellant` (γ, R_gas, Mw,
-    Tc) with documented estimates, each overridable when CEA/measured
-    values are on hand.
+    stagnation conditions.
 
-    * ``cp = γ R_gas / (γ−1)``           [J/(kg·K)]  (perfect-gas)
-    * ``Pr = 4γ/(9γ−5)``                  (Eucken; :func:`prandtl_number_estimate`)
-    * ``μ``  Huzel–Huang at ``Tc``        [Pa·s]      (:func:`combustion_gas_viscosity`)
+    Resolved by :func:`lrekit.thermochemistry.gas_transport
+    .chamber_gas_transport`: explicit arguments, then the propellant's frozen
+    CEA chamber fields, then labelled SP-125 estimates.  Use
+    ``chamber_gas_transport`` directly for the provenance (``source``,
+    ``is_estimate``); :func:`bartz_heat_flux` reports both.
     """
-    gamma = float(prop.gamma)
-    R_gas = float(getattr(prop, "R_gas", 0.0)) or 0.0
-    if cp is None:
-        if R_gas <= 0.0:
-            raise ValueError("propellant lacks R_gas; pass cp explicitly")
-        cp = gamma * R_gas / (gamma - 1.0)
-    if Pr is None:
-        Pr = prandtl_number_estimate(gamma)
-    if mu is None:
-        # Propellant.Mw is kg/mol; the correlation wants g/mol.
-        Mw_g = float(getattr(prop, "Mw", 0.0)) * 1000.0
-        mu = combustion_gas_viscosity(float(prop.Tc), Mw_g)
-    return float(cp), float(Pr), float(mu)
+    t = chamber_gas_transport(prop, cp=cp, Pr=Pr, mu=mu)
+    return (t.cp, t.Pr, t.mu)
 
 
 def bartz_sigma(
@@ -285,7 +282,8 @@ def bartz_heat_flux(
         if throat_curvature_radius is not None
         else contour.get("Rd", 0.382 * Rt)
     )
-    cp_v, Pr_v, mu_v = gas_transport_properties(prop, cp=cp, Pr=Pr, mu=mu)
+    gas_transport = chamber_gas_transport(prop, cp=cp, Pr=Pr, mu=mu)
+    cp_v, Pr_v, mu_v = gas_transport.cp, gas_transport.Pr, gas_transport.mu
 
     # Local Mach from the area ratio (A/At = (y/Rt)^2), branch by side
     # of the throat.  At/A = (Rt/y)^2 is the Bartz area term (<= 1).
@@ -339,6 +337,8 @@ def bartz_heat_flux(
         "recovery_factor": float(r_factor),
         "gas_properties": {"cp": cp_v, "Pr": Pr_v, "mu": mu_v,
                            "throat_curvature_radius": rc},
+        "gas_transport_source": gas_transport.source,
+        "gas_transport_is_estimate": gas_transport.is_estimate,
         "wall_temperature": (
             np.asarray(wall_temperature, dtype=float)
             if np.ndim(wall_temperature) else float(wall_temperature)
@@ -355,16 +355,39 @@ def bartz_heat_flux(
 # --------------------------------------------------------------------------- #
 # Regenerative cooling — Sieder-Tate coolant side + 1-D wall conduction        #
 # --------------------------------------------------------------------------- #
+# RP-1 constant-mode values: generated -- the packaged rp1_coolant_interim_v1
+# table (content sha256 prefix in RP1_CONSTANT_MODE_SOURCE) evaluated at
+# T = 300 K, p = 5 MPa with lrekit.optimization.coolant_properties.
+RP1_RHO_300K_5MPA = 803.86     # kg/m3
+RP1_CP_300K_5MPA = 1991.9      # J/(kg K)
+RP1_MU_300K_5MPA = 1.6252e-3   # Pa s
+RP1_K_300K_5MPA = 0.11362      # W/(m K)
+RP1_CONSTANT_MODE_SOURCE = (
+    "generated: rp1_coolant_interim_v1:7a91940d6013 table at (300 K, 5 MPa) "
+    "(derived_interim ECS model calibrated to NIST data; constant mode only)"
+)
 #
 # Reference values at ~300 K (liquid), for screening when CEA/measured
 # coolant properties are not supplied.  ``andrade_B`` is the Andrade
 # liquid-viscosity activation parameter for μ(T) = μ_ref·exp(B·(1/T −
 # 1/T_ref)) (the Sieder-Tate (μ_b/μ_w)^0.14 term needs μ at both bulk
 # and wall temperature).  Cryogens use a milder dependence.
+#
+# RP-1/kerosene (IBR-54): the regen solve uses the packaged sampled property
+# table (``rp1_coolant_interim_v1``, ρ/c_p/μ/k over T and p; μ_w at the
+# coolant-side wall temperature) under backend "auto"/"table".  The entries
+# below are used only in explicit constant mode; they are that table's values
+# at (300 K, 5 MPa) -- see COOLANT_PROPERTY_SOURCES -- with one constant μ
+# (the former μ_ref 1.6e-3 / Andrade B 1200 K were unsourced and are removed).
+_RP1_CONSTANT_MODE = {
+    "rho": RP1_RHO_300K_5MPA, "mu": RP1_MU_300K_5MPA, "k": RP1_K_300K_5MPA,
+    "cp": RP1_CP_300K_5MPA,
+    "coolant_wall_temperature_limit": RP1_COKING_WALL_LIMIT_K,
+}
 COOLANT_PROPERTIES: dict[str, dict[str, float]] = {
     # name:       rho[kg/m3] mu_ref[Pa.s] T_ref[K]  andrade_B[K]  k[W/mK] cp[J/kgK]
-    "rp1":      {"rho": 810.0, "mu_ref": 1.6e-3, "T_ref": 300.0, "andrade_B": 1200.0, "k": 0.12, "cp": 2010.0, "coolant_wall_temperature_limit": 700.0},
-    "kerosene": {"rho": 810.0, "mu_ref": 1.6e-3, "T_ref": 300.0, "andrade_B": 1200.0, "k": 0.12, "cp": 2010.0, "coolant_wall_temperature_limit": 700.0},
+    "rp1":      dict(_RP1_CONSTANT_MODE),
+    "kerosene": dict(_RP1_CONSTANT_MODE),
     "ethanol":  {"rho": 789.0, "mu_ref": 1.1e-3, "T_ref": 300.0, "andrade_B": 1600.0, "k": 0.17, "cp": 2440.0},
     "methane":  {"rho": 423.0, "mu_ref": 1.1e-4, "T_ref": 110.0, "andrade_B": 400.0,  "k": 0.19, "cp": 3450.0},
     # Gaseous N2 near 300 K / 5 MPa (NIST); a placeholder only: gas density
@@ -375,6 +398,11 @@ COOLANT_PROPERTIES: dict[str, dict[str, float]] = {
     "hydrogen": {"rho": 71.0,  "mu_ref": 1.3e-5, "T_ref": 25.0,  "andrade_B": 60.0,   "k": 0.10, "cp": 9800.0},
 }
 _DEFAULT_COOLANT = "rp1"
+#: Provenance label of each constant-mode entry that has one.
+COOLANT_PROPERTY_SOURCES: dict[str, str] = {
+    "rp1": RP1_CONSTANT_MODE_SOURCE,
+    "kerosene": RP1_CONSTANT_MODE_SOURCE,
+}
 
 
 def default_coolant_inlet_temperature(coolant: str | None) -> float:
@@ -434,10 +462,11 @@ def resolve_coolant_properties(cooling: Any) -> dict[str, float]:
 
 
 def coolant_viscosity(props: dict[str, float], T: float) -> float:
-    """Andrade liquid viscosity μ(T) = μ_ref·exp(B·(1/T − 1/T_ref)) [Pa·s]."""
+    """Andrade liquid viscosity μ(T) = μ_ref·exp(B·(1/T − 1/T_ref)) [Pa·s];
+    a constant ``mu`` (or ``mu_ref`` with no Andrade parameter) otherwise."""
     B = float(props.get("andrade_B", 0.0))
     if B <= 0.0:
-        return float(props["mu_ref"])
+        return float(props["mu_ref"] if "mu_ref" in props else props["mu"])
     T_ref = float(props["T_ref"])
     return float(props["mu_ref"]) * math.exp(
         B * (1.0 / max(T, 1.0) - 1.0 / T_ref)
@@ -484,18 +513,29 @@ def rectangular_duct_laminar_nusselt(aspect_ratio):
 def sieder_tate_coefficient(
     mass_flux, D_h: float, props: dict[str, float],
     *, mu_bulk, mu_wall, rectangular_aspect_ratio: float | None = None,
+    correlation: str = SIEDER_TATE_GENERIC.correlation_id,
 ):
-    """Coolant-side film coefficient h_c [W/(m²·K)] from Sieder-Tate
+    """Coolant-side film coefficient h_c [W/(m²·K)] from Sieder-Tate-form
     turbulent forced convection, with a geometry-aware laminar branch::
 
-        Nu = h_c D_h / k = 0.027 · Re^0.8 · Pr^(1/3) · (μ_b/μ_w)^0.14
+        Nu = h_c D_h / k = C1 · Re^0.8 · Pr^n · (μ_b/μ_w)^0.14
+
+    ``correlation`` selects (C1, n) from
+    :data:`lrekit.core.coolants.COOLANT_CORRELATIONS`:
+
+    * ``"sieder_tate_generic"`` (default here): C1 = 0.027, n = 1/3
+      (Sieder & Tate, *Ind. Eng. Chem.* 28, 1936);
+    * ``"sp125_eq4_23_rp1"``: C1 = 0.0214, n = 0.4 -- NASA SP-125 eq. 4-23
+      (PDF p.115) with the RP-1 constant of sample calculation 4-4 (PDF
+      p.119, "experimental data for RP-1 (C1 = 0.0214)").
 
     Re = G·D_h/μ_b (G = coolant mass flux in the channel), Pr =
     μ_b·cp/k.  The (μ_b/μ_w)^0.14 term is the Sieder-Tate property
     correction for the bulk↔wall viscosity difference across the heated
-    film (Sieder & Tate, *Ind. Eng. Chem.* 28, 1936; standard regen
-    practice, Huzel & Huang NASA SP-125 §4).  Accepts arrays.
+    film (μ_w at the coolant-side wall temperature, SP-125 PDF p.115).
+    Accepts arrays.
     """
+    corr = coolant_correlation(correlation)
     G = np.asarray(mass_flux, dtype=float)
     k = np.asarray(props["k"], dtype=float)
     cp = np.asarray(props["cp"], dtype=float)
@@ -504,9 +544,9 @@ def sieder_tate_coefficient(
     Re = G * D_h / np.maximum(mu_b, 1e-12)
     Pr = mu_b * cp / np.maximum(k, 1e-12)
     Nu_turbulent = (
-        0.027 * np.power(np.maximum(Re, 1.0), 0.8)
-        * np.power(np.maximum(Pr, 1e-6), 1.0 / 3.0)
-        * np.power(mu_b / np.maximum(mu_w, 1e-12), 0.14)
+        corr.C1 * np.power(np.maximum(Re, 1.0), corr.re_exponent)
+        * np.power(np.maximum(Pr, 1e-6), corr.pr_exponent)
+        * np.power(mu_b / np.maximum(mu_w, 1e-12), corr.wall_exponent)
     )
     if rectangular_aspect_ratio is None:
         # Backward-compatible circular-duct API.  Actual rectangular regen
@@ -528,11 +568,22 @@ def sieder_tate_coefficient(
 # entrance; Meyer prints Pr^0.8 in Table 1 and Pr^0.4 in Fig. 5, and the
 # Pr^0.4 form is used here.
 GAS_COOLANT_MODELS = {
-    "sieder_tate": "Sieder-Tate 0.027 Re^0.8 Pr^(1/3) (mu_b/mu_w)^0.14 (liquid default)",
+    "sieder_tate": (
+        "Sieder-Tate form, SP-125 eq. 4-23, with the coolant's sourced "
+        "constant (RP-1: C1 0.0214, Pr^0.4, SP-125 PDF p.119); generic "
+        "0.027 Re^0.8 Pr^(1/3) (mu_b/mu_w)^0.14 otherwise (liquid default)"),
+    "sieder_tate_generic": (
+        "Sieder-Tate 0.027 Re^0.8 Pr^(1/3) (mu_b/mu_w)^0.14 for every coolant "
+        "(explicit A/B option)"),
+    "sp125_eq4_23_rp1": (
+        "SP-125 eq. 4-23 RP-1 constant 0.0214 Re^0.8 Pr^0.4 (mu_b/mu_w)^0.14 "
+        "(RP-1 only)"),
     "dittus_boelter": "0.023 Re^0.8 Pr^0.4, no wall-temperature correction",
     "gas_meyer1995": "0.023 Re^0.8 Pr^0.4 (T_w/T_b)^-0.3 (Meyer NASA TM-106985, GN2)",
     "gas_taylor": "0.023 Re^0.8 Pr^0.4 (T_w/T_b)^-(0.57 - 1.59/(x/D)) (Taylor, via Meyer)",
 }
+#: Liquid (Sieder-Tate-form) model keys; every other key is a gas correlation.
+LIQUID_COOLANT_MODELS = ("sieder_tate", "sieder_tate_generic", "sp125_eq4_23_rp1")
 MEYER1995_WALL_EXPONENT = 0.3
 TAYLOR_MIN_X_OVER_D = 2.0
 
@@ -544,6 +595,37 @@ def resolve_coolant_heat_transfer_model(name: str | None) -> str:
         raise ValueError(
             f"unknown coolant_heat_transfer_model {name!r}; known: "
             f"{sorted(GAS_COOLANT_MODELS)}")
+    return key
+
+
+def resolve_liquid_coolant_correlation(model: str | None,
+                                       coolant: str | None, *,
+                                       table_backed: bool = True) -> str | None:
+    """Registered correlation id behind a liquid ``coolant_heat_transfer_model``.
+
+    ``"sieder_tate"`` (the default) is SP-125's Sieder-Tate equation 4-23
+    with the coolant's own sourced constant where one exists and the coolant
+    properties come from its sampled table
+    (:func:`lrekit.core.coolants.default_coolant_correlation`; table-backed
+    RP-1 -> ``"sp125_eq4_23_rp1"``), and the generic 0.027/Pr^(1/3) form
+    otherwise -- the constant-property screen keeps its historical form, the
+    same rule as the MDO (``lrekit.optimization.cooling``).
+    ``"sieder_tate_generic"`` forces the generic form (A/B option).
+    ``"sp125_eq4_23_rp1"`` is refused for a coolant other than RP-1 (its
+    constant is RP-1 experimental data).  Returns ``None`` for the gas
+    correlations.
+    """
+    key = resolve_coolant_heat_transfer_model(model)
+    if key not in LIQUID_COOLANT_MODELS:
+        return None
+    if key == "sieder_tate":
+        if not table_backed:
+            return SIEDER_TATE_GENERIC.correlation_id
+        return default_coolant_correlation(coolant)
+    if key == SP125_EQ4_23_RP1.correlation_id and canonical_coolant_name(coolant) != "rp1":
+        raise ValueError(
+            "coolant_heat_transfer_model 'sp125_eq4_23_rp1' is the SP-125 RP-1 "
+            f"constant; it does not apply to coolant {coolant!r}")
     return key
 
 
@@ -570,7 +652,7 @@ def gas_coolant_coefficient(
     calibration, not independent validation.
     """
     model = resolve_coolant_heat_transfer_model(model)
-    if model == "sieder_tate":
+    if model in LIQUID_COOLANT_MODELS:
         raise ValueError("use sieder_tate_coefficient for the Sieder-Tate model")
     G = np.asarray(mass_flux, dtype=float)
     D = np.asarray(D_h, dtype=float)
@@ -625,25 +707,53 @@ def fin_efficiency(h_c, k_wall: float, land_width, channel_height) -> Any:
 def curvature_correction_factor(Re, D_h: float, R_c_signed) -> Any:
     """Niino-Kumakawa/Taylor coolant-side curvature multiplier ``C``::
 
-        C = (Re · (D_h / (2 |R_c|))²)^(±0.05)
+        C = (max(Re · κ², 1))^(±0.05),   κ = D_h / (2 |R_c|)
 
     ``+`` exponent where the channel wall is **concave** toward the gas
     (the throat region — secondary/Dean vortices enhance the
     coolant-side transfer on the heated wall), ``−`` where **convex**.
     The sign is taken from ``R_c_signed`` (signed meridional radius of
-    curvature: positive = concave on the gas side). This is the
-    ``Nu_curved/Nu_straight = [Re (D_h/(2R_c))²]^(+/-0.05)`` relation
-    reproduced by Pizzarelli et al. (2011) and Torres, Stefanini & Suslov
-    (EUCASS, 2009). It remains opt-in screening physics: the cited work
-    reports geometry/fluid sensitivity, and NASA SP-8087 cautions against
-    applying liquid-coolant enhancement without experimental calibration.
+    curvature: positive = concave on the gas side).
+
+    Sources (rendered pages read, IBR-54 round 4):
+
+    * Torres, Stefanini & Suslov, *Progress in Propulsion Physics* 1 (2009)
+      171-184 (EUCASS), PDF p.2-3 (printed 172-173): the Niino-Kumakawa
+      adaptation of Taylor, ``Nu_curved/Nu_straight = [Re·κ²]^(±0.05)`` with
+      ``κ = D_h/(2R_c)``; "+" concave (enhancement), "−" convex.  This is the
+      form coded here.
+    * Pizzarelli et al., *Numer. Heat Transfer A* (2011), eq. 45, PDF p.21
+      (printed 20): ``C_I = [Re (R_h/R_c)²]^(±0.05)`` with the hydraulic
+      RADIUS ``R_h = D_h/4`` -- a quarter of Torres' length ratio, i.e. an
+      argument 4x smaller (C differs by 4^0.05 = 1.072 at equal Re, R_c).
+      The two cited restatements disagree; the code keeps the Torres
+      definition (recorded, not resolved).
+
+    Neither source states a validity range for ``Re·κ²`` on the pages read
+    (verified_on_page = True for the formulas, no range found).  Both
+    describe the relation as fitted to / tested with supercritical HYDROGEN
+    (Pizzarelli PDF p.20: Niino's correlation "is fitted to supercritical
+    hydrogen flow in rough curved channels"; Torres p.173: the experimental
+    domain "is far away from the real rocket-engine conditions"), and NASA
+    SP-8087 cautions against applying liquid-coolant enhancement without
+    experimental calibration -- so this stays opt-in screening physics,
+    disabled by default in ``regenerative_cooling_analysis``.
+
+    Floor ``max(Re·κ², 1)`` (IBR-54 round 4, numerical-method/validity
+    choice, no physical coefficient): it is continuous at ``Re·κ² = 1``
+    (C = 1 there for either sign) and gives the straight-pipe limit
+    ``C -> 1`` as ``|R_c| -> inf``.  The previous floor (1e-12) made a
+    nominally straight wall (``|R_c| ~ 1e9 m`` with a round-off sign) return
+    1e-12^(±0.05) = 3.981 or 0.251, alternating station to station
+    (builds/ibr54/coolant/r3/curv_ab.json).
     """
     import numpy as _np
     Re = _np.maximum(_np.asarray(Re, dtype=float), 1.0)
     Rc = _np.asarray(R_c_signed, dtype=float)
     sign = _np.sign(Rc)
     sign = _np.where(sign == 0.0, 1.0, sign)
-    arg = _np.maximum(Re * (D_h / (2.0 * _np.maximum(_np.abs(Rc), 1e-9))) ** 2, 1e-12)
+    kappa = D_h / (2.0 * _np.maximum(_np.abs(Rc), 1e-9))
+    arg = _np.maximum(Re * kappa ** 2, 1.0)
     return arg ** (0.05 * sign)
 
 
@@ -722,6 +832,163 @@ def _wall_radius_of_curvature_signed(x, y):
     return radius
 
 
+#: Coolant-wall reference temperatures (``coolant_wall_reference``).
+COOLANT_WALL_REFERENCES = ("pseudo_critical", "critical_literature")
+
+
+def sp125_eq4_25_vapor_film_hc(mass_flux, D_h, *, cp, mu, k, T_bulk, T_wall):
+    """NASA SP-125 eq. 4-25 (PDF p.115) vapor-film coolant coefficient::
+
+        h_c = 0.029 cp mu^0.2 / Pr^(2/3) * (G^0.8 / d^0.2) * (T_co/T_wc)^0.55
+
+    (Stanton form, consistent in SI; temperatures absolute).  SP-125: "When
+    the heat is transferred through a vapor-film boundary layer (coolant at
+    supercritical pressure and temperature ...)".  Report-only here.
+    """
+    G = np.asarray(mass_flux, dtype=float)
+    cp = np.asarray(cp, dtype=float)
+    mu = np.asarray(mu, dtype=float)
+    Pr = mu * cp / np.asarray(k, dtype=float)
+    return (0.029 * cp * mu ** 0.2 / Pr ** (2.0 / 3.0)
+            * G ** 0.8 / np.asarray(D_h, dtype=float) ** 0.2
+            * (np.asarray(T_bulk, dtype=float) / np.asarray(T_wall, dtype=float)) ** 0.55)
+
+
+def coolant_wall_validity_report(coolant: str | None, *, T_coolant, T_wall,
+                                 pressure, mass_flux, D_h, h_c_used,
+                                 reference: str = "pseudo_critical",
+                                 table_backed: bool = True) -> dict[str, Any]:
+    """Report the Sieder-Tate validity of a solved jacket (no regime switch).
+
+    SP-125 (PDF p.115) restricts eq. 4-23 to the nonboiling region with the
+    wall below the coolant critical temperature.  For a table-backed coolant
+    the reference is the table's pseudo-critical temperature at the local
+    property pressure (``reference="pseudo_critical"``) or the literature Tc;
+    stations above it get the SP-125 eq. 4-25 / eq. 4-23 h_c ratio at the same
+    state (report-only).  Constant-property coolants report ``evaluated``
+    False.
+    """
+    ref = str(reference or "pseudo_critical").strip().lower()
+    if ref not in COOLANT_WALL_REFERENCES:
+        raise ValueError(
+            f"coolant_wall_reference must be one of {COOLANT_WALL_REFERENCES}, got {reference!r}")
+    if not table_backed or coolant is None:
+        return {"evaluated": False, "reason": "constant_property_coolant",
+                "reference": ref}
+    from lrekit.optimization.coolant_properties import evaluate_coolant_state
+
+    T_c = np.asarray(T_coolant, dtype=float)
+    T_w = np.asarray(T_wall, dtype=float)
+    p = np.broadcast_to(np.asarray(pressure, dtype=float), T_c.shape)
+    bulk = evaluate_coolant_state(coolant, T_c, p)
+    Tc_lit = bulk["Tc_literature"]
+    if ref == "pseudo_critical":
+        T_ref = np.asarray(bulk["T_pc"], dtype=float)
+    else:
+        if Tc_lit is None:
+            raise ValueError("coolant table records no literature Tc")
+        T_ref = np.full(T_c.shape, float(Tc_lit))
+    margin = T_ref - T_w
+    above = np.flatnonzero(margin < 0.0)
+    ratio = None
+    if above.size:
+        h_425 = sp125_eq4_25_vapor_film_hc(
+            np.broadcast_to(np.asarray(mass_flux, dtype=float), T_c.shape)[above],
+            np.broadcast_to(np.asarray(D_h, dtype=float), T_c.shape)[above],
+            cp=bulk["cp"][above], mu=bulk["mu"][above], k=bulk["k"][above],
+            T_bulk=T_c[above], T_wall=T_w[above])
+        ratio = h_425 / np.asarray(h_c_used, dtype=float)[above]
+    return {
+        "evaluated": True,
+        "reference": ref,
+        "reference_temperature": T_ref,
+        "reference_in_table": np.asarray(bulk["T_pc_in_box"], dtype=bool),
+        "critical_temperature_literature": Tc_lit,
+        "margin_min_K": float(np.min(margin)),
+        "Tc_literature_margin_K": (float(Tc_lit - np.max(T_w)) if Tc_lit is not None else None),
+        "stations_above_reference": above,
+        "sp125_eq4_25_over_eq4_23_hc_ratio": ratio,
+        "basis": "NASA SP-125 PDF p.115 (eq. 4-23 validity; eq. 4-25 vapor film)",
+    }
+
+
+#: Upstream tolerance of a film-effectiveness profile [m]: the contour may
+#: start at most this far upstream of the profile's first point (the first
+#: eta is held there).  Numerical-method choice: 1 mm absorbs contour/station
+#: round-off between the MDO grid and the host contour, far below any
+#: chamber length.
+FILM_PROFILE_UPSTREAM_TOLERANCE_M = 1.0e-3
+
+
+def parse_film_effectiveness_profile(profile: Any) -> dict[str, Any]:
+    """Validate a ``CoolingSpec.film_effectiveness_profile`` mapping.
+
+    Required keys: ``x_from_throat_m`` (strictly increasing sequence, >= 2
+    points, metres from the throat, negative upstream -- the chamber
+    convention shared with the MDO grid), ``eta`` (same length, each in
+    [0, 1]), ``film_inlet_temperature_K`` (> 0) and ``source`` (non-empty
+    str).  Raises ``ValueError`` on any schema violation.
+    """
+    from collections.abc import Mapping as _Mapping
+
+    if not isinstance(profile, _Mapping):
+        raise ValueError(
+            "film_effectiveness_profile must be a mapping with keys "
+            "'x_from_throat_m', 'eta', 'film_inlet_temperature_K', 'source'")
+    missing = [k for k in ("x_from_throat_m", "eta", "film_inlet_temperature_K",
+                           "source") if k not in profile]
+    if missing:
+        raise ValueError(f"film_effectiveness_profile is missing {missing}")
+    try:
+        xs = np.asarray(tuple(profile["x_from_throat_m"]), dtype=float)
+        eta = np.asarray(tuple(profile["eta"]), dtype=float)
+        T_in = float(profile["film_inlet_temperature_K"])
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"film_effectiveness_profile has non-numeric data: {exc}") from None
+    source = profile["source"]
+    if xs.ndim != 1 or xs.size < 2:
+        raise ValueError("film_effectiveness_profile.x_from_throat_m needs >= 2 points")
+    if eta.shape != xs.shape:
+        raise ValueError(
+            "film_effectiveness_profile.eta must have the same length as "
+            f"x_from_throat_m ({eta.size} != {xs.size})")
+    if not (np.all(np.isfinite(xs)) and np.all(np.diff(xs) > 0.0)):
+        raise ValueError(
+            "film_effectiveness_profile.x_from_throat_m must be finite and "
+            "strictly increasing")
+    if not (np.all(np.isfinite(eta)) and np.all(eta >= 0.0) and np.all(eta <= 1.0)):
+        raise ValueError("film_effectiveness_profile.eta values must lie in [0, 1]")
+    if not (math.isfinite(T_in) and T_in > 0.0):
+        raise ValueError(
+            "film_effectiveness_profile.film_inlet_temperature_K must be > 0")
+    if not isinstance(source, str) or not source.strip():
+        raise ValueError("film_effectiveness_profile.source must be a non-empty string")
+    return {"x_from_throat_m": xs, "eta": eta,
+            "film_inlet_temperature_K": T_in, "source": source.strip()}
+
+
+def film_effectiveness_on_contour(profile: dict[str, Any],
+                                  x_from_throat: np.ndarray) -> np.ndarray:
+    """Linear interpolation of a parsed profile onto contour stations.
+
+    Upstream of the first profile point (within the 1 mm tolerance) the first
+    eta is held; downstream of the last point eta = 0 (the film is consumed).
+    Raises ``ValueError`` if the contour starts more than
+    :data:`FILM_PROFILE_UPSTREAM_TOLERANCE_M` upstream of the first point.
+    """
+    xs = profile["x_from_throat_m"]
+    eta = profile["eta"]
+    xq = np.asarray(x_from_throat, dtype=float)
+    if float(xq.min()) < float(xs[0]) - FILM_PROFILE_UPSTREAM_TOLERANCE_M:
+        raise ValueError(
+            "the contour starts {:.4g} mm upstream of the film-effectiveness "
+            "profile's first point (tolerance {:.3g} mm)".format(
+                (float(xs[0]) - float(xq.min())) * 1e3,
+                FILM_PROFILE_UPSTREAM_TOLERANCE_M * 1e3))
+    out = np.interp(xq, xs, eta)
+    return np.where(xq > float(xs[-1]), 0.0, out)
+
+
 def regenerative_cooling_analysis(
     heat_flux: dict,
     contour: dict,
@@ -735,7 +1002,7 @@ def regenerative_cooling_analysis(
     n_iter: int = 30,
     omega: float = 0.6,
     fin_correction: bool = True,
-    curvature_correction: bool = True,
+    curvature_correction: bool = False,
     pressure_drop: bool = True,
     helix_turns: float = 0.0,
     wall_profile: Any = None,
@@ -759,6 +1026,14 @@ def regenerative_cooling_analysis(
     single-pass layout; ``'throat'`` co-current).  Iterated to a fixed
     point.
 
+    ``curvature_correction`` (default ``False``, IBR-54 round 4) applies the
+    opt-in Niino-Kumakawa/Taylor multiplier
+    (:func:`curvature_correction_factor`).  The default matches this
+    function's own status label ("disabled_by_default_for_liquid_sizing"),
+    the runner and ``cooling.design``; callers that did not pass the keyword
+    (``RegenWallProfile.cooling``, the 2-D/3-D wrappers) previously
+    inherited ``True``.
+
     Returns per-station arrays (``q``, ``T_wg``, ``T_wc``,
     ``T_coolant``, ``h_c``) plus the screen-compatible summary keys.
     """
@@ -779,14 +1054,58 @@ def regenerative_cooling_analysis(
     property_backend = str(
         getattr(cooling, "coolant_property_backend", "auto") or "auto"
     ).lower()
+    if property_backend not in REAL_FLUID_BACKENDS:
+        raise ValueError(f"Unknown coolant_property_backend {property_backend!r}")
+    # A coolant with a packaged sampled property table (RP-1) uses it under
+    # "auto" and "table"; explicit constant overrides on the spec mean the
+    # caller wants constants -- with "table" that is a contradiction.
+    explicit_overrides = [
+        name for name in ("coolant_density", "coolant_viscosity",
+                          "coolant_conductivity", "coolant_cp")
+        if getattr(cooling, name, None)
+    ]
+    # Only consult the catalog for a table request. A damaged catalog must
+    # propagate to auto/table callers without blocking explicit constants.
+    table_coolant = (
+        property_backend == "table"
+        or (property_backend == "auto" and not explicit_overrides)
+    ) and coolant_has_property_table(coolant_name)
+    if property_backend == "table":
+        if not table_coolant:
+            raise ValueError(
+                f"coolant_property_backend='table' but {coolant_name!r} has no "
+                "packaged coolant property table")
+        if explicit_overrides:
+            raise ValueError(
+                "coolant_property_backend='table' conflicts with explicit "
+                f"constant overrides {explicit_overrides}; use 'constant'")
+    table_requested = table_coolant
+    # Liquid (Sieder-Tate-form) correlation id, or None for a gas model
+    # (IBR-54: table-backed RP-1 defaults to SP-125 eq. 4-23, C1 = 0.0214,
+    # Pr^0.4; the constant-property screen keeps the generic form).
+    liquid_corr = resolve_liquid_coolant_correlation(
+        ht_model, coolant_name, table_backed=table_requested)
+    # Optional fuel-film effectiveness profile (IBR-54 round 3; contract item
+    # 2): T_aw_eff = T_aw - eta (T_aw - T_film_in) on every pass.
+    film_profile_raw = getattr(cooling, "film_effectiveness_profile", None)
+    film_profile = None
+    if film_profile_raw is not None:
+        film_profile = parse_film_effectiveness_profile(film_profile_raw)
+        if not float(getattr(cooling, "fuel_film_mass_flow", 0.0) or 0.0) > 0.0:
+            raise ValueError(
+                "film_effectiveness_profile requires fuel_film_mass_flow > 0 "
+                "(a film effectiveness without a film flow)")
     real_fluid_requested = (
         property_backend == "coolprop"
+        or table_requested
         or (
             property_backend == "auto"
             and coolant_name in {"methane", "hydrogen", "nitrogen"}
         )
     )
     real_fluid_status = "constant_property_screen"
+    real_fluid_backend = "constant_property_screen"
+    coolant_table_file_sha256 = None
     # Establish the absolute outlet boundary before the coupled property
     # iteration so a real-fluid backend has a pressure state to evaluate.
     explicit_outlet = coolant_outlet_pressure
@@ -901,7 +1220,17 @@ def regenerative_cooling_analysis(
         order = np.arange(len(x))[::-1]
     inv = np.argsort(order)
 
+    if film_profile is not None:
+        eta_film = film_effectiveness_on_contour(
+            film_profile, x - float(x[throat_idx]))
+        T_film_in = film_profile["film_inlet_temperature_K"]
+    else:
+        eta_film = np.zeros_like(x)
+        T_film_in = None
+
     Taw = np.asarray(heat_flux["recovery_temperature"], dtype=float)
+    if T_film_in is not None:
+        Taw = Taw - eta_film * (Taw - T_film_in)
     T_wg = 0.6 * Taw                            # initial guess
     T_c = np.full_like(x, inlet_T)
     p_property = np.full_like(x, outlet_pressure)
@@ -909,13 +1238,17 @@ def regenerative_cooling_analysis(
     radiation_status = "not_included"
     radiation_detail: dict[str, Any] | None = None
     # Gas-coolant models use T_w/T_b, so they carry the relaxed coolant-side
-    # wall temperature between passes.  Sieder-Tate keeps its historical
-    # provisional wall temperature for mu_w (results unchanged).
+    # wall temperature between passes.  So does a table-backed coolant (mu_w
+    # at the previous pass's coolant-side wall temperature).  Constant-property
+    # Sieder-Tate keeps its historical provisional wall temperature for mu_w
+    # (results unchanged).
     T_wc_iter: np.ndarray | None = None
     # Distance from the channel entrance along the coolant path (Taylor's
     # entrance term), at station midpoints.
     s_from_inlet = np.cumsum(ds_path[order])[inv] - 0.5 * ds_path
     x_over_D = s_from_inlet / np.maximum(D_h, 1e-12)
+    wall_clamped = 0
+    sound_speed_profile: np.ndarray | None = None
 
     for _ in range(max(n_iter, 1)):
         # Gas side, self-consistent σ at the current wall temperature.
@@ -923,10 +1256,13 @@ def regenerative_cooling_analysis(
                              omega=omega, derate=gas_derate)
         h_g = np.asarray(hf["h_g"], dtype=float)
         Taw = np.asarray(hf["recovery_temperature"], dtype=float)
+        if T_film_in is not None:
+            # Film-protected driving temperature (same form as the MDO march).
+            Taw = Taw - eta_film * (Taw - T_film_in)
 
         # Coolant side (Sieder-Tate); wall-side coolant temp for μ_w.
         T_wc = T_c + (Taw - T_c) * 0.3          # provisional, refined below
-        if ht_model != "sieder_tate" and T_wc_iter is not None:
+        if (liquid_corr is None or table_requested) and T_wc_iter is not None:
             T_wc = T_wc_iter
         real_state = (
             real_fluid_coolant_state(
@@ -955,7 +1291,19 @@ def regenerative_cooling_analysis(
                 if wall_state.get("available") else mu_b
             )
             real_fluid_status = real_state["status"]
+            real_fluid_backend = real_state.get("backend", real_fluid_backend)
+            coolant_table_file_sha256 = real_state.get("file_sha256")
+            # Bulk sound speed at the marched state when the backend provides
+            # one (the packaged table does); used only for the liquid Mach
+            # diagnostic, never for a gate.
+            sound_speed_profile = (
+                np.asarray(real_state["w"], dtype=float)
+                if real_state.get("w") is not None else None
+            )
+            if table_requested:
+                wall_clamped = int(wall_state.get("clamped_count", 0) or 0)
         else:
+            coolant_table_file_sha256 = None
             mu_b = np.array([
                 coolant_viscosity(cprops, float(t)) for t in T_c
             ])
@@ -973,7 +1321,7 @@ def regenerative_cooling_analysis(
         rectangular_aspect_ratio = (
             np.minimum(w_arr, h_arr) / np.maximum(w_arr, h_arr)
         )
-        if ht_model == "sieder_tate":
+        if liquid_corr is not None:
             h_c_straight = sieder_tate_coefficient(
                 G,
                 D_h,
@@ -981,6 +1329,7 @@ def regenerative_cooling_analysis(
                 mu_bulk=mu_b,
                 mu_wall=mu_w,
                 rectangular_aspect_ratio=rectangular_aspect_ratio,
+                correlation=liquid_corr,
             )
         else:
             h_c_straight = gas_coolant_coefficient(
@@ -1131,7 +1480,7 @@ def regenerative_cooling_analysis(
                 f"{derate_info['stations_outside_fitted_area_ratio_range']} stations "
                 "lie outside the area-ratio range the Bartz derate was fitted on; "
                 "the end-of-range multiplier is held there.")
-    if ht_model != "sieder_tate":
+    if liquid_corr is None:
         msg = (f"Coolant-side h_c uses {ht_model} ({GAS_COOLANT_MODELS[ht_model]}); "
                "it is a gas/supercritical correlation and is not intended for "
                "subcooled liquids.")
@@ -1183,6 +1532,13 @@ def regenerative_cooling_analysis(
         total_dP = 0.0
 
     peak_velocity = float(np.max(V_cool))
+    # Liquid coolant Mach diagnostic (IBR-54): only when the property backend
+    # supplied a station-wise sound speed; otherwise reported as None, not
+    # estimated from a constant.
+    peak_coolant_mach = (
+        float(np.max(V_cool / np.maximum(sound_speed_profile, 1e-9)))
+        if sound_speed_profile is not None else None
+    )
     if peak_velocity > 61.0:
         warnings.append(
             "Peak liquid-coolant velocity exceeds the NASA SP-8087 "
@@ -1198,8 +1554,10 @@ def regenerative_cooling_analysis(
         coolant_chemistry_feasible = coolant_chemistry_margin >= 1.0
         if not coolant_chemistry_feasible:
             warnings.append(
-                "Coolant-side wall temperature exceeds the RP-1/kerosene "
-                "700 K conservative coking screen from NASA SP-8087."
+                "Coolant-side wall temperature exceeds the coolant-specific "
+                f"limit {float(coolant_wall_limit):.0f} K (RP-1/kerosene: "
+                "NASA SP-8087 PDF p. 78, liquid-wall coking limit 850 °F = "
+                "728 K)."
             )
         coolant_chemistry_status = "coolant_specific_limit_applied"
     else:
@@ -1336,6 +1694,19 @@ def regenerative_cooling_analysis(
     )
     chf_gate = bool(getattr(cooling, "gate_chf", False))
     chf_feasible = bool(boiling.get("feasible", True))
+    # Sieder-Tate validity (SP-125 PDF p.115): coolant-side wall vs the
+    # coolant's pseudo-critical / critical temperature; report-only, no regime
+    # switch (IBR-54 round 3, C3-3).
+    wall_validity = (
+        coolant_wall_validity_report(
+            coolant_name, T_coolant=T_c, T_wall=T_wc, pressure=p_property,
+            mass_flux=G, D_h=D_h, h_c_used=h_c_straight,
+            reference=getattr(cooling, "coolant_wall_reference", None)
+            or "pseudo_critical",
+            table_backed=table_requested)
+        if liquid_corr is not None
+        else {"evaluated": False, "reason": "gas_coolant_correlation"}
+    )
 
     return {
         "method": getattr(cooling, "method", "regenerative"),
@@ -1372,6 +1743,8 @@ def regenerative_cooling_analysis(
         "channel_velocity": float(V_cool[throat_idx]),
         "channel_velocity_profile": V_cool,
         "peak_channel_velocity": peak_velocity,
+        "coolant_sound_speed_profile": sound_speed_profile,
+        "peak_coolant_mach": peak_coolant_mach,
         "liquid_velocity_recommendation": 61.0,
         "liquid_velocity_margin": 61.0 / max(peak_velocity, 1e-9),
         "coolant_reynolds_profile": Re_cool,
@@ -1432,9 +1805,27 @@ def regenerative_cooling_analysis(
         "coolant_property_backend": (
             "CoolProp_HEOS"
             if real_fluid_status == "real_fluid_properties_evaluated"
+            else real_fluid_backend
+            if str(real_fluid_status).startswith(TABLE_STATUS)
             else "constant_property_screen"
         ),
         "coolant_property_status": real_fluid_status,
+        "coolant_property_table_file_sha256": coolant_table_file_sha256,
+        "coolant_wall_viscosity_points_clamped": int(wall_clamped),
+        "coolant_property_source": (
+            real_fluid_backend
+            if str(real_fluid_status).startswith(TABLE_STATUS)
+            or real_fluid_status == "real_fluid_properties_evaluated"
+            else (
+                f"explicit CoolingSpec overrides {explicit_overrides}; other "
+                "constants: "
+                + COOLANT_PROPERTY_SOURCES.get(
+                    coolant_name, "COOLANT_PROPERTIES screening constant")
+            )
+            if explicit_overrides
+            else COOLANT_PROPERTY_SOURCES.get(
+                coolant_name, "COOLANT_PROPERTIES screening constant")
+        ),
         "coolant_property_pressure_coupling":
             "distributed_channel_pressure_iterated_then_manifold_offset_added",
         "boiling_chf": boiling,
@@ -1457,10 +1848,24 @@ def regenerative_cooling_analysis(
         "gas_radiation_detail": radiation_detail,
         "coolant_heat_transfer_correlation": (
             "sieder_tate_turbulent_with_shah_london_rectangular_laminar_branch"
-            if ht_model == "sieder_tate"
+            if liquid_corr is not None
             else f"{ht_model}_turbulent_with_shah_london_rectangular_laminar_branch"
         ),
         "coolant_heat_transfer_model": ht_model,
+        # Registered liquid correlation actually used (contract item 5), or
+        # the gas model key.
+        "coolant_wall_validity": wall_validity,
+        "film_effectiveness_applied": film_profile is not None,
+        "film_effectiveness_source": (
+            film_profile["source"] if film_profile is not None else None),
+        "film_effectiveness": eta_film,
+        "film_inlet_temperature": T_film_in,
+        "adiabatic_wall_temperature_effective": Taw,
+        "coolant_correlation_id": liquid_corr if liquid_corr is not None else ht_model,
+        "coolant_correlation_citation": (
+            coolant_correlation(liquid_corr).citation
+            if liquid_corr is not None else GAS_COOLANT_MODELS[ht_model]
+        ),
         "gas_side_derate": hf.get("gas_side_derate"),
         "h_g_bartz": np.asarray(hf["h_g_bartz"], dtype=float),
         "h_g_derate_factor": np.asarray(hf["h_g_derate_factor"], dtype=float),
@@ -1983,6 +2388,14 @@ def regenerative_cooling_screen(
     G = (mdot / max(N, 1)) / A_ch
     mu_b = coolant_viscosity(cprops, coolant_inlet)
     aspect_ratio = min(w, h) / max(w, h, 1e-12)
+    # Constant-property legacy estimate: the generic Sieder-Tate form unless a
+    # liquid correlation is requested explicitly (a gas model request falls
+    # back to it too: this estimate has no wall-temperature state for T_w/T_b).
+    coolant_key = canonical_coolant_name(getattr(cooling, "coolant", None))
+    liquid_corr = resolve_liquid_coolant_correlation(
+        getattr(cooling, "coolant_heat_transfer_model", None), coolant_key,
+        table_backed=False,
+    ) or SIEDER_TATE_GENERIC.correlation_id
     h_c = float(sieder_tate_coefficient(
         G,
         D_h,
@@ -1990,6 +2403,7 @@ def regenerative_cooling_screen(
         mu_bulk=mu_b,
         mu_wall=mu_b,
         rectangular_aspect_ratio=aspect_ratio,
+        correlation=liquid_corr,
     ))
 
     x = np.asarray(contour["x"], dtype=float)
@@ -2037,6 +2451,7 @@ def regenerative_cooling_screen(
         "cooling_margin": float(margin),
         "coolant_properties": cprops,
         "model": "sieder_tate_peak_flux_estimate",
+        "coolant_correlation_id": liquid_corr,
         "warnings": warnings,
     }
 

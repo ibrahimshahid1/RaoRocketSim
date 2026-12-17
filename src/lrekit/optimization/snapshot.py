@@ -27,6 +27,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field, is_dataclass
 import hashlib
 from pathlib import Path
+import re
 from typing import Any, Mapping
 
 import numpy as np
@@ -1334,9 +1335,10 @@ def _snapshot_from_engine_state(
         "thermochemistry": available({
             "mode": (
                 "mdo_cea_surface"
-                if mission.cea_table_path
+                if mission.uses_chamber_table
                 else "mdo_constant_property"
             ),
+            **_thermochemistry_identity(mission, resolved_surfaces),
             "surface_provenance": str(resolved_surfaces.provenance),
             "surface_fingerprint": [
                 int(word)
@@ -1344,6 +1346,10 @@ def _snapshot_from_engine_state(
                     c.surface_signature, dtype=np.uint32
                 ).tolist()
             ],
+            "coolant_table_file_sha256": (
+                None if t.coolant_table_file_signature is None else
+                "".join(f"{int(word):08x}" for word in t.coolant_table_file_signature)
+            ),
         }),
         "geometry_model": available("mdo_fixed_topology_rao_top_grid"),
         "material_assumptions": available(_material_assumptions(mission)),
@@ -1986,7 +1992,7 @@ def _snapshot_from_engine_result(
         "propellant": available(str(mission.propellant_name)),
         "coolant": available(_mdo_coolant_name(mission)),
         "thermochemistry": available(
-            "mdo_cea_surface" if mission.cea_table_path else "mdo_constant_property"
+            _legacy_thermochemistry_identity(mission, resolved_surfaces)
         ),
         "geometry_model": available("mdo_fixed_topology_rao_top_grid"),
         "material_assumptions": available(_material_assumptions(mission)),
@@ -2047,6 +2053,51 @@ def _mdo_coolant_name(mission: Any) -> str:
     except Exception:
         pair = str(getattr(mission, "propellant_name", ""))
         return pair.split("/", 1)[1] if "/" in pair else "unknown"
+
+
+def _thermochemistry_identity(mission: Any, surfaces: Any) -> dict[str, Any]:
+    """Chamber-property identity recorded in every MDO snapshot (IBR-54)."""
+
+    return {
+        "label": str(getattr(surfaces, "label", "") or ""),
+        "thermochemistry_mode": str(getattr(surfaces, "thermochemistry_mode", "")),
+        "gamma_definition": str(getattr(surfaces, "gamma_definition", "")),
+        "table_sha256": str(getattr(surfaces, "content_sha256", "") or ""),
+        "source_class": str(getattr(surfaces, "source_class", "")),
+        "transport_source": str(getattr(surfaces, "transport_source", "")),
+        "transport_is_estimate": bool(getattr(surfaces, "transport_is_estimate", False)),
+        "chamber_property_table": str(getattr(mission, "cea_table_path", "")),
+        "chamber_constants_source": (
+            str(getattr(mission, "chamber_constants_source", ""))
+            if not getattr(mission, "uses_chamber_table", True) else None
+        ),
+        "efficiency_baseline": str(getattr(mission, "efficiency_baseline", "")),
+        "eta_source": str(getattr(mission, "eta_source", "")),
+    }
+
+
+def _legacy_thermochemistry_identity(mission: Any, surfaces: Any) -> dict[str, Any]:
+    """Legacy results carry no solved evaluator identity. Keep the lookup separate."""
+
+    return {
+        "mode": ("mdo_cea_surface" if mission.uses_chamber_table
+                 else "mdo_constant_property"),
+        "reconstructed_from_mission": _thermochemistry_identity(mission, surfaces),
+    }
+
+
+def _traditional_thermochemistry_identity(thermo: Any) -> dict[str, Any]:
+    """Read only the source identifiers retained by the original calculation."""
+
+    state = getattr(thermo, "chamber_state", None)
+    return {
+        "mode": thermo.mode,
+        "source": thermo.source,
+        "table_sha256": state.get("table_sha256") if isinstance(state, Mapping) else None,
+        "surface_fingerprint": (
+            state.get("surface_fingerprint") if isinstance(state, Mapping) else None
+        ),
+    }
 
 
 def _material_assumptions(mission: Any) -> dict[str, Any]:
@@ -2244,6 +2295,29 @@ def _traditional_injector(result: Any) -> Mapping[str, Any]:
     return section if isinstance(section, Mapping) else {}
 
 
+#: Injector rows that only exist after the traditional pintle model has sized
+#: the element.  Configured inputs (type, dp fractions, Cd, slot count) are not
+#: listed: they remain available when the model refuses the feed state.
+_TRADITIONAL_INJECTOR_SOLVED_ROWS: tuple[str, ...] = (
+    "fuel_dp_pa", "oxidizer_dp_pa", "pintle_diameter_m", "momentum_ratio",
+    "spray_half_angle_deg", "blockage_factor", "transition_margin_m2",
+    "fuel_velocity_m_s", "oxidizer_velocity_m_s", "fuel_flow_area_m2",
+    "oxidizer_flow_area_m2", "slot_width_m", "tip_opening_m",
+    "tip_branch_area_m2", "center_gap_area_m2",
+)
+
+
+def _traditional_injector_refusal(inj_raw: Mapping[str, Any]) -> str | None:
+    """Typed reason when design_nozzle_v2 recorded an injector refusal."""
+
+    if str(inj_raw.get("status", "")) != "unsupported_state":
+        return None
+    return (
+        "the traditional injector model refused the feed state "
+        f"(unsupported_state): {inj_raw.get('reason') or 'no reason recorded'}"
+    )
+
+
 def _field_from_mapping(
     mapping: Mapping[str, Any],
     key: str,
@@ -2295,13 +2369,21 @@ def snapshot_from_traditional(
         "regenerative-only thermal result is not comparable to the MDO film "
         "solution"
     )
+    # A film-effectiveness profile pinned from the solved MDO state (IBR-54)
+    # makes the traditional thermal result describe the same film-protected
+    # wall.  Only the screen's own confirmation that it applied the profile
+    # counts; a profile that was requested but not applied stays unavailable.
+    film_effectiveness_applied = bool(
+        cooling_raw.get("film_effectiveness_applied", False)
+    )
+    film_effectiveness_source = str(
+        cooling_raw.get("film_effectiveness_source") or ""
+    )
 
     def film_sensitive(value: SnapshotValue) -> SnapshotValue:
-        return (
-            unavailable(film_thermal_reason)
-            if film_mass_flow > 0.0
-            else value
-        )
+        if film_mass_flow <= 0.0 or film_effectiveness_applied:
+            return value
+        return unavailable(film_thermal_reason)
 
     pressure_stress_profile = structural_raw.get("pressure_stress_profile")
     pressure_stress_max_abs = (
@@ -2541,12 +2623,17 @@ def snapshot_from_traditional(
             cooling_raw.get("coolant_pressure_drop"),
             "regenerative pressure drop was not evaluated",
         ),
+        # Peak (station maximum) values, the same definition the MDO march
+        # reports (max over stations of u and u/w).  ``channel_velocity`` in
+        # the traditional report is the throat-station value, not the peak.
         "coolant_velocity_m_s": maybe(
-            cooling_raw.get("channel_velocity"),
+            cooling_raw.get("peak_channel_velocity"),
             "regenerative channel velocity was not evaluated",
         ),
-        "coolant_mach": unavailable(
-            "the traditional cooling report does not expose liquid coolant Mach"
+        "coolant_mach": maybe(
+            cooling_raw.get("peak_coolant_mach"),
+            "the traditional cooling report did not expose a station-wise "
+            "coolant sound speed, so the peak liquid coolant Mach is unknown",
         ),
         "land_width_min_m": maybe(
             _array_min(cooling_raw.get("land_width")),
@@ -2570,7 +2657,7 @@ def snapshot_from_traditional(
         ),
     })
 
-    injector = SnapshotSection({
+    injector_rows = {
         "type": available(str(input_obj.injector.type)),
         "architecture": available(str(input_obj.injector.architecture)),
         "sizing": available(str(input_obj.injector.sizing)),
@@ -2653,7 +2740,17 @@ def snapshot_from_traditional(
             "the traditional stability report does not expose the MDO "
             "oxidizer chug margin"
         ),
-    })
+    }
+    injector_refusal = _traditional_injector_refusal(inj_raw)
+    if injector_refusal is not None:
+        # Solved injector quantities do not exist when the injector model
+        # refused the feed state.  Keep the configured inputs (type, dp
+        # fractions, Cd, slot count) and replace every solved row with the
+        # typed refusal so a comparison reports it as not comparable rather
+        # than as a generic "sizing disabled" gap.
+        for key in _TRADITIONAL_INJECTOR_SOLVED_ROWS:
+            injector_rows[key] = unavailable(injector_refusal)
+    injector = SnapshotSection(injector_rows)
 
     feed_dict = inj_raw.get("feed_system") or {}
     pump_lines = getattr(electric_pump_result, "lines", {}) or {}
@@ -2978,14 +3075,29 @@ def snapshot_from_traditional(
         "electric-pump sizing was not supplied; the traditional design gates "
         "cover the chamber/nozzle/injector workflow only"
     )
+    physics_unavailable_reason = whole_engine_feasibility_reason
+    traditional_injector_refusal = _traditional_injector_refusal(
+        _traditional_injector(result)
+    )
+    if traditional_injector_refusal is not None and physics_feasible is not False:
+        # No injector gates were evaluated, so a passing gate list is not a
+        # physics pass.  A demonstrated failure elsewhere still reports False.
+        physics_feasible = None
+        physics_unavailable_reason = traditional_injector_refusal
+    all_feasible = (
+        bool(result.gate_report.passed) and bool(electric_pump_result.feasible)
+        if electric_pump_result is not None
+        else None
+    )
+    all_unavailable_reason = whole_engine_feasibility_reason
+    if traditional_injector_refusal is not None and all_feasible is True:
+        all_feasible = None
+        all_unavailable_reason = traditional_injector_refusal
     constraints_gates = SnapshotSection({
         "all_constraints_feasible": (
-            available(
-                bool(result.gate_report.passed)
-                and bool(electric_pump_result.feasible)
-            )
-            if electric_pump_result is not None
-            else unavailable(whole_engine_feasibility_reason)
+            available(all_feasible)
+            if all_feasible is not None
+            else unavailable(all_unavailable_reason)
         ),
         "optimizer_constraints_feasible": unavailable(
             "the traditional design workflow does not execute the MDO "
@@ -2998,7 +3110,7 @@ def snapshot_from_traditional(
         "physics_feasible": (
             available(physics_feasible)
             if physics_feasible is not None
-            else unavailable(whole_engine_feasibility_reason)
+            else unavailable(physics_unavailable_reason)
         ),
         "requirements_feasible": unavailable(
             "the traditional result does not retain a ResolvedRequirement "
@@ -3036,8 +3148,8 @@ def snapshot_from_traditional(
             "no coolant was requested",
         ),
         "thermochemistry": available({
-            "mode": result.thermochemistry.mode,
-            "source": result.thermochemistry.source,
+            **_traditional_thermochemistry_identity(result.thermochemistry),
+            "coolant_table_file_sha256": cooling_raw.get("coolant_property_table_file_sha256"),
         }),
         "geometry_model": available(str(contour.get("method", input_obj.method))),
         "material_assumptions": available(_json_ready(input_obj.material)),
@@ -3066,13 +3178,21 @@ def snapshot_from_traditional(
         ),
     })
     warnings = list(result.warnings or ())
-    if film_mass_flow > 0.0:
+    if film_mass_flow > 0.0 and film_effectiveness_applied:
         warnings.append(
-            "Fuel-film mass and hydraulic topology were retained, but "
-            "film-sensitive traditional thermal outputs are unavailable "
-            "because design_nozzle_v2 does not yet apply the MDO wall-film "
-            "heat-load model."
+            "Film-sensitive traditional thermal outputs use the "
+            "film-effectiveness profile pinned from the solved MDO state "
+            f"({film_effectiveness_source or 'source not recorded'}) for "
+            "common-input parity; this is not an independent film model."
         )
+    if film_mass_flow > 0.0:
+        if not film_effectiveness_applied:
+            warnings.append(
+                "Fuel-film mass and hydraulic topology were retained, but "
+                "film-sensitive traditional thermal outputs are unavailable "
+                "because design_nozzle_v2 does not yet apply the MDO wall-film "
+                "heat-load model."
+            )
         warnings.append(
             "Film-sensitive main-pintle outputs are unavailable because the "
             "separate film injector/orifice and branch state are not modeled."
@@ -3490,6 +3610,24 @@ _COMPARABLE_SECTIONS = (
 )
 
 
+def _reported_digest(snapshot: EngineAnalysisSnapshot, key: str) -> str | None:
+    """Normalize a complete recorded identity, never a label or hash prefix."""
+
+    identity = snapshot.provenance["thermochemistry"].value
+    if not isinstance(identity, Mapping):
+        return None
+    value = identity.get(key)
+    if key == "surface_fingerprint" and isinstance(value, (list, tuple)):
+        # The state stores uint32 words. The handoff serializes them as hex.
+        if len(value) == 8 and all(
+            type(word) is int and 0 <= word < 2**32 for word in value
+        ):
+            return "".join(f"{word:08x}" for word in value)
+    if isinstance(value, str) and re.fullmatch(r"[0-9a-fA-F]{64}", value):
+        return value.lower()
+    return None
+
+
 def compare_snapshots(
     left: EngineAnalysisSnapshot,
     right: EngineAnalysisSnapshot,
@@ -3503,10 +3641,32 @@ def compare_snapshots(
     Numeric scalars use the requested tolerances.  Categorical scalars such as
     topology, architecture, and method names use exact equality so convention
     drift is visible instead of silently disappearing from the comparison.
+    Source identities are independent diagnostics. Equal numerical outputs
+    cannot establish that the same table or evaluator was used.
     """
 
     scalars: dict[str, FieldComparison] = {}
     profiles: dict[str, FieldComparison] = {}
+    identity_keys = ["table_sha256", "surface_fingerprint"]
+    coolant_key = "coolant_table_file_sha256"
+    identities = (left.provenance["thermochemistry"].value, right.provenance["thermochemistry"].value)
+    if any(isinstance(identity, Mapping) and identity.get(coolant_key) is not None
+           for identity in identities):
+        identity_keys.append(coolant_key)
+    for key in identity_keys:
+        lhs, rhs = _reported_digest(left, key), _reported_digest(right, key)
+        missing = lhs is None or rhs is None
+        scalars[f"provenance.thermochemistry.{key}"] = FieldComparison(
+            left=lhs,
+            right=rhs,
+            absolute_delta=None,
+            relative_delta=None,
+            status=("not_comparable" if missing else
+                    "within_tolerance" if lhs == rhs else "different"),
+            not_comparable_reason=(
+                f"missing or invalid recorded {key}" if missing else None
+            ),
+        )
     for section_name in _COMPARABLE_SECTIONS:
         left_fields = left.section(section_name).fields
         right_fields = right.section(section_name).fields

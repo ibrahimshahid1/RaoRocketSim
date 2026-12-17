@@ -53,8 +53,27 @@ def _spec(**kw):
     )
 
 
+def _low_pc_rp1(spec):
+    """Explicit RP-1 feed overrides for the subcritical (Pc < 2.2 MPa) tests.
+
+    Below the packaged RP-1 coolant table's 2.3 MPa floor the feed resolver
+    refuses RP-1 (IBR-54 G3-2) and asks for overrides.  The atomization tests
+    exercise the subcritical droplet screen, which only applies there, so
+    they supply the overrides a user would -- the former RP-1 screening
+    constants, here purely as test inputs.
+    """
+
+    spec.fuel.density = 810.0
+    spec.fuel.viscosity = 1.6e-3
+    spec.fuel.surface_tension = 0.023
+    spec.fuel.vapor_pressure = 2.0e3
+    return spec
+
+
 def _size(spec=None, **kw):
     pc = kw.pop("Pc", PC)
+    if spec is None and pc < 2.3e6:
+        spec = _low_pc_rp1(_spec())
     return size_pintle_injector(
         spec or _spec(), mdot_fuel=kw.pop("mdot_fuel", MDOT_F),
         mdot_oxidizer=kw.pop("mdot_oxidizer", MDOT_O), Pc=pc,
@@ -155,16 +174,24 @@ def _movable_spec(*, calibrated=True, sheet_evidence=True, **overrides):
 
 # ---- feed-state resolution ---------------------------------------------
 class TestFeedState:
-    def test_rp1_literature_constants(self):
+    def test_rp1_feed_properties_come_from_the_coolant_table(self):
+        # IBR-54 G3-2: RP-1 density/viscosity are the packaged RP-1 coolant
+        # table at the feed (T, P) (was the unsourced 810 kg/m^3 constant);
+        # surface tension stays a labelled unsourced screening constant.
+        from lrekit.optimization.coolant_properties import evaluate_coolant_state
+
         fs = resolve_feed_state(
             PropellantFeedSpec(role="fuel", name="RP-1",
                                inlet_temperature=298.0),
             default_pressure=8.4e6,
         )
+        table = evaluate_coolant_state("rp1", 298.0, 8.4e6, strict=True)
         assert fs.liquid_ok
-        assert fs.density == pytest.approx(810.0)
+        assert fs.density == pytest.approx(float(table["rho"]), rel=1e-12)
+        assert fs.viscosity == pytest.approx(float(table["mu"]), rel=1e-12)
         assert fs.surface_tension == pytest.approx(0.023)
-        assert "RP-1" in fs.source or "Sutton" in fs.source
+        assert "rp1_coolant_interim_v1" in fs.source
+        assert "unsourced screening constant (owner action)" in fs.source
 
     def test_lox_coolprop(self):
         fs = resolve_feed_state(
@@ -477,7 +504,7 @@ class TestGates:
 # ---- phase guard + compressible (gas) branch ----------------------------
 class TestPhaseGuard:
     def test_rejects_gas_without_gamma_R(self):
-        # RP-1 forced to gas: the literature table has no gas gamma/R.
+        # RP-1 forced to gas: the RP-1 coolant table has no gas gamma/R.
         spec = _spec()
         spec.fuel.phase = "gas"
         with pytest.raises(InjectorUnsupportedState):
@@ -873,7 +900,7 @@ class TestAtomization:
             pintle_diameter=0.02, slot_count=24, radial_stream="fuel",
             radial_exit_style="holes",
         ))
-        r = _size(s, Pc=1.5e6)
+        r = _size(_low_pc_rp1(s), Pc=1.5e6)
         radial = r.slots
         d = radial.detail["hole_diameter"]
         assert radial.geometry == "holes"
@@ -892,7 +919,7 @@ class TestAtomization:
             radial_exit_style="holes", radial_hole_diameter=d,
             radial_hole_length=2.0e-3, annulus_gap=3.0e-4,
         ))
-        r = _size(s, Pc=1.5e6)
+        r = _size(_low_pc_rp1(s), Pc=1.5e6)
         assert r.slots.area == pytest.approx(24 * math.pi * d**2 / 4.0)
         assert r.slots.detail["length_over_dh"] == pytest.approx(2.5)
 
@@ -903,7 +930,7 @@ class TestAtomization:
             radial_exit_style="continuous_sheet",
         ))
         with pytest.raises(InjectorSpecError, match="radial_exit_style"):
-            _size(s, Pc=1.5e6)
+            _size(_low_pc_rp1(s), Pc=1.5e6)
 
     def test_explicit_cstar_coupling_requires_other_efficiencies(self):
         from lrekit.components.injector.design import couple_atomization_to_performance
@@ -1001,8 +1028,11 @@ class TestThrottleMap:
     def _map(self, **kw):
         from lrekit.components.injector.design import throttle_map
         pc_full = kw.pop("Pc_full", 1.5e6)
+        # Deep-throttle manifold pressures lie below the RP-1 table floor;
+        # the map is exercised with explicit feed overrides (_low_pc_rp1).
         return throttle_map(
-            _spec(), mdot_fuel_full=MDOT_F, mdot_oxidizer_full=MDOT_O,
+            _low_pc_rp1(_spec()), mdot_fuel_full=MDOT_F,
+            mdot_oxidizer_full=MDOT_O,
             Pc_full=pc_full, mixture_ratio=MR, chamber_radius=0.0339,
             chamber_length=0.10, gamma=1.24, Tc=3571.0, R_gas=379.6, **kw)
 
@@ -1036,8 +1066,10 @@ class TestThrottleMap:
     def test_son_map_holds_hardware_and_solves_separate_axial_controller(self):
         from lrekit.components.injector.design import throttle_map
 
+        # The 0.2 throttle level puts the fuel manifold at ~1.7 MPa, below
+        # the RP-1 table floor, so the feed is supplied explicitly.
         tm = throttle_map(
-            _movable_spec(),
+            _low_pc_rp1(_movable_spec()),
             mdot_fuel_full=MDOT_F,
             mdot_oxidizer_full=MDOT_O,
             Pc_full=PC,
@@ -1280,6 +1312,33 @@ class TestFeedSystemLedger:
         assert ln.required_pressure_rise == pytest.approx(rise, rel=1e-9)
         assert ln.required_pump_head == pytest.approx(
             rise / (rho * 9.80665), rel=1e-9)
+
+    def test_pump_side_density_is_used_for_flow_head_and_power(self):
+        # IBR-54: a regen-heated fuel reaches the injector at a lower density
+        # than the tank liquid the pump moves; FeedLineSpec.density carries
+        # the pump-side value.  The injector-inlet feed state is untouched.
+        rho_pump = 820.0
+        r = _eval(_spec(feed_system=FeedSystemSpec(
+            fuel=FeedLineSpec(supply_pressure=200e5, tank_pressure=4e5,
+                              density=rho_pump),
+            oxidizer=FeedLineSpec(supply_pressure=200e5, tank_pressure=4e5))))
+        ln = r.feed_system.lines["fuel"]
+        assert r.feed["fuel"].density != pytest.approx(rho_pump)
+        assert ln.density == rho_pump
+        assert ln.volumetric_flow == pytest.approx(
+            r.streams["fuel"].mdot / rho_pump, rel=1e-12)
+        rise = ln.required_outlet_pressure - 4e5
+        assert ln.required_pump_head == pytest.approx(
+            rise / (rho_pump * 9.80665), rel=1e-12)
+        # The oxidizer line keeps the historical (feed-state) convention.
+        ox = r.feed_system.lines["oxidizer"]
+        assert ox.density == r.feed["oxidizer"].density
+
+    @pytest.mark.parametrize("bad", [0.0, -1.0, float("nan"), float("inf")])
+    def test_pump_side_density_must_be_finite_and_positive(self, bad):
+        with pytest.raises(InjectorSpecError, match="feed_system.fuel.density"):
+            _eval(_spec(feed_system=FeedSystemSpec(
+                fuel=FeedLineSpec(density=bad))))
 
     def test_pump_head_is_zero_when_tank_pressure_exceeds_requirement(self):
         r = _eval(_spec(feed_system=FeedSystemSpec(

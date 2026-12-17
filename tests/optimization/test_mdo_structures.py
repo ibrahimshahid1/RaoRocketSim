@@ -92,12 +92,13 @@ def test_liner_buckling_is_a_sourced_mandatory_final_gate():
         ENGINE_CONSTRAINT_SPECS,
         constraint_metadata,
     )
-    from lrekit.optimization.properties import constant_chamber_surfaces
+    from lrekit.optimization.engine import chamber_surfaces_for
 
+    # IBR-54: the engine evaluates the mission's selected chamber surfaces
+    # (the packaged CEA table by default), so the oracle grid uses the same
+    # surface gamma at (Pc, O/F) instead of the constant-mode field.
     mission = MissionSpec()
-    surfaces = constant_chamber_surfaces(
-        gamma=mission.gamma, Tc=mission.Tc, R_gas=mission.R_gas
-    )
+    surfaces = chamber_surfaces_for(mission)
     applicable, available, required, _ = constraint_metadata(mission, surfaces)
     index = {row.name: i for i, row in enumerate(ENGINE_CONSTRAINT_SPECS)}
     i = index[spec.name]
@@ -111,7 +112,8 @@ def test_liner_buckling_is_a_sourced_mandatory_final_gate():
     )
     result = solve_engine(design, mission)
     grid = build_station_grid(
-        result.Rt, design.eps, mission, gamma=jnp.asarray(mission.gamma)
+        result.Rt, design.eps, mission,
+        gamma=surfaces.gamma(design.Pc, mission.OF),
     )
     oracle = rib_supported_liner_buckling_screen(
         pressure_differential=result.cooling.liner_pressure_differential,

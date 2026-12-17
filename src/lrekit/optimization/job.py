@@ -430,8 +430,15 @@ class ArchitectureSelection:
 class ModelSelection:
     """Model/coverage choices that decide what a verdict is allowed to say."""
 
-    chamber_property_table: str | None = None
+    #: ``"catalog"`` (default: the packaged NASA CEA v2 table for the mission
+    #: propellant), a v2 table path, or ``"constant"`` (labelled constant
+    #: screening surfaces).  ``None`` is accepted from callers that pass an
+    #: absent CLI option and means the default ``"catalog"``.
+    chamber_property_table: str | None = "catalog"
     mixture_ratio_mode: str = "nominal"
+    #: RP-1 coolant property selection: ``"catalog"`` (default), a table path
+    #: or ``"constant"``; forwarded to ``MissionSpec.coolant_property_table``.
+    coolant_property_table: str | None = "catalog"
     contour_provider: str = "rao_top_bezier_fixed_topology"
     postsolve_contour_validator: str | None = None
     rao_convergence_domain: str | None = None
@@ -453,11 +460,14 @@ class ModelSelection:
                 "custom_ablation is not implemented: no constraint-selection "
                 "mask is available; use all_applicable"
             )
-        if self.chamber_property_table is not None and (
-            not isinstance(self.chamber_property_table, str)
-            or not self.chamber_property_table.strip()
-        ):
-            raise JobValidationError("chamber_property_table must be a nonempty path")
+        for name in ("chamber_property_table", "coolant_property_table"):
+            value = getattr(self, name)
+            if value is None:
+                object.__setattr__(self, name, "catalog")
+            elif not isinstance(value, str) or not value.strip():
+                raise JobValidationError(
+                    f"{name} must be 'catalog', 'constant' or a nonempty path"
+                )
         if self.mixture_ratio_mode not in ("nominal", "pinned", "optimize"):
             raise JobValidationError(
                 "mixture_ratio_mode must be 'nominal', 'pinned' or 'optimize'; "
@@ -555,12 +565,13 @@ class ModelSelection:
                 ) from exc
         if (
             self.mixture_ratio_mode == "optimize"
-            and not self.chamber_property_table
+            and self.chamber_property_table == "constant"
         ):
             raise JobValidationError(
                 "mixture_ratio_mode 'optimize' requires a validated "
-                "chamber_property_table: without O/F-dependent thermochemistry "
-                "the mixture ratio is not a physical lever"
+                "chamber_property_table ('catalog' or a v2 path): constant "
+                "thermochemistry is flat in O/F, so the mixture ratio is not a "
+                "physical lever"
             )
 
 
@@ -963,8 +974,13 @@ def _resolve_engine_job(spec: EngineJobSpec) -> ResolvedEngineJob:
             ))
         coverage.append(row)
 
+    # The table selection is passed to the factory itself: its thrust scaling
+    # evaluates the selected chamber surfaces (c* at the reference Pc), so a
+    # later override would size with one property model and run another.
     mission = MissionSpec.for_propellant(
-        spec.architecture.propellant, requirement["thrust"]
+        spec.architecture.propellant, requirement["thrust"],
+        cea_table_path=str(spec.models.chamber_property_table),
+        coolant_property_table=str(spec.models.coolant_property_table),
     )
     overrides: dict[str, Any] = {"burn_time": requirement["burn_duration"]}
     if requirement["thrust_condition"] == "vacuum":
@@ -1019,32 +1035,35 @@ def _resolve_engine_job(spec: EngineJobSpec) -> ResolvedEngineJob:
                 f"target {target.metric}: condition {target.condition!r} is not "
                 f"the selected single operating condition {selected_condition!r}"
             )
-    if spec.models.chamber_property_table:
-        overrides["cea_table_path"] = str(spec.models.chamber_property_table)
+    overrides["cea_table_path"] = str(spec.models.chamber_property_table)
+    overrides["coolant_property_table"] = str(spec.models.coolant_property_table)
     overrides["of_is_pinned"] = spec.models.mixture_ratio_mode != "optimize"
     if spec.models.mixture_ratio_mode == "pinned":
         overrides["OF"] = float(next(v.value for v in spec.variables if v.name == "OF"))
         if overrides["OF"] <= 0.0:
             raise JobValidationError("pinned OF must be positive")
-        if not spec.models.chamber_property_table and not math.isclose(overrides["OF"], mission.OF):
+        if (spec.models.chamber_property_table == "constant"
+                and not math.isclose(overrides["OF"], mission.OF)):
             raise JobValidationError(
                 "a nonnominal pinned OF requires a validated chamber_property_table; "
-                "catalog gas properties describe only the nominal mixture ratio"
+                "constant gas properties describe only the nominal mixture ratio"
             )
     mission = _replace(mission, **overrides)
 
     # Validate model selection during job resolution, including nominal or
     # pinned jobs whose design space does not otherwise need to load a table.
     # This makes ``lrekit validate`` fail closed for a missing explicit path or
-    # an unavailable catalog pair instead of deferring the error to execution.
-    if mission.cea_table_path:
-        from lrekit.optimization.properties import load_chamber_surfaces
+    # an unavailable catalog pair (e.g. N2O/Ethanol) instead of deferring the
+    # error to execution.  There is no silent constant fallback.
+    from lrekit.optimization.properties import surfaces_for_mission
 
-        load_chamber_surfaces(
-            mission.cea_table_path,
-            expected_propellant=mission.propellant_name,
-            require_of_dependence=not mission.of_is_pinned,
-        )
+    try:
+        surfaces_for_mission(mission)
+    except ValueError as exc:
+        raise JobValidationError(
+            f"chamber_property_table={spec.models.chamber_property_table!r} "
+            f"cannot be used for {mission.propellant_name}: {exc}"
+        ) from exc
 
     if spec.models.postsolve_contour_validator is not None:
         from lrekit.components.nozzle.solvers.existence import RaoConvergenceDomain

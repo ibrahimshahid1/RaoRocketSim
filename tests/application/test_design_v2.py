@@ -41,11 +41,25 @@ def _write_frozen_lox_rp1_table(
     tmp_path,
     *,
     pressure_pa=8.0e6,
-    temperature_k=3571.0,
+    temperature_k=None,
     mixture_ratio=2.27,
-    molecular_weight=0.0219,
+    molecular_weight=None,
 ):
     from lrekit.thermochemistry.frozen_flow import MODEL_ID
+
+    # Re-baseline (IBR-54): the snapshot temperature and molecular weight must
+    # match the chamber state the pipeline resolves for LOX/RP-1 at the
+    # fixture's 8 MPa / O/F 2.27 design point -- now the packaged NASA CEA v2
+    # table (was the Sutton constants 3571 K / 21.9 g/mol).  The pressure
+    # argument stays independent so stale-snapshot tests can still mismatch it.
+    if temperature_k is None or molecular_weight is None:
+        from lrekit.thermochemistry.cea import packaged_table_propellant
+
+        chamber = packaged_table_propellant("LOX/RP-1", Pc=8.0e6,
+                                            mixture_ratio=mixture_ratio)
+        temperature_k = chamber.Tc if temperature_k is None else temperature_k
+        molecular_weight = (chamber.Mw if molecular_weight is None
+                            else molecular_weight)
 
     source_payload = b"manufactured frozen LOX/RP-1 design-v2 fixture"
     payload = {
@@ -95,6 +109,12 @@ def _install_fake_rocketcea(monkeypatch):
         def get_Chamber_MolWt_gamma(self, Pc, MR):
             return 22.0, 1.21
 
+        def get_Chamber_Cp(self, Pc, MR, eps=40.0, frozen=0):
+            # Frozen cp consistent with gamma_fr = 1.21 at MW 22 (IBR-54:
+            # the live path takes gamma_fr = cp_fr / (cp_fr - Ru/MW)).
+            R = 8314.46261815324 / 22.0
+            return 1.21 * R / 0.21
+
         def get_Tcomb(self, Pc, MR):
             return 3600.0
 
@@ -112,7 +132,9 @@ def test_preliminary_v2_constant_gamma_runs():
     result = design_nozzle_v2(_prelim_input())
 
     assert result.design_status == "preliminary_top_geometry"
-    assert result.report_sections["thermochemistry"]["source"] == "built_in_constant_gamma"
+    # Re-baseline (IBR-54): constant-gamma mode now reads the packaged NASA
+    # CEA v2 chamber table at (Pc, O/F) (was the built-in Sutton constants).
+    assert result.report_sections["thermochemistry"]["source"] == "packaged_cea_table_v2"
     assert result.report_sections["boundary_layer"]["effective_epsilon"] < result.input.epsilon
     assert result.contour["hardware_qualified"] is False
     assert result.hardware_qualified is False
@@ -198,7 +220,12 @@ def test_v2_cea_preserves_legacy_or_explicit_efficiency_convention(
     result = design_nozzle_v2(request)
     performance = result.performance
 
-    assert result.propellant.c_star == pytest.approx(1750.0)
+    # Re-baseline (IBR-54): the delivered-c* baseline is the calorically
+    # perfect FROZEN c* of (gamma_fr, Ru/MW, Tc), the ideal the SP-125
+    # efficiencies multiply; it was RocketCEA's equilibrium get_Cstar (1750).
+    from lrekit.core.gas_dynamics import characteristic_velocity
+    cstar_fr = characteristic_velocity(1.21, 8314.46261815324 / 22.0, 3600.0)
+    assert result.propellant.c_star == pytest.approx(cstar_fr, rel=1e-9)
     assert result.propellant.eta_cstar == pytest.approx(expected_eta_cstar)
     assert result.propellant.eta_CF == pytest.approx(expected_eta_cf)
     assert performance.eta_cstar == pytest.approx(expected_eta_cstar)
@@ -207,7 +234,7 @@ def test_v2_cea_preserves_legacy_or_explicit_efficiency_convention(
         expected_eta_cstar * expected_eta_cf
     )
     assert performance.c_star_effective == pytest.approx(
-        1750.0 * expected_eta_cstar
+        cstar_fr * expected_eta_cstar
     )
     assert performance.Cf_actual == pytest.approx(
         performance.Cf_ideal * expected_eta_cf
@@ -1260,7 +1287,12 @@ def test_mocked_rocketcea_feeds_validated_thermochemistry(monkeypatch):
 
     assert result.validated is True
     assert result.propellant.gamma == pytest.approx(1.21)
-    assert result.propellant.c_star == pytest.approx(1750.0)
+    # Re-baseline (IBR-54): the delivered-c* baseline is the calorically
+    # perfect FROZEN c* of (gamma_fr, Ru/MW, Tc), the ideal the SP-125
+    # efficiencies multiply; it was RocketCEA's equilibrium get_Cstar (1750).
+    from lrekit.core.gas_dynamics import characteristic_velocity
+    cstar_fr = characteristic_velocity(1.21, 8314.46261815324 / 22.0, 3600.0)
+    assert result.propellant.c_star == pytest.approx(cstar_fr, rel=1e-9)
     assert result.report_sections["thermochemistry"]["source"] == "rocketcea"
 
 
@@ -1306,3 +1338,88 @@ def test_physics_trends_are_sensible():
     low_pressure = structural_screen(contour, 40e5, 101325, prop, material, 0.002, heat, high_flow)
     high_pressure = structural_screen(contour, 120e5, 101325, prop, material, 0.002, heat, high_flow)
     assert high_pressure["stress_margin"] < low_pressure["stress_margin"]
+
+
+# ---- IBR-54 G3-3: typed injector refusal is a coverage gap ---------------
+def test_v2_injector_feed_refusal_is_a_typed_result_in_preliminary_mode():
+    # Pc 1.5 MPa puts the RP-1 manifold (Pc * 1.2 = 1.8 MPa) below the RP-1
+    # coolant table floor, so the injector model refuses the feed state.
+    result = design_nozzle_v2(_prelim_input(
+        Pc=15e5, injector=InjectorSpec(type="pintle"),
+    ))
+    injector = result.report_sections["injector"]
+    assert injector["status"] == "unsupported_state"
+    assert injector["feasible"] is None
+    assert "below the coolant table floor" in injector["reason"]
+    assert not any(c.category == "injector" for c in result.gate_report.checks)
+    assert any("Pintle injector not evaluated" in w for w in result.warnings)
+
+
+def test_v2_injector_feed_refusal_still_stops_strict_gate_runs():
+    # Validated runs re-raise through the same branch (design.py); a
+    # validated request cannot be built from constant-gamma inputs here.
+    from lrekit.components.injector.design import InjectorUnsupportedState
+
+    request = _prelim_input(Pc=15e5, injector=InjectorSpec(type="pintle"))
+    request.strict_gates = True
+    with pytest.raises(InjectorUnsupportedState, match="below the coolant table floor"):
+        design_nozzle_v2(request)
+
+
+def test_v2_other_injector_failures_are_not_swallowed(monkeypatch):
+    import lrekit.application.design as design_module
+
+    def broken(*_args, **_kwargs):
+        raise RuntimeError("injector model crashed")
+
+    monkeypatch.setattr(design_module, "evaluate_pintle_injector", broken)
+    with pytest.raises(RuntimeError, match="injector model crashed"):
+        design_nozzle_v2(_prelim_input(injector=InjectorSpec(type="pintle")))
+
+
+# ---- IBR-54 G3-1: pinned film-effectiveness profile ----------------------
+def _film_profile(**overrides):
+    profile = {
+        "x_from_throat_m": [-0.10, -0.05, 0.0, 0.05],
+        "eta": [0.6, 0.4, 0.2, 0.1],
+        "film_inlet_temperature_K": 300.0,
+        "source": "mdo_pinned_film_effectiveness:test",
+    }
+    profile.update(overrides)
+    return profile
+
+
+def test_film_effectiveness_profile_validation_normalizes_a_complete_profile():
+    from lrekit.application.design import validate_film_effectiveness_profile
+
+    out = validate_film_effectiveness_profile(_film_profile())
+    assert out["x_from_throat_m"] == (-0.10, -0.05, 0.0, 0.05)
+    assert out["eta"] == (0.6, 0.4, 0.2, 0.1)
+    assert out["film_inlet_temperature_K"] == 300.0
+
+
+@pytest.mark.parametrize("bad, match", [
+    ({"eta": [0.6, 0.4, 0.2]}, "equal-length"),
+    ({"x_from_throat_m": [-0.1, -0.1, 0.0, 0.05]}, "strictly increasing"),
+    ({"eta": [0.6, 1.2, 0.2, 0.1]}, r"\[0, 1\]"),
+    ({"film_inlet_temperature_K": float("nan")}, "film_inlet_temperature_K"),
+    ({"source": ""}, "source"),
+])
+def test_film_effectiveness_profile_rejects_incomplete_or_unphysical(bad, match):
+    from lrekit.application.design import validate_film_effectiveness_profile
+
+    with pytest.raises(ValueError, match=match):
+        validate_film_effectiveness_profile(_film_profile(**bad))
+    with pytest.raises(ValueError, match="missing"):
+        validate_film_effectiveness_profile(
+            {k: v for k, v in _film_profile().items() if k != "eta"})
+
+
+def test_v2_film_effectiveness_profile_requires_a_film_flow():
+    request = _prelim_input(cooling=CoolingSpec(
+        method="regenerative", coolant="RP-1", channel_count=80,
+        channel_width=6.0e-4, channel_height=2.5e-3, coolant_mass_flow=1.0,
+        fuel_film_mass_flow=0.0, film_effectiveness_profile=_film_profile(),
+    ))
+    with pytest.raises(ValueError, match="fuel_film_mass_flow > 0"):
+        design_nozzle_v2(request)

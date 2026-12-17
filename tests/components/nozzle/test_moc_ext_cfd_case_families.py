@@ -518,7 +518,6 @@ def test_rao_e10_length_matches_the_top_bell():
 
 def test_rao_eng13_family_is_opt_in_and_uses_the_reference_engine_point():
     from lrekit.paths import repository_root
-    from lrekit.thermochemistry.propellants import get_propellant
 
     assert "rao_eng13_fullconv" in fam.OPTIONAL_FAMILIES
     assert "rao_eng13_fullconv" not in fam.FAMILIES
@@ -535,7 +534,9 @@ def test_rao_eng13_family_is_opt_in_and_uses_the_reference_engine_point():
     assert cfg["throat_upstream_radius_factor"] == float(args["--ru-factor"])
     assert fam.ENG13_CONTRACTION_RATIO == float(args["--contraction-ratio"])
     assert args["--propellant"] == "LOX/RP-1"
-    assert cfg["gamma"] == get_propellant("LOX/RP-1").gamma == 1.24
+    # ENG13_SOURCE records the registry value used for this archived case.
+    # Keep it fixed for reproducibility as the runtime registry evolves.
+    assert cfg["gamma"] == 1.24
     assert cfg["solver_backend"] == "jax"
 
 

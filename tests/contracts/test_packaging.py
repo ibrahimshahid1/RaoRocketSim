@@ -11,6 +11,7 @@ environment's editable-install ``.pth`` hooks: only the wheel provides
 from __future__ import annotations
 
 import os
+import json
 import shutil
 import site
 import subprocess
@@ -27,12 +28,21 @@ from lrekit.paths import package_root
 pytestmark = pytest.mark.slow
 ROOT = package_root().parents[1]
 
+# IBR-54: the chamber catalog is v2 (NASA CEA 3.3.4 frozen-chamber tables
+# plus per-table JSON metadata sidecars); the v1 RocketCEA catalog is retired
+# and must not ship.  The RP-1 coolant tables are runtime data too.
 REQUIRED_DATA = [
-    "lrekit/data/cea_tables/catalog_v1.json",
+    "lrekit/data/cea_tables/catalog_v2.json",
+    "lrekit/data/coolant_tables/catalog_v1.json",
     "lrekit/benchmark_data/cuffel_back_massier_1969.json",
 ]
+FORBIDDEN_DATA = [
+    "lrekit/data/cea_tables/catalog_v1.json",
+]
 REQUIRED_GLOBS = [
-    "lrekit/data/cea_tables/*.npz",
+    "lrekit/data/cea_tables/*_chamber_v2.npz",
+    "lrekit/data/cea_tables/*_chamber_v2.json",
+    "lrekit/data/coolant_tables/*.npz",
     "lrekit/data/rao_domains/*.json",
     "lrekit/benchmark_data/cases/*.json",
     "lrekit/benchmark_data/curves/*.csv",
@@ -64,6 +74,8 @@ def test_wheel_ships_runtime_data_and_nothing_from_the_research_corpus(wheel):
     assert not tops & {"tests", "archive", "scripts", "knowledge", "docs", "main.py"}
     for path in REQUIRED_DATA:
         assert path in names, path
+    for path in FORBIDDEN_DATA:
+        assert path not in names, path
     for pattern in REQUIRED_GLOBS:
         directory, _, suffix = pattern.rpartition("/*")
         assert any(n.startswith(directory + "/") and n.endswith(suffix) for n in names), pattern
@@ -72,6 +84,18 @@ def test_wheel_ships_runtime_data_and_nothing_from_the_research_corpus(wheel):
         assert not any(n.startswith(forbidden) for n in names), forbidden
     assert not any(n.endswith(".pdf") for n in names)
     assert sum(info.file_size for info in zipfile.ZipFile(wheel).infolist()) < 25e6
+
+
+def test_wheel_chamber_resources_exactly_match_catalog(wheel):
+    folder = "lrekit/data/cea_tables/"
+    with zipfile.ZipFile(wheel) as package:
+        expected = {"catalog_v2.json"}
+        for entry in json.loads(package.read(folder + "catalog_v2.json"))["tables"]:
+            for key in ("resource", "metadata_resource"):
+                name = entry[key]
+                expected.add(name)
+                assert package.read(folder + name) == (ROOT / "src" / folder / name).read_bytes()
+        assert {p[len(folder):] for p in package.namelist() if p.startswith(folder)} == expected
 
 
 def test_clean_install_imports_and_runs_entry_points_outside_the_checkout(wheel, tmp_path):
@@ -98,7 +122,10 @@ import raosim.mdo.job as legacy, lrekit.mdo.job as flat, lrekit.optimization.job
 assert legacy is flat is canonical
 assert "site-packages" in lrekit.__file__ and "site-packages" in raosim.__file__, lrekit.__file__
 assert repository_root() == pathlib.Path.cwd()
-assert resources.files("lrekit").joinpath("data/cea_tables/catalog_v1.json").is_file()
+assert resources.files("lrekit").joinpath("data/cea_tables/catalog_v2.json").is_file()
+from lrekit.optimization.properties import load_cea_catalog_manifest, resolve_catalog_cea_table
+for entry in load_cea_catalog_manifest()["tables"]:
+    assert resolve_catalog_cea_table(entry["propellant"]).resource_name == entry["resource"]
 from lrekit.verification.benchmarks import DATA_ROOT
 assert (DATA_ROOT / "cuffel_back_massier_1969.json").is_file()
 import lrekit.application.runner, lrekit.legacy.toolbox

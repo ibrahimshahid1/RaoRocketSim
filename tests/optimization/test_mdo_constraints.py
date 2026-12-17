@@ -170,6 +170,7 @@ def test_every_manifest_row_declares_its_basis():
         "pintle_wall_fit": "repository_rule",
         "wall_temp": "repository_rule",
         "property_domain": "model_validity_domain",
+        "coolant_property_domain": "model_validity_domain",
         "chart_domain": "model_validity_domain",
         "wall_monotonic": "geometric_definition",
     }
@@ -190,3 +191,71 @@ def test_basis_class_is_validated():
     legacy = ConstraintSpec("x", None, "inequality", "hard", "geometry", 1.0,
                             None, None, "always")
     assert legacy.basis_class is None
+
+
+def test_coolant_property_domain_row_is_a_hard_model_validity_row():
+    """IBR-54: the sampled coolant (T, p) table box is a hard row carried by
+    ``coolant_property_domain_margin`` (inert 1.0 for constant coolants)."""
+    by_name = {spec.name: spec for spec in CONSTRAINT_MANIFEST}
+    row = by_name["coolant_property_domain"]
+    assert row.engine_key == "coolant_property_domain_margin"
+    assert row.kind == "inequality" and row.optimizer_role == "hard"
+    assert row.basis_class == "model_validity_domain"
+    assert row.applicability == "sampled_coolant_property_table"
+    assert "coolant_property_domain" in OPTIMIZER_CONSTRAINT_NAMES
+
+
+#: Manifest row order at the IBR-54 base commit (origin/main 391385c).  IBR-54
+#: rows must come after all of these so no pre-existing row index moves (merge
+#: hygiene with IBR-53, which appends nozzle rows to the same manifest).
+_BASE_MANIFEST_ORDER = (
+    "isp_epsilon", "thrust_closure", "separation", "coking", "land_fit", "chug",
+    "pintle_transition", "pump_suction", "pump_tip_speed", "aspect_ratio",
+    "blockage_lo", "blockage_hi", "pintle_post_stress", "pintle_wall_fit",
+    "pintle_min_opening", "pintle_center_gap_fit", "pintle_module_fit",
+    "structural_stress", "wall_temp", "film_capacity", "property_domain",
+    "chart_domain", "wall_monotonic", "chamber_volume", "jacket_thin_shell",
+    "nozzle_collapse", "envelope_diameter", "envelope_length",
+    "dry_mass_partial", "contour_provider", "liner_buckling", "engine_residual",
+    "cooling_residual", "solver_status", "finite", "coolant_htd",
+)
+_IBR54_ROWS = ("coolant_property_domain", "coolant_wall_subcritical")
+
+
+def test_ibr54_rows_are_appended_after_every_base_row():
+    """IBR-54 round 4 (C4-3): ``coolant_property_domain`` moved from its
+    round-1 slot before ``chart_domain`` to the end, next to
+    ``coolant_wall_subcritical``.  Every base-commit row keeps its index; the
+    IBR-54 rows follow all of them, adjacent and in this order.  Rows another
+    branch appends later are allowed after them."""
+    names = [spec.name for spec in CONSTRAINT_MANIFEST]
+    base = len(_BASE_MANIFEST_ORDER)
+    assert tuple(names[:base]) == _BASE_MANIFEST_ORDER
+    first = names.index(_IBR54_ROWS[0])
+    assert first >= base
+    assert tuple(names[first:first + len(_IBR54_ROWS)]) == _IBR54_ROWS
+    # optimizer (hard-row) view: same relative order, base rows first
+    opt = list(OPTIMIZER_CONSTRAINT_NAMES)
+    base_hard = [n for n in opt if n in _BASE_MANIFEST_ORDER]
+    assert opt[:len(base_hard)] == base_hard
+    assert opt.index("coolant_property_domain") + 1 == opt.index(
+        "coolant_wall_subcritical")
+
+
+def test_coolant_wall_subcritical_row_is_appended_hard_validity_row():
+    """IBR-54 round 3: SP-125 eq. 4-23 validity (wall below the coolant's
+    pseudo-critical temperature, PDF p.115) is a hard model-validity row,
+    appended after every pre-existing row so no index moves."""
+    names = [spec.name for spec in CONSTRAINT_MANIFEST]
+    assert names[-1] == "coolant_wall_subcritical"
+    # round 4 (C4-3): coolant_property_domain now sits between coolant_htd
+    # and coolant_wall_subcritical (was: coolant_htd at len - 2)
+    assert names.index("coolant_property_domain") == len(names) - 2
+    assert names.index("coolant_htd") == len(names) - 3
+    row = CONSTRAINT_MANIFEST[-1]
+    assert row.engine_key == "coolant_wall_subcritical_margin"
+    assert row.kind == "inequality" and row.optimizer_role == "hard"
+    assert row.basis_class == "model_validity_domain"
+    assert row.applicability == "sampled_coolant_property_table"
+    assert "PDF115" in row.source_id
+    assert OPTIMIZER_CONSTRAINT_NAMES[-1] == "coolant_wall_subcritical"

@@ -44,7 +44,9 @@ __all__ = [
 
 #: Bumped whenever the meaning of a field changes.  A stored resolved-input
 #: record from an older version must be re-resolved, never relabelled.
-RESOLVED_INPUTS_SCHEMA_VERSION = "1.2.0"
+#: 1.3.0 (IBR-54): propellant.fuel_injector_density (solved injector-inlet
+#: fuel density) and the pump-side feed densities are part of the contract.
+RESOLVED_INPUTS_SCHEMA_VERSION = "1.3.0"
 
 
 def _finite(name: str, value: Any) -> float:
@@ -108,6 +110,10 @@ class PropellantInputs:
     oxidizer_density: float
     fuel_vapor_pressure: float
     oxidizer_vapor_pressure: float
+    #: Fuel density at the injector inlet as solved by the MDO (the coolant
+    #: table density at the jacket outlet for a table-backed regen fuel).
+    #: ``None`` = the tank density ``fuel_density`` (no solved state given).
+    fuel_injector_density: float | None = None
 
     def __post_init__(self) -> None:
         _positive("mixture_ratio", self.mixture_ratio)
@@ -115,6 +121,16 @@ class PropellantInputs:
         _positive("oxidizer_density", self.oxidizer_density)
         _positive("fuel_vapor_pressure", self.fuel_vapor_pressure)
         _positive("oxidizer_vapor_pressure", self.oxidizer_vapor_pressure)
+        if self.fuel_injector_density is not None:
+            _positive("fuel_injector_density", self.fuel_injector_density)
+
+    @property
+    def injector_fuel_density(self) -> float:
+        """Density the injector meters the fuel at (solved or tank)."""
+
+        return (self.fuel_injector_density
+                if self.fuel_injector_density is not None
+                else self.fuel_density)
 
 
 @dataclass(frozen=True)
@@ -217,11 +233,15 @@ class ThermalInputs:
     film_mass_flow: float
     coolant_inlet_temperature: float
     coolant_wall_temperature_limit: float
-    coolant_density: float
-    coolant_viscosity: float
-    coolant_conductivity: float
-    coolant_cp: float
+    # Constant-mode coolant properties; ``None`` when the coolant is backed by
+    # a sampled property table (IBR-54: RP-1), whose identity is then carried
+    # by ``coolant_property_table_sha256`` and the "table" backend.
+    coolant_density: float | None
+    coolant_viscosity: float | None
+    coolant_conductivity: float | None
+    coolant_cp: float | None
     coolant_property_backend: str = "constant"
+    coolant_property_table_sha256: str | None = None
     channel_roughness_input_basis: str = "absolute_hydraulic_m"
     channel_roughness_legacy_relative: float | None = None
 
@@ -251,6 +271,17 @@ class ThermalInputs:
             raise ValueError("unknown channel_roughness_input_basis")
         if self.regen_mass_flow < 0.0 or self.film_mass_flow < 0.0:
             raise ValueError("regen and film mass flows must be non-negative")
+        constants = (self.coolant_density, self.coolant_viscosity,
+                     self.coolant_conductivity, self.coolant_cp)
+        if self.coolant_property_backend == "table":
+            if any(v is not None for v in constants):
+                raise ValueError("a table-backed coolant carries no constant properties")
+            if not self.coolant_property_table_sha256:
+                raise ValueError("a table-backed coolant needs its table sha256")
+        else:
+            for name, value in zip(("coolant_density", "coolant_viscosity",
+                                    "coolant_conductivity", "coolant_cp"), constants):
+                _positive(name, value)
 
 
 @dataclass(frozen=True)
@@ -384,6 +415,7 @@ def resolve_engine_inputs(
     propellant: str | None = None,
     coolant: str | None = None,
     regen_mass_flow: float | None = None,
+    fuel_injector_density: float | None = None,
 ) -> ResolvedEngineInputs:
     """Resolve one host-side input contract from a solved MDO design point.
 
@@ -396,7 +428,8 @@ def resolve_engine_inputs(
     an identity or a flow (rather than inheriting the mission's) still gets a
     contract describing what will *actually* be analyzed.  A contract that
     ignored an override would be worse than none: it would assert agreement
-    that does not hold.
+    that does not hold.  ``fuel_injector_density`` is the solved MDO
+    injector-inlet fuel density (``EngineState.injector.fuel_density``).
     """
 
     from lrekit.optimization.propellants import get_propellant
@@ -479,14 +512,26 @@ def resolve_engine_inputs(
     if not provider_id:
         raise ValueError("contour_provider_id must be a non-empty identity")
 
+    # Coolant property identity (IBR-54): the sampled table the MDO cooling
+    # march uses for this coolant, or the labelled constant screen.
+    from lrekit.optimization.coolant_properties import coolant_surfaces_for_coolant
+    coolant_surfaces = coolant_surfaces_for_coolant(
+        resolved_coolant,
+        str(getattr(mission, "coolant_property_table", "catalog") or "catalog"),
+    )
+    if coolant_surfaces is None:
+        coolant_backend_identity = f"constant_screening({resolved_coolant})"
+    else:
+        coolant_backend_identity = coolant_surfaces.backend_id
+
     identities: dict[str, Any] = {
         "resolved_inputs_schema": RESOLVED_INPUTS_SCHEMA_VERSION,
         "contour_provider": provider_id,
         "thermochemistry": (
-            "mdo_cea_surface" if mission.cea_table_path
+            "mdo_cea_surface" if mission.uses_chamber_table
             else "mdo_constant_property"
         ),
-        "coolant_property_backend": "constant",
+        "coolant_property_backend": coolant_backend_identity,
         "coolant_identity_basis": coolant_basis,
     }
     if postsolve_contour_validator_id is not None:
@@ -528,6 +573,9 @@ def resolve_engine_inputs(
             "postsolve_contour_validator_id"
         )
     if surfaces is not None:
+        identities["thermochemistry_baseline"] = str(
+            getattr(surfaces, "thermochemistry_mode", "") or ""
+        )
         identities["property_table_sha256"] = str(
             getattr(surfaces, "content_sha256", "") or ""
         )
@@ -564,6 +612,10 @@ def resolve_engine_inputs(
             oxidizer_density=float(mission.rho_ox),
             fuel_vapor_pressure=float(mission.p_vapor_fuel),
             oxidizer_vapor_pressure=float(mission.p_vapor_ox),
+            fuel_injector_density=(
+                float(fuel_injector_density)
+                if fuel_injector_density is not None else None
+            ),
         ),
         performance=PerformanceConventions(
             eta_cstar_nominal=float(mission.eta_cstar),
@@ -602,10 +654,19 @@ def resolve_engine_inputs(
             coolant_wall_temperature_limit=float(
                 mission.rp1_coking_wall_temp_K
             ),
-            coolant_density=float(mission.rho_cool),
-            coolant_viscosity=float(mission.mu_cool),
-            coolant_conductivity=float(mission.k_cool),
-            coolant_cp=float(mission.cp_cool),
+            coolant_density=(None if coolant_surfaces is not None
+                             else float(mission.rho_cool)),
+            coolant_viscosity=(None if coolant_surfaces is not None
+                               else float(mission.mu_cool)),
+            coolant_conductivity=(None if coolant_surfaces is not None
+                                  else float(mission.k_cool)),
+            coolant_cp=(None if coolant_surfaces is not None
+                        else float(mission.cp_cool)),
+            coolant_property_backend=(
+                "table" if coolant_surfaces is not None else "constant"),
+            coolant_property_table_sha256=(
+                coolant_surfaces.content_sha256
+                if coolant_surfaces is not None else None),
         ),
         injector=InjectorInputs(
             kind="pintle",
@@ -691,7 +752,11 @@ _DESIGN_INPUT_CROSSCHECKS: tuple[tuple[str, str], ...] = (
      "injector.feed_system.oxidizer.tank_pressure"),
     ("feed.pump_efficiency", "injector.feed_system.fuel.pump_efficiency"),
     ("feed.line_pressure_loss", "injector.feed_system.fuel.line_loss"),
-    ("propellant.fuel_density", "injector.fuel.density"),
+    # Pump-side (tank-state) densities; the injector-inlet fuel density is a
+    # separate, solved parity input (EngineState.injector.fuel_density).
+    ("propellant.fuel_density", "injector.feed_system.fuel.density"),
+    ("propellant.oxidizer_density", "injector.feed_system.oxidizer.density"),
+    ("propellant.injector_fuel_density", "injector.fuel.density"),
     ("propellant.oxidizer_density", "injector.oxidizer.density"),
     ("propellant.fuel_vapor_pressure", "injector.fuel.vapor_pressure"),
     ("propellant.oxidizer_vapor_pressure", "injector.oxidizer.vapor_pressure"),

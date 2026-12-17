@@ -30,9 +30,10 @@ from lrekit.optimization.schema import DesignVector, MissionSpec  # noqa: E402
 
 @pytest.fixture(scope="module")
 def setup():
-    mission = MissionSpec()
+    mission = MissionSpec(cea_table_path="constant")
     surfaces = constant_chamber_surfaces(
-        gamma=mission.gamma, Tc=mission.Tc, R_gas=mission.R_gas)
+        gamma=mission.gamma, Tc=mission.Tc, R_gas=mission.R_gas,
+        source=mission.chamber_constants_source)
     scales = StateScales.from_mission(mission)
     x = DesignVector(Pc=jnp.asarray(3.0e6), eps=jnp.asarray(6.0),
                      dp_f_frac=jnp.asarray(0.2), dp_o_frac=jnp.asarray(0.2))
@@ -42,8 +43,13 @@ def setup():
 # --------------------------------------------------------------------------- #
 # NumPy oracle (closed forms; the skeleton system is triangular today)         #
 # --------------------------------------------------------------------------- #
-def _oracle(mission: MissionSpec, x) -> dict:
+def _oracle(mission: MissionSpec, x, surfaces) -> dict:
     g = mission.gamma
+    # Bartz transport comes from the surfaces (IBR-54: the former MissionSpec
+    # cp_gas/Pr_gas/mu_gas constants were unsourced and were removed); for
+    # constant surfaces these are the labelled SP-125 eq. 4-15/4-16 estimates.
+    gas = surfaces.evaluate_host(float(x.Pc), mission.OF)
+    cp_gas, Pr_gas, mu_gas = gas["cp_fr"], gas["Pr_fr"], gas["mu"]
     Pc = float(x.Pc)
     eps = float(x.eps)
     Me = gd.mach_from_area_ratio(eps, g, supersonic=True)
@@ -55,14 +61,14 @@ def _oracle(mission: MissionSpec, x) -> dict:
     mdot = Pc * math.pi * Rt * Rt / c_star_del
 
     # Converged throat thermal fixed point on the NumPy originals.
-    r = mission.Pr_gas ** (1.0 / 3.0)
+    r = Pr_gas ** (1.0 / 3.0)
     f1 = 1.0 + 0.5 * (g - 1.0)
     Taw = mission.Tc * (1.0 + r * 0.5 * (g - 1.0)) / f1
     T_wg = 0.6 * Taw
     for _ in range(200):
         h_g = ph.bartz_heat_transfer_coefficient(
             1.0, 1.0, Dt=2.0 * Rt, Pc=Pc, c_star=c_star_del,
-            cp=mission.cp_gas, Pr=mission.Pr_gas, mu=mission.mu_gas,
+            cp=cp_gas, Pr=Pr_gas, mu=mu_gas,
             gamma=g, Tc=mission.Tc, wall_temperature=T_wg,
             throat_curvature_radius=mission.throat_rd_factor * Rt)
         R_tot = 1.0 / h_g + mission.t_wall / mission.k_wall + 1.0 / mission.h_c
@@ -88,7 +94,7 @@ def test_solved_states_match_numpy_oracle(setup):
     mission, surfaces, scales, x = setup
     y, _ = solve_states(x, mission, surfaces, scales)
     out = readouts(y, x, mission, surfaces, scales)
-    ora = _oracle(mission, x)
+    ora = _oracle(mission, x, surfaces)
     assert float(out["Rt"]) == pytest.approx(ora["Rt"], rel=1e-9)
     assert float(out["mdot"]) == pytest.approx(ora["mdot"], rel=1e-9)
     assert float(out["T_wg"]) == pytest.approx(ora["T_wg"], rel=1e-8)

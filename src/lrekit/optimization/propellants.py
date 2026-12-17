@@ -9,12 +9,31 @@ LOX/LH2 upper stage or an N2O4/MMH thruster without editing code.
 
 Sources
 -------
-* **Chamber gases** (γ, M_w, T_c) come from the repository's existing audited
-  table, ``raosim.propellants`` (Sutton Table 5-5 values) — not re-derived here.
+* **Chamber gases**: the optimizer reads the packaged NASA CEA v2 tables
+  (frozen-chamber baseline, IBR-54).  The γ, M_w, T_c constants here are used
+  only in the explicit ``'constant'`` screening mode and are labelled by
+  ``chamber_constants_source``: LOX/RP-1 is the NASA SP-125 PDF p. 94 frozen
+  example; the other pairs keep the repository's earlier screening values
+  with whatever citation the traditional table records (Sutton Table 5-5 for
+  LOX/LH2 and N2O4/MMH, none at page level for LOX/LCH4 and N2O/Ethanol).
+* **Efficiencies** (``eta_source``): LOX/RP-1 eta_c* 0.975 (SP-125 PDF p. 94)
+  and eta_CF 0.98 (p. 95); LOX/LH2 0.975 / 1.01 (p. 95), all quoted against
+  frozen composition.  The other pairs are unsourced screening estimates and
+  say so.
 * **L\\*** from **SP-125 (Huzel & Huang) Table 4-1**, "Recommended Combustion
   Chamber Characteristic Length for Various Propellant Combinations":
   LOX/RP-1 40–50 in, LOX/LH2 30–40 in (LH2 injection) or 22–28 in (GH2),
   N2O4/hydrazine-base 30–35 in, LOX/ammonia 30–40 in, H2O2/RP-1 60–70 in.
+* **RP-1 coolant/fuel liquid constants** (``coolant_constants_source``): a
+  generated block evaluated from the packaged RP-1 coolant table
+  (``rp1_coolant_interim_v1``; derived_interim ECS on n-dodecane, NOT the
+  Huber 2009 multi-fluid model) -- rho/cp/k/mu/sound speed at 300 K, 5 MPa
+  and the feed density at 300 K, 2.3 MPa.  They matter only in the explicit
+  constant coolant mode and for the fuel density; the catalog mode reads the
+  table itself.  The other pairs' coolant constants are unsourced screening
+  values.  The film constants (latent heat, vapour cp/viscosity) and the
+  fuel vapour pressure are unsourced screening estimates for every pair and
+  are labelled by ``film_constants_source``.
 * **Coolant wall limits** from **SP-8087**: "do not operate with liquid-wall
   temperatures above 850°F (728 K) for RP-1, or above 600°F (589 K) for
   furfuryl alcohol.  Aerozine-50 should be used at wall temperatures below
@@ -37,8 +56,10 @@ from dataclasses import dataclass, replace
 from enum import Enum
 from typing import Any, Mapping
 
+from lrekit.core.constants import R_UNIVERSAL_J_KMOL_K as _R_UNIVERSAL
+from lrekit.core.coolants import RP1_COKING_WALL_LIMIT_K
+
 _IN = 0.0254   # m per inch
-_R_UNIVERSAL = 8314.462618   # J/(kmol K)
 
 
 class WallSideMechanism(str, Enum):
@@ -112,6 +133,61 @@ class PropellantSpec:
     #: Free-form evidence for a user-registered combination: where L*, the
     #: efficiencies, the wall limit and the material compatibility come from.
     evidence: Mapping[str, str] | None = None
+    #: Where gamma/Tc/R_gas come from (used only in the explicit constant mode).
+    chamber_constants_source: str = "unspecified"
+    #: Where eta_cstar/eta_CF come from.
+    eta_source: str = "unsourced screening estimate"
+    #: The ideal the efficiencies multiply (only ``frozen_chamber`` exists).
+    efficiency_baseline: str = "frozen_chamber"
+    #: Where rho_cool/cp_cool/k_cool/mu_cool/coolant_sound_speed/rho_fuel
+    #: come from.
+    coolant_constants_source: str = "unsourced screening estimate"
+    #: Where film_latent_heat/cp_cool_vapor/film_mu_vapor/p_vapor_fuel come
+    #: from.
+    film_constants_source: str = "unsourced screening estimate"
+
+
+# --------------------------------------------------------------------------- #
+# RP-1 liquid constants -- GENERATED from the packaged coolant table           #
+# --------------------------------------------------------------------------- #
+# Generated (IBR-54) with
+#   lrekit.optimization.coolant_properties.evaluate_coolant_state(
+#       "rp1", T, p, strict=True)
+# on the packaged table below.  Source class: generated (table evaluation),
+# not literature.  The table is derived_interim (ECS on CoolProp n-dodecane
+# with Huber 2009 constants, NIST-calibrated) and is NOT the Huber 2009
+# multi-fluid model.  tests/optimization/test_mdo_propellants.py re-evaluates
+# the packaged table and fails if the table identity or any value drifts, so a
+# regenerated table forces this block to be regenerated too.
+RP1_COOLANT_TABLE_ID = "rp1_coolant_interim_v1:7a91940d6013"
+RP1_COOLANT_TABLE_SHA256 = (
+    "7a91940d60137ed09089dd39c2174f5a6cadf9cf8505cb09cf10c935b946ef32"
+)
+#: Coolant reference state (jacket-representative liquid): T [K], p [Pa].
+RP1_COOLANT_REFERENCE_STATE = (300.0, 5.0e6)
+RP1_COOLANT_RHO_KG_M3 = 803.8597012280921
+RP1_COOLANT_CP_J_KG_K = 1991.9103240554623
+RP1_COOLANT_K_W_M_K = 0.11362033280536098
+RP1_COOLANT_MU_PA_S = 0.0016252224125056743
+RP1_COOLANT_SOUND_SPEED_M_S = 1320.6725969869606
+#: Feed reference state for the fuel density: the table's pressure floor
+#: (closest tabulated state to the pump/tank side) at 300 K.  The table's
+#: liquid compressibility there is d ln(rho)/dp = 0.081 %/MPa (derived:
+#: rho 802.11 -> 803.86 kg/m^3 between 2.3 and 5 MPa at 300 K), so using the
+#: 2.3 MPa floor for a ~0.4 MPa tank state overstates rho_fuel by ~0.15 %
+#: (a linear extrapolation below the table floor would give ~800.9 kg/m^3;
+#: it is not used because the table is not valid below 2.3 MPa).
+RP1_FUEL_REFERENCE_STATE = (300.0, 2.3e6)
+RP1_FUEL_RHO_KG_M3 = 802.1115749189217
+RP1_COOLANT_CONSTANTS_SOURCE = (
+    "generated from the packaged RP-1 coolant table "
+    f"{RP1_COOLANT_TABLE_ID} (derived_interim ECS on n-dodecane; NOT the "
+    "Huber 2009 multi-fluid model): rho/cp/k/mu/sound speed at 300 K, 5 MPa; "
+    "rho_fuel at 300 K, 2.3 MPa"
+)
+#: The liquid-film constants and the fuel vapour pressure have no sourced
+#: value in the repository.  Values are unchanged; the label says so.
+FILM_CONSTANTS_UNSOURCED = "unsourced screening estimate (owner action)"
 
 
 # --------------------------------------------------------------------------- #
@@ -124,15 +200,25 @@ def _R(Mw_kg_per_mol: float) -> float:
 PROPELLANTS: dict[str, PropellantSpec] = {
     "lox/rp-1": PropellantSpec(
         name="LOX/RP-1",
-        gamma=1.24, Tc=3571.0, R_gas=_R(0.0219), OF_default=2.27,
-        eta_cstar=0.975, eta_CF=0.985,
+        # NASA SP-125 PDF p. 94 frozen example: Tc 6460 R, M 22.5,
+        # gamma 1.222 (1000 psia, O/F 2.35).  Constant mode only.
+        gamma=1.222, Tc=6460.0 / 1.8, R_gas=_R(0.0225), OF_default=2.27,
+        eta_cstar=0.975, eta_CF=0.98,
+        chamber_constants_source=(
+            "NASA SP-125 PDF p94 LOX/RP-1 frozen example (1000 psia, O/F 2.35)"),
+        eta_source=("NASA SP-125 PDF p94 (eta_c* 0.975) and p95 (eta_CF 0.98), "
+                    "LO2/RP-1 frozen composition"),
         l_star=45.0 * _IN,                     # SP-125 Tab 4-1: 40–50 in
-        rho_fuel=810.0, rho_ox=1141.0,
+        rho_fuel=RP1_FUEL_RHO_KG_M3, rho_ox=1141.0,
         coolant_name="RP-1",
-        rho_cool=810.0, cp_cool=2093.0, k_cool=0.11, mu_cool=1.0e-3,
+        rho_cool=RP1_COOLANT_RHO_KG_M3, cp_cool=RP1_COOLANT_CP_J_KG_K,
+        k_cool=RP1_COOLANT_K_W_M_K, mu_cool=RP1_COOLANT_MU_PA_S,
         film_latent_heat=2.5e5, cp_cool_vapor=2.5e3, film_mu_vapor=1.0e-5,
-        coolant_sound_speed=1300.0, p_vapor_fuel=3.0e3, p_vapor_ox=1.0e5,
-        coolant_wall_limit_K=728.0,            # SP-8087: 850 °F
+        coolant_sound_speed=RP1_COOLANT_SOUND_SPEED_M_S,
+        p_vapor_fuel=3.0e3, p_vapor_ox=1.0e5,
+        coolant_constants_source=RP1_COOLANT_CONSTANTS_SOURCE,
+        film_constants_source=FILM_CONSTANTS_UNSOURCED,
+        coolant_wall_limit_K=RP1_COKING_WALL_LIMIT_K,
         wall_side_mechanism=WallSideMechanism.COKING,
         notes="SP-8087 coking onset 800–900 °F (700–756 K); design limit 850 °F.",
     ),
@@ -140,6 +226,10 @@ PROPELLANTS: dict[str, PropellantSpec] = {
         name="LOX/LCH4",
         gamma=1.20, Tc=3533.0, R_gas=_R(0.0203), OF_default=3.5,
         eta_cstar=0.975, eta_CF=0.985,
+        chamber_constants_source=(
+            "as quoted by lrekit.thermochemistry.propellants: LOX/CH4 chamber "
+            "products (Gordon-McBride CEA / SP-125 class), O/F 3.5, Pc ~7 MPa; "
+            "no page-level source recorded (constant screening only)"),
         l_star=40.0 * _IN,                     # ESTIMATE (post-dates SP-125)
         rho_fuel=422.0, rho_ox=1141.0,
         coolant_name="methane",
@@ -155,7 +245,13 @@ PROPELLANTS: dict[str, PropellantSpec] = {
     "lox/lh2": PropellantSpec(
         name="LOX/LH2",
         gamma=1.26, Tc=2999.0, R_gas=_R(0.0089), OF_default=4.83,
-        eta_cstar=0.99, eta_CF=0.99,
+        eta_cstar=0.975, eta_CF=1.01,
+        chamber_constants_source=(
+            "as cited by lrekit.thermochemistry.propellants: Sutton & Biblarz "
+            "RPE 9th ed. Table 5-5 (O/F 4.83, Pc 1000 psia, shifting "
+            "equilibrium); not re-verified in IBR-54 (constant screening only)"),
+        eta_source=("NASA SP-125 PDF p95 (c* correction ~0.975, Cf correction "
+                    "1.01), LO2/LH2 frozen composition"),
         l_star=35.0 * _IN,                     # SP-125 Tab 4-1: 30–40 in (LH2 inj)
         rho_fuel=71.0, rho_ox=1141.0,
         coolant_name="hydrogen",
@@ -171,6 +267,10 @@ PROPELLANTS: dict[str, PropellantSpec] = {
         name="N2O4/MMH",
         gamma=1.23, Tc=3122.0, R_gas=_R(0.0215), OF_default=2.17,
         eta_cstar=0.97, eta_CF=0.985,
+        chamber_constants_source=(
+            "as cited by lrekit.thermochemistry.propellants: Sutton & Biblarz "
+            "RPE 9th ed. Table 5-5 (O/F 2.17, Pc 1000 psia, shifting "
+            "equilibrium); not re-verified in IBR-54 (constant screening only)"),
         l_star=32.0 * _IN,                     # SP-125: N2O4/hydrazine-base 30–35 in
         rho_fuel=875.0, rho_ox=1442.0,
         coolant_name="MMH",
@@ -186,6 +286,9 @@ PROPELLANTS: dict[str, PropellantSpec] = {
         name="N2O/Ethanol",
         gamma=1.22, Tc=2950.0, R_gas=_R(0.0264), OF_default=5.5,
         eta_cstar=0.94, eta_CF=0.98,
+        chamber_constants_source=(
+            "unsourced approximate constants (N2O/ethanol is not in the "
+            "SP-125/Sutton tables); constant screening only"),
         l_star=40.0 * _IN,                     # ESTIMATE (not in SP-125 Tab 4-1)
         rho_fuel=789.0, rho_ox=1220.0,
         coolant_name="ethanol",
@@ -343,12 +446,19 @@ def register_propellant(
             f"{name}: already registered; pass replace_existing=True to change it"
         )
 
+    default_label = PropellantSpec.__dataclass_fields__[
+        "coolant_constants_source"].default
     stored = replace(
         spec,
         wall_side_mechanism=mechanism,
         provenance="user_registered",
         evidence=dict(supplied),
         estimated=True,
+        coolant_constants_source=(
+            "user evidence: " + str(supplied["coolant_properties"])
+            if spec.coolant_constants_source == default_label
+            else spec.coolant_constants_source
+        ),
     )
     _REGISTERED[key] = stored
     return stored

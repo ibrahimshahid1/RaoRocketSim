@@ -24,11 +24,25 @@ from lrekit.optimization.grid import (
     rao_wall_angles,
 )
 from lrekit.optimization.cooling import solve_cooling
+from lrekit.optimization.coolant_properties import coolant_surfaces_for
 from lrekit.optimization.injector import injector_readouts
 from lrekit.optimization.pump import electric_feed
 from lrekit.optimization.engine import (
     solve_engine, engine_outputs, ablation_delta, eta_cstar_coupled,
+    chamber_surfaces_for,
 )
+
+
+def _chamber_kwargs(m, Pc):
+    """Chamber gas inputs exactly as the engine evaluates them (IBR-54): the
+    selected chamber surfaces at (Pc, mission O/F) -- gamma_fr, Tc, CPG c*,
+    and the frozen transport for Bartz -- instead of MissionSpec constants."""
+
+    s = chamber_surfaces_for(m)
+    gas = s.transport(Pc, m.OF)
+    return dict(gamma=s.gamma(Pc, m.OF), Tc=s.Tc(Pc, m.OF),
+                gas_cp=gas.cp, gas_Pr=gas.Pr, gas_mu=gas.mu,
+                gas_R=s.R_gas(Pc, m.OF)), s.c_star_ideal(Pc, m.OF)
 
 
 def _x():
@@ -150,12 +164,14 @@ def test_film_branch_bypasses_regenerative_jacket():
     mdot_f = r.mdot / (1.0 + m.OF)
     mdot_film = mdot_f * x.film_frac
     mdot_regen = m.cooling_fraction * (mdot_f - mdot_film)
-    grid = build_station_grid(r.Rt, x.eps, m, gamma=jnp.asarray(m.gamma))
+    chamber, cstar_ideal = _chamber_kwargs(m, x.Pc)
+    grid = build_station_grid(r.Rt, x.eps, m, gamma=chamber["gamma"])
     _, expected = solve_cooling(
-        grid, Pc=x.Pc, gamma=jnp.asarray(m.gamma), Tc=jnp.asarray(m.Tc),
-        c_star_del=r.eta_cstar * jnp.asarray(m.c_star_ideal()),
+        grid, Pc=x.Pc, **chamber,
+        c_star_del=r.eta_cstar * cstar_ideal,
         mdot_cool=mdot_regen, mdot_film=mdot_film, mission=m,
         film_frac=x.film_frac,
+        coolant_outlet_pressure=x.Pc * (1.0 + x.dp_f_frac),
     )
     assert float(r.cooling.dp_total) == pytest.approx(float(expected.dp_total), rel=1e-9)
 
@@ -178,17 +194,24 @@ def test_integration_parity_with_standalone_blocks():
     r = solve_engine(_x(), m)
     mdot_f = float(r.mdot) / (1.0 + m.OF)
     mdot_o = float(r.mdot) * m.OF / (1.0 + m.OF)
-    grid = build_station_grid(r.Rt, _x().eps, m)
-    _, cool = solve_cooling(grid, Pc=_x().Pc, gamma=jnp.asarray(m.gamma),
-                            Tc=jnp.asarray(m.Tc),
-                            c_star_del=r.eta_cstar * jnp.asarray(m.c_star_ideal()),
+    chamber, cstar_ideal = _chamber_kwargs(m, _x().Pc)
+    grid = build_station_grid(r.Rt, _x().eps, m, gamma=chamber["gamma"])
+    _, cool = solve_cooling(grid, Pc=_x().Pc, **chamber,
+                            c_star_del=r.eta_cstar * cstar_ideal,
                             mdot_cool=jnp.asarray(m.cooling_fraction * mdot_f),
-                            mission=m)
+                            mission=m,
+                            coolant_outlet_pressure=_x().Pc * (1.0 + _x().dp_f_frac))
     assert float(cool.dp_total) == pytest.approx(float(r.dp_regen), rel=1e-9)
+    # IBR-54 round 3: with the RP-1 table the injector meters fuel at the
+    # jacket-outlet density rho(T_coolant_exit, Pc (1 + dp_f_frac)).
+    rho_inj = coolant_surfaces_for(m).rho(
+        cool.T_coolant_exit, _x().Pc * (1.0 + _x().dp_f_frac))
+    assert float(r.diagnostics["injector_fuel_density"]) == pytest.approx(
+        float(rho_inj), rel=1e-9)
     inj = injector_readouts(Pc=_x().Pc, chi_f=_x().dp_f_frac, chi_o=_x().dp_o_frac,
                             D_pintle=jnp.asarray(m.pintle_diameter),
                             mdot_fuel=jnp.asarray(mdot_f), mdot_ox=jnp.asarray(mdot_o),
-                            mission=m)
+                            mission=m, rho_fuel=rho_inj)
     assert float(inj.momentum_ratio) == pytest.approx(
         float(r.injector.momentum_ratio), rel=1e-9)
 
@@ -240,3 +263,90 @@ def test_coupled_solve_is_jittable():
     out = np.asarray(f(xa))
     ref = np.asarray(engine_outputs(xa, m, outputs=("Isp", "package_mass")))
     np.testing.assert_allclose(out, ref, rtol=1e-9, atol=1e-9)
+
+
+# --------------------------------------------------------------------------- #
+# IBR-54 round 3: injector fuel density at the jacket outlet (C3-5)            #
+# --------------------------------------------------------------------------- #
+def _inj_kw(m, **kw):
+    base = dict(Pc=jnp.asarray(3.0e6), chi_f=jnp.asarray(0.2),
+                chi_o=jnp.asarray(0.2), D_pintle=jnp.asarray(m.pintle_diameter),
+                mdot_fuel=jnp.asarray(1.2), mdot_ox=jnp.asarray(2.9), mission=m)
+    base.update(kw)
+    return base
+
+
+def test_injector_readout_with_explicit_fuel_density():
+    m = MissionSpec()
+    tank = injector_readouts(**_inj_kw(m))
+    same = injector_readouts(**_inj_kw(m, rho_fuel=jnp.asarray(m.rho_fuel)))
+    for f in ("area_fuel", "v_fuel", "momentum_ratio"):
+        assert float(getattr(same, f)) == float(getattr(tank, f))
+    rho = 0.85 * m.rho_fuel
+    hot = injector_readouts(**_inj_kw(m, rho_fuel=jnp.asarray(rho)))
+    # G = Cd sqrt(2 rho dp), v = G / rho: v ~ rho^-1/2, A ~ rho^-1/2
+    r = rho / m.rho_fuel
+    assert float(hot.dp_fuel) == float(tank.dp_fuel)
+    assert float(hot.v_fuel) == pytest.approx(float(tank.v_fuel) * r ** -0.5, rel=1e-12)
+    assert float(hot.area_fuel) == pytest.approx(float(tank.area_fuel) * r ** -0.5, rel=1e-12)
+    assert float(hot.momentum_ratio) == pytest.approx(
+        float(tank.momentum_ratio) * r ** -0.5, rel=1e-12)
+
+
+def test_injector_rows_ad_matches_fd_in_fuel_density():
+    m = MissionSpec()
+
+    def rows(rho):
+        o = injector_readouts(**_inj_kw(m, rho_fuel=rho))
+        return jnp.stack([o.area_fuel, o.v_fuel, o.momentum_ratio, o.blockage_factor,
+                          o.transition_margin])
+
+    r0 = jnp.asarray(0.9 * m.rho_fuel)
+    jac = np.asarray(jax.jacfwd(rows)(r0))
+    jrev = np.asarray(jax.jacrev(rows)(r0))
+    h = 1e-6 * float(r0)
+    fd = (np.asarray(rows(r0 + h)) - np.asarray(rows(r0 - h))) / (2 * h)
+    np.testing.assert_allclose(jac, fd, rtol=1e-7, atol=1e-14)
+    np.testing.assert_allclose(jrev, jac, rtol=1e-12, atol=0)
+
+
+def test_engine_injector_density_ab_constant_mode_unchanged():
+    """Table mode meters fuel at the (hot, lighter) jacket-outlet density:
+    v_f and A_f rise, TMR rises, dp_f is unchanged.  Constant mode keeps the
+    tank density (diagnostic = mission.rho_fuel)."""
+    m = MissionSpec()
+    r = solve_engine(_x(), m)
+    rho_inj = float(r.diagnostics["injector_fuel_density"])
+    assert rho_inj < m.rho_fuel
+    assert float(r.injector.dp_fuel) == pytest.approx(0.2 * 3.0e6, rel=1e-12)
+    mdot_f = float(r.mdot) / (1.0 + float(r.OF))
+    mdot_o = float(r.mdot) - mdot_f
+    tank = injector_readouts(Pc=_x().Pc, chi_f=_x().dp_f_frac, chi_o=_x().dp_o_frac,
+                             D_pintle=jnp.asarray(m.pintle_diameter),
+                             mdot_fuel=jnp.asarray(mdot_f), mdot_ox=jnp.asarray(mdot_o),
+                             mission=m)
+    assert float(r.injector.v_fuel) > float(tank.v_fuel)
+    assert float(r.injector.area_fuel) > float(tank.area_fuel)
+    assert float(r.injector.momentum_ratio) > float(tank.momentum_ratio)
+    mc = MissionSpec(coolant_property_table="constant")
+    rc = solve_engine(_x(), mc)
+    assert float(rc.diagnostics["injector_fuel_density"]) == mc.rho_fuel
+    assert "coolant_T_pc_ref" not in rc.diagnostics
+    assert float(rc.constraints["coolant_wall_subcritical_margin"]) == 1.0
+
+
+def test_engine_reports_coolant_wall_subcritical_row_and_diagnostics():
+    m = MissionSpec()
+    r = solve_engine(_x(), m)
+    marg = float(r.constraints["coolant_wall_subcritical_margin"])
+    T_ref = float(r.diagnostics["coolant_T_pc_ref"])
+    assert T_ref == pytest.approx(float(coolant_surfaces_for(m).pseudo_critical_temperature(
+        _x().Pc * (1.0 + _x().dp_f_frac))), rel=1e-14)
+    assert marg * 100.0 == pytest.approx(
+        float(r.diagnostics["coolant_wall_subcritical_margin_K"]), rel=1e-14)
+    assert marg * 100.0 <= T_ref - float(jnp.max(r.cooling.T_wc)) + 1e-9
+    assert float(r.diagnostics["coolant_wall_Tc_literature_margin"]) == pytest.approx(
+        677.0 - float(jnp.max(r.cooling.T_wc)), rel=1e-12)
+    assert float(r.diagnostics["coolant_reynolds_min_vs_sieder_tate_range"]) == pytest.approx(
+        float(jnp.min(r.cooling.reynolds)) / 1.0e4, rel=1e-14)
+    assert r.cooling.coolant_correlation_id == "sp125_eq4_23_rp1"

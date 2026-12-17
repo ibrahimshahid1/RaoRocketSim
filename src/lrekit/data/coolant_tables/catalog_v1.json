@@ -1,0 +1,25 @@
+{
+ "schema": "raosim.coolant-property-catalog.v1",
+ "tables": {
+  "rp1": {
+   "content_sha256": "7a91940d60137ed09089dd39c2174f5a6cadf9cf8505cb09cf10c935b946ef32",
+   "domain": {
+    "T_K": [
+     270.0,
+     800.0
+    ],
+    "p_Pa": [
+     2300000.0,
+     20000000.0
+    ]
+   },
+   "file": "rp1_coolant_interim_v1.npz",
+   "file_sha256": "ab854157cb6cbefbe0f39d8263af7553811f9df751a532ee601e06ac24c1b26f",
+   "label": "derived_interim (ECS n-dodecane, Huber-2009 constants, NIST-calibrated); NOT the Huber 2009 multi-fluid model",
+   "metadata": "rp1_coolant_interim_v1.json",
+   "schema": "raosim.coolant-property-table.v1",
+   "source_class": "derived_interim",
+   "table_id": "rp1_coolant_interim_v1"
+  }
+ }
+}

@@ -1,0 +1,187 @@
+{
+ "manifest_schema_version": 2,
+ "catalog_version": "2026-12-14",
+ "table_format": "raosim.chamber-property-table.v2",
+ "generator": "scripts/generate_chamber_tables.py",
+ "tables": [
+  {
+   "propellant": "LOX/RP-1",
+   "pair": {
+    "oxidizer": "LOX",
+    "fuel": "RP-1"
+   },
+   "resource": "lox_rp1_chamber_v2.npz",
+   "metadata_resource": "lox_rp1_chamber_v2.json",
+   "domain": {
+    "Pc_Pa": {
+     "min": 1000000.0,
+     "max": 8000000.0
+    },
+    "OF": {
+     "min": 1.6,
+     "max": 3.4
+    }
+   },
+   "grid": {
+    "Pc_nodes": 13,
+    "OF_nodes": 17
+   },
+   "table": {
+    "schema": "raosim.chamber-property-table.v2",
+    "schema_version": 2,
+    "thermochemistry_mode": "frozen_chamber",
+    "gamma_definition": "frozen_chamber_cp_over_cv",
+    "content_sha256": "af0d4b59ce653919f89100d67bf564056ebf60db92d2b1f056e8ea0bf6361fa5",
+    "file_sha256": "26cffcf729bc2d2741cd082bf126e4af5b5db14a524a525f4bfa52f88fa0b3f1"
+   },
+   "generator": {
+    "tool": "cea",
+    "version": "3.3.4",
+    "script_sha256": "af3a30f4ffd2d8b4e71bf334793212b108bf419c2c8fe0f033a482e0fc7e2a85"
+   },
+   "validation": {
+    "status": "passed",
+    "gate": "ibr54_heldout_values_and_cea_fd_gradients",
+    "holdout_points": 400,
+    "worst_holdout_relative_error": 2.318627940404297e-05,
+    "worst_gradient_ratio": 0.006635136163759555
+   }
+  },
+  {
+   "propellant": "LOX/LCH4",
+   "pair": {
+    "oxidizer": "LOX",
+    "fuel": "LCH4"
+   },
+   "resource": "lox_lch4_chamber_v2.npz",
+   "metadata_resource": "lox_lch4_chamber_v2.json",
+   "domain": {
+    "Pc_Pa": {
+     "min": 1000000.0,
+     "max": 8000000.0
+    },
+    "OF": {
+     "min": 2.2,
+     "max": 4.4
+    }
+   },
+   "grid": {
+    "Pc_nodes": 13,
+    "OF_nodes": 17
+   },
+   "table": {
+    "schema": "raosim.chamber-property-table.v2",
+    "schema_version": 2,
+    "thermochemistry_mode": "frozen_chamber",
+    "gamma_definition": "frozen_chamber_cp_over_cv",
+    "content_sha256": "f6ebc27ce244b9ead65d671b8c5e1b522de0f8abd8297a3d7aafafdfca48e69c",
+    "file_sha256": "8e048a6de7c1f7171cb1265d4451c803c436c38113104dfbaee4b77024856258"
+   },
+   "generator": {
+    "tool": "cea",
+    "version": "3.3.4",
+    "script_sha256": "af3a30f4ffd2d8b4e71bf334793212b108bf419c2c8fe0f033a482e0fc7e2a85"
+   },
+   "validation": {
+    "status": "passed",
+    "gate": "ibr54_heldout_values_and_cea_fd_gradients",
+    "holdout_points": 400,
+    "worst_holdout_relative_error": 8.087742979057891e-06,
+    "worst_gradient_ratio": 0.002696087096784618
+   }
+  },
+  {
+   "propellant": "LOX/LH2",
+   "pair": {
+    "oxidizer": "LOX",
+    "fuel": "LH2"
+   },
+   "resource": "lox_lh2_chamber_v2.npz",
+   "metadata_resource": "lox_lh2_chamber_v2.json",
+   "domain": {
+    "Pc_Pa": {
+     "min": 1000000.0,
+     "max": 8000000.0
+    },
+    "OF": {
+     "min": 3.5,
+     "max": 8.0
+    }
+   },
+   "grid": {
+    "Pc_nodes": 13,
+    "OF_nodes": 17
+   },
+   "table": {
+    "schema": "raosim.chamber-property-table.v2",
+    "schema_version": 2,
+    "thermochemistry_mode": "frozen_chamber",
+    "gamma_definition": "frozen_chamber_cp_over_cv",
+    "content_sha256": "5e95b03ddcff04cdfd6bd3f8824220eb67cf7c17246f5b90ba6a0f20f03faa09",
+    "file_sha256": "f646c46c12af878eabefd378c9def41dd111387ccacbb67ee9842f44f89eb343"
+   },
+   "generator": {
+    "tool": "cea",
+    "version": "3.3.4",
+    "script_sha256": "af3a30f4ffd2d8b4e71bf334793212b108bf419c2c8fe0f033a482e0fc7e2a85"
+   },
+   "validation": {
+    "status": "passed",
+    "gate": "ibr54_heldout_values_and_cea_fd_gradients",
+    "holdout_points": 400,
+    "worst_holdout_relative_error": 6.219801679749037e-06,
+    "worst_gradient_ratio": 0.002237438608317215
+   }
+  },
+  {
+   "propellant": "N2O4/MMH",
+   "pair": {
+    "oxidizer": "N2O4",
+    "fuel": "MMH"
+   },
+   "resource": "n2o4_mmh_chamber_v2.npz",
+   "metadata_resource": "n2o4_mmh_chamber_v2.json",
+   "domain": {
+    "Pc_Pa": {
+     "min": 1000000.0,
+     "max": 8000000.0
+    },
+    "OF": {
+     "min": 1.3,
+     "max": 2.8
+    }
+   },
+   "grid": {
+    "Pc_nodes": 13,
+    "OF_nodes": 17
+   },
+   "table": {
+    "schema": "raosim.chamber-property-table.v2",
+    "schema_version": 2,
+    "thermochemistry_mode": "frozen_chamber",
+    "gamma_definition": "frozen_chamber_cp_over_cv",
+    "content_sha256": "9e349648b30bf7d1a36f2f26c6c26c84d4de26cfaee4fadd55b41dfcd08d04b9",
+    "file_sha256": "1cc34e8d25f38689c79a46650980ba2429324ea5e779b867e369a389730d2001"
+   },
+   "generator": {
+    "tool": "cea",
+    "version": "3.3.4",
+    "script_sha256": "af3a30f4ffd2d8b4e71bf334793212b108bf419c2c8fe0f033a482e0fc7e2a85"
+   },
+   "validation": {
+    "status": "passed",
+    "gate": "ibr54_heldout_values_and_cea_fd_gradients",
+    "holdout_points": 400,
+    "worst_holdout_relative_error": 3.755230914254574e-06,
+    "worst_gradient_ratio": 0.01834475634359743
+   }
+  }
+ ],
+ "blocked_pairs": [
+  {
+   "propellant": "N2O/Ethanol",
+   "status": "blocked_state_selection",
+   "reason": "NASA CEA thermo.inp carries N2O only as the 298.15 K gas (Gurvich 1989); there is no N2O(L) reactant entry, so the oxidizer inlet state must be selected and documented before a production table can be generated. Use chamber_property_table='constant' with labelled constants."
+  }
+ ]
+}

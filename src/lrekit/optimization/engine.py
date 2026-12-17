@@ -48,7 +48,7 @@ import optimistix as optx
 from lrekit.numerics.jax import thermal as jt
 from lrekit.numerics.jax.primitives import isentropic_pressure_ratio, mach_from_area_ratio
 from lrekit.optimization.assembly import StateScales
-from lrekit.optimization.properties import ChamberSurfaces, constant_chamber_surfaces
+from lrekit.optimization.properties import ChamberSurfaces
 from lrekit.optimization.schema import DesignVector, MissionSpec
 from lrekit.optimization.grid import chamber_barrel_length, GridTopology
 from lrekit.optimization.nozzle import (
@@ -57,9 +57,11 @@ from lrekit.optimization.nozzle import (
     evaluate_contour,
 )
 from lrekit.optimization.cooling import (
-    solve_cooling, CoolingMarch, film_cooling_efficiency,
+    COOLANT_WALL_MARGIN_SCALE_K, solve_cooling, CoolingMarch,
+    film_cooling_efficiency,
 )
 from lrekit.optimization.injector import injector_readouts, InjectorReadout
+from lrekit.optimization.coolant_properties import coolant_surfaces_for
 from lrekit.optimization.pintle import (
     INERT_MARGIN,
     PintleComponent,
@@ -76,6 +78,7 @@ from lrekit.optimization.structures import (
     rib_supported_liner_buckling_screen,
 )
 from lrekit.optimization.coolant_htd import htd_is_applicable
+from lrekit.core.coolants import SIEDER_TATE_RE_MIN
 from lrekit.optimization.propellants import get_propellant
 
 Array = jnp.ndarray
@@ -260,23 +263,17 @@ class EngineResult:
 
 
 def chamber_surfaces_for(mission: MissionSpec) -> ChamberSurfaces:
-    """Resolve the property surfaces for a mission (Phase 2).
+    """Resolve the chamber property surfaces a mission selects (IBR-54).
 
-    If ``mission.cea_table_path`` points at a saved CEA sampling (produced
-    host-side by ``scripts/sample_cea_surface.py``), the C¹ (P_c, O/F) surfaces
-    are loaded from it, and O/F becomes a *physically meaningful* lever (γ, T_c
-    and hence c* vary with mixture ratio).  Otherwise the constant fallback is
-    used — correct for a fixed O/F, but flat in O/F, and its provenance says so.
+    ``mission.cea_table_path`` is ``"catalog"`` (default: the packaged NASA
+    CEA v2 table, frozen-chamber baseline), a v2 table path, or the explicit
+    ``"constant"`` screening mode (flat surfaces from the mission's labelled
+    constants).  O/F is a physically meaningful lever only with a table and an
+    unpinned O/F.  See :func:`lrekit.optimization.properties.surfaces_for_mission`.
     """
-    if mission.cea_table_path:
-        from lrekit.optimization.properties import load_chamber_surfaces
-        return load_chamber_surfaces(
-            mission.cea_table_path,
-            expected_propellant=mission.propellant_name,
-            require_of_dependence=not mission.of_is_pinned,
-        )
-    return constant_chamber_surfaces(gamma=mission.gamma, Tc=mission.Tc,
-                                     R_gas=mission.R_gas)
+    from lrekit.optimization.properties import surfaces_for_mission
+
+    return surfaces_for_mission(mission)
 
 
 def solve_engine(x: DesignVector, mission: MissionSpec, *,
@@ -342,8 +339,14 @@ def solve_engine(x: DesignVector, mission: MissionSpec, *,
     # total fuel through it double-counts film and overstates heat capacity.
     mdot_film = mdot_f * x.film_frac
     mdot_cool = mission.cooling_fraction * (mdot_f - mdot_film)
+    # Bartz/recovery gas transport and the core gas constant from the same
+    # chamber surfaces (contract item 2): CEA frozen cp/Pr/mu of the v2 table,
+    # or the labelled SP-125 estimates in constant mode.
+    gas = surfaces.transport(Pc, of)
     T_wg, cooling = solve_cooling(grid, Pc=Pc, gamma=gamma, Tc=Tc,
                                   c_star_del=cstar_del, mdot_cool=mdot_cool,
+                                  gas_cp=gas.cp, gas_Pr=gas.Pr, gas_mu=gas.mu,
+                                  gas_R=surfaces.R_gas(Pc, of),
                                   mission=mission, channel_width=x.channel_width,
                                   channel_height=x.channel_height,
                                   film_frac=x.film_frac, mdot_film=mdot_film,
@@ -354,10 +357,26 @@ def solve_engine(x: DesignVector, mission: MissionSpec, *,
     dp_regen = cooling.dp_total
 
     # --- injector ---------------------------------------------------------- #
+    # The MDO jacket is fuel-cooled, so the fuel reaches the injector at the
+    # jacket-outlet state.  With a coolant property table the injector
+    # metering uses that density, rho(T_coolant_exit, p_jacket_outlet)
+    # (IBR-54 round 3); the pump/suction keep the tank density.  Constant
+    # mode keeps mission.rho_fuel (unchanged).  The bypass branch of a
+    # cooling_fraction < 1 jacket is not mixed in (default 1.0).  With the
+    # optional eta_c* feedback (couple_eta_cstar, default off) the injector
+    # is evaluated inside the outer (Rt, mdot) root, before the cooling solve
+    # exists, so that mode keeps the tank density for a self-consistent
+    # fixed point.
+    coolant_surfaces = coolant_surfaces_for(mission)
+    if coolant_surfaces is not None and not couple_eta_cstar:
+        rho_fuel_injector = coolant_surfaces.rho(
+            cooling.T_coolant_exit, Pc * (1.0 + x.dp_f_frac))
+    else:
+        rho_fuel_injector = None
     injector = injector_readouts(
         Pc=Pc, chi_f=x.dp_f_frac, chi_o=x.dp_o_frac, D_pintle=x.D_pintle,
         mdot_fuel=mdot_f, mdot_ox=mdot_o, mission=mission,
-        t_post=x.t_post, D_cg=x.D_cg)
+        t_post=x.t_post, D_cg=x.D_cg, rho_fuel=rho_fuel_injector)
     # The pintle as a hardware component: post (and valve rod) mass, post
     # pressure screen, Son opening over the throttle range, and fits.
     pintle = pintle_component(
@@ -583,6 +602,13 @@ def solve_engine(x: DesignVector, mission: MissionSpec, *,
         # normalized min gives exactly zero at a sampled boundary (no log-sum-
         # exp bias that turns a valid boundary point into a small violation).
         "property_domain_margin": surfaces.domain_margin(Pc, of),
+        # The coolant (T, p) property-table box (contract item 3; inert 1.0
+        # for a constant-property coolant).
+        "coolant_property_domain_margin": cooling.coolant_property_margin,
+        # Sieder-Tate validity: smooth-max coolant-side wall below the coolant
+        # pseudo-critical temperature at the jacket property pressure, /100 K
+        # (IBR-54 round 3; inert 1.0 for a constant-property coolant).
+        "coolant_wall_subcritical_margin": cooling.coolant_wall_subcritical_margin,
         "chart_domain_margin": -_smooth_max(chart_scale, 40.0),
         "wall_monotonic_margin": grid.wall_monotonic_margin,
         # The chamber barrel must have non-negative length.  SP-125 defines the
@@ -668,6 +694,32 @@ def solve_engine(x: DesignVector, mission: MissionSpec, *,
     # reported diagnostics (NOT constraints — the coolant-Mach margin is ~173x,
     # so constraining it would only add a dead Jacobian column, §10.4)
     diagnostics = {
+        # IBR-54 coolant variable-property state (contract item 3).
+        "coolant_mu_wall_clamped_count": cooling.mu_wall_clamped_count,
+        "coolant_property_pressure_spread": cooling.property_pressure_spread,
+        "coolant_reynolds_min": jnp.min(cooling.reynolds),
+        "coolant_mu_bulk_min": jnp.min(cooling.mu_bulk),
+        "coolant_mu_wall_max": jnp.max(cooling.mu_wall),
+        "coolant_density_min": jnp.min(cooling.coolant_density),
+        "coolant_cp_max": jnp.max(cooling.coolant_cp),
+        # Fuel density at the injector (jacket outlet with a coolant table;
+        # the tank value mission.rho_fuel otherwise).
+        "injector_fuel_density": (
+            rho_fuel_injector if rho_fuel_injector is not None
+            else jnp.asarray(mission.rho_fuel, dtype=jnp.float64)),
+        # Minimum station Reynolds number relative to the range the coolant
+        # correlation is used in (report-only).  Re >= 1e4 is the turbulent
+        # range commonly quoted for Sieder-Tate (Sieder & Tate 1936; the
+        # traditional screen warns below it) -- source not page-verified
+        # here (verified_on_page = false).
+        "coolant_reynolds_min_vs_sieder_tate_range": (
+            jnp.min(cooling.reynolds) / SIEDER_TATE_RE_MIN),
+        # Chamber gas state used by Bartz (frozen transport) and diagnostics.
+        "gas_cp": gas.cp,
+        "gas_Pr": gas.Pr,
+        "gas_mu": gas.mu,
+        "gamma_eq_diagnostic": surfaces.gamma_eq(Pc, of),
+        "c_star_eq_diagnostic": surfaces.c_star_eq(Pc, of),
         "coolant_mach": cooling.coolant_mach,
         "coolant_mach_limit": jnp.asarray(0.35),
         "coolant_velocity": cooling.coolant_velocity,
@@ -704,6 +756,17 @@ def solve_engine(x: DesignVector, mission: MissionSpec, *,
         "pintle_module_diameter": pintle.module_diameter,
         "pintle_chamber_diameter": pintle.chamber_diameter,
     }
+    if cooling.coolant_table_backed:
+        # The pseudo-critical line is a property of the coolant table, so
+        # these keys exist only for a table-backed coolant (no placeholder
+        # numbers in constant mode).  coolant_T_pc_ref is the reference of
+        # the hard coolant_wall_subcritical row [K]; the literature-Tc margin
+        # (Tc_lit - max T_wc) is report-only [K].
+        diagnostics["coolant_T_pc_ref"] = cooling.T_pc_ref
+        diagnostics["coolant_wall_Tc_literature_margin"] = (
+            cooling.coolant_wall_Tc_literature_margin)
+        diagnostics["coolant_wall_subcritical_margin_K"] = (
+            cooling.coolant_wall_subcritical_margin * COOLANT_WALL_MARGIN_SCALE_K)
 
     return EngineResult(
         Rt=Rt, mdot=mdot, T_wg=T_wg, eta_cstar=eta_cs, Cf_ideal=Cf_ideal,

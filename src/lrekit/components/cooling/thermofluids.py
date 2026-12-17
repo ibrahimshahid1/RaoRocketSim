@@ -25,6 +25,51 @@ _COOLPROP_NAMES = {
 }
 
 
+#: Status string of a successful packaged-table evaluation.
+TABLE_STATUS = "sampled_property_table_evaluated"
+#: Prefix of the backend id reported for the packaged RP-1 table.
+RP1_TABLE_BACKEND_PREFIX = "lrekit_rp1_table"
+REAL_FLUID_BACKENDS = frozenset({"auto", "coolprop", "constant", "table"})
+
+
+def coolant_has_property_table(coolant: str | None) -> bool:
+    """True if a hash-pinned packaged property table exists for ``coolant``."""
+    from lrekit.components.cooling.coolant_table import packaged_coolants
+    return canonical_coolant_name(coolant) in packaged_coolants()
+
+
+def _table_coolant_state(name: str, T: np.ndarray, P: np.ndarray) -> dict:
+    """Packaged sampled-table state (RP-1 interim table).  Points outside
+    the table box are clamped for finiteness and COUNTED in the status."""
+    # Deferred: the evaluator builds the shared JAX/NumPy spline once.
+    from lrekit.optimization.coolant_properties import evaluate_coolant_state
+
+    st = evaluate_coolant_state(name, T, P)
+    prefix = RP1_TABLE_BACKEND_PREFIX if name == "rp1" else f"lrekit_{name}_table"
+    backend = f"{prefix}:{st['content_sha256'][:12]}"
+    rho, cp, mu, k = (np.asarray(st[f], dtype=float) for f in ("rho", "cp", "mu", "k"))
+    return {
+        "available": True,
+        "status": (TABLE_STATUS if st["status"] == "ok"
+                   else f"{TABLE_STATUS}_with_{st['clamped_count']}_points_clamped"),
+        "backend": backend,
+        "fluid": name,
+        "temperature": T,
+        "pressure": P,
+        "rho": rho, "mu": mu, "k": k, "cp": cp,
+        "w": np.asarray(st["w"], dtype=float),
+        "Pr": mu * cp / k,
+        "clamped_count": int(st["clamped_count"]),
+        "content_sha256": st["content_sha256"],
+        "file_sha256": st["file_sha256"],
+        "source_class": st.get("source_class", ""),
+        "reference": ("lrekit rp1_coolant_interim_v1: ECS on CoolProp n-dodecane "
+                      "scaled to Huber et al. (2009) RP-1 constants, calibrated to "
+                      "NIST data (Outcalt 2009; NISTIR 6646); derived_interim, NOT "
+                      "the Huber 2009 surrogate"),
+    }
+
+
 def real_fluid_coolant_state(
     coolant: str,
     temperature,
@@ -32,12 +77,18 @@ def real_fluid_coolant_state(
     *,
     backend: str = "auto",
 ) -> dict:
-    """Return station-wise real-fluid properties using CoolProp.
+    """Return station-wise real-fluid properties.
 
-    ``backend="auto"`` uses CoolProp when installed for methane or hydrogen
-    and otherwise returns an explicit unavailable status.  No constant-
-    property values are invented here; the caller owns any screening
-    fallback.
+    * ``"auto"``: the packaged sampled property table for a coolant that has
+      one (RP-1), else CoolProp when installed for methane, hydrogen or
+      nitrogen, else an explicit unavailable status;
+    * ``"table"``: the packaged table (``ValueError`` if the coolant has none);
+    * ``"coolprop"``: CoolProp only;
+    * ``"constant"``: unavailable (the caller uses its labelled constants).
+
+    No constant-property values are invented here; the caller owns any
+    screening fallback.  Table evaluations report backend
+    ``lrekit_rp1_table:<sha12>`` and a status that counts clamped points.
     """
     name = canonical_coolant_name(coolant)
     fluid = _COOLPROP_NAMES.get(name)
@@ -45,14 +96,19 @@ def real_fluid_coolant_state(
         np.asarray(temperature, dtype=float),
         np.asarray(pressure, dtype=float),
     )
-    if backend not in {"auto", "coolprop", "constant"}:
-        raise ValueError("real-fluid backend must be auto, coolprop, or constant")
+    if backend not in REAL_FLUID_BACKENDS:
+        raise ValueError(
+            "real-fluid backend must be auto, table, coolprop, or constant")
     if backend == "constant":
         return {
             "available": False,
             "status": "constant_property_backend_requested",
             "backend": "constant",
         }
+    if backend in {"auto", "table"} and coolant_has_property_table(name):
+        return _table_coolant_state(name, T, P)
+    if backend == "table":
+        raise ValueError(f"no packaged coolant property table for {name!r}")
     if fluid is None:
         return {
             "available": False,

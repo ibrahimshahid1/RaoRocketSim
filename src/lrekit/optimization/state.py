@@ -63,7 +63,10 @@ Array = jax.Array
 
 # v3: the design contract gained the pintle variables ``t_post`` and ``D_cg``
 # (13 values) and the mass vector gained the pintle component rows.
-ENGINE_STATE_SCHEMA_VERSION = 3
+# v4 (IBR-54): ThermalState retains the station film effectiveness
+# ``eta_film`` and the film inlet temperature ``T_film_in``; InjectorState
+# retains the injector-inlet ``fuel_density``.
+ENGINE_STATE_SCHEMA_VERSION = 4
 
 
 def _digest_words(digest: bytes) -> tuple[int, ...]:
@@ -88,48 +91,43 @@ def mission_fingerprint_words(mission: MissionSpec) -> tuple[int, ...]:
     return _digest_words(hashlib.sha256(payload).digest())
 
 
-def surface_fingerprint_words(surfaces: ChamberSurfaces) -> tuple[int, ...]:
-    """Hash every value that defines the chamber-property evaluator.
+#: Identity fields of a ChamberSurfaces bundle hashed with its spline arrays.
+#: Paths and provenance text are excluded on purpose: byte-identical tables
+#: copied to different paths are the same physical evaluator.
+_SURFACE_IDENTITY_FIELDS = (
+    "domain_policy", "propellant", "oxidizer", "fuel", "thermochemistry_mode",
+    "gamma_definition", "of_convention", "units_json", "schema_version",
+    "interpolator_version", "content_sha256", "source_class", "constant_source",
+)
 
-    ``PropertySurface2D.__call__`` consumes the two grids plus ``Z``, ``Zx``,
-    and ``Zy``.  Hashing only aggregate moments of ``Z`` allowed different
-    grids or derivative fields to collide.  This host-side fingerprint covers
-    the exact canonical float64 bytes, shapes, surface names, and bundle
-    content metadata.  File paths/provenance are intentionally excluded: two
-    byte-identical tables copied to different paths are the same physical
-    evaluator identity.  The resulting eight words are embedded as ordinary
-    numerical constants in the pure-JAX state.
+
+def surface_fingerprint_words(surfaces: ChamberSurfaces) -> tuple[int, ...]:
+    """Hash every value that defines the chamber-property evaluator (v2).
+
+    The v2 surfaces are one :class:`~lrekit.optimization.spline_table
+    .TensorSpline2D` over all chamber fields; its exact float64 node vectors
+    (physical and transformed), node values and per-cell coefficients, its
+    method/transform identity and the bundle identity metadata are hashed.
+    File paths/provenance are excluded.  The tag is
+    ``raosim.ChamberSurfaces.fingerprint.v2`` (v1 hashed the retired PCHIP
+    gamma/Tc/R_gas surfaces; its tag is left untouched and no longer used).
 
     ``surfaces`` is a static host object (normally captured by the jitted solve
     closure), never a traced argument.
     """
 
     digest = hashlib.sha256()
-    digest.update(b"raosim.ChamberSurfaces.fingerprint.v1\0")
-    for label, surface in (
-        ("gamma", surfaces.gamma),
-        ("Tc", surfaces.Tc),
-        ("R_gas", surfaces.R_gas),
-    ):
-        digest.update(label.encode("utf-8") + b"\0")
-        digest.update(str(surface.name).encode("utf-8") + b"\0")
-        for field_name in ("xg", "yg", "Z", "Zx", "Zy"):
-            array = np.ascontiguousarray(
-                np.asarray(getattr(surface, field_name), dtype="<f8")
-            )
-            digest.update(field_name.encode("utf-8") + b"\0")
-            digest.update(
-                json.dumps(
-                    array.shape, separators=(",", ":")
-                ).encode("ascii")
-            )
-            digest.update(b"\0")
-            digest.update(array.tobytes(order="C"))
-    for name in (
-        "domain_policy", "oxidizer", "fuel", "thermochemistry_mode",
-        "of_convention", "units_json", "schema_version",
-        "interpolator_version", "content_sha256",
-    ):
+    digest.update(b"raosim.ChamberSurfaces.fingerprint.v2\0")
+    table = surfaces.table
+    digest.update(json.dumps(table.identity(), sort_keys=True,
+                             separators=(",", ":")).encode("utf-8") + b"\0")
+    for field_name, raw in table.fingerprint_arrays().items():
+        array = np.ascontiguousarray(np.asarray(raw, dtype="<f8"))
+        digest.update(field_name.encode("utf-8") + b"\0")
+        digest.update(json.dumps(array.shape, separators=(",", ":")).encode("ascii"))
+        digest.update(b"\0")
+        digest.update(array.tobytes(order="C"))
+    for name in _SURFACE_IDENTITY_FIELDS:
         digest.update(name.encode("utf-8") + b"\0")
         digest.update(str(getattr(surfaces, name, "")).encode("utf-8") + b"\0")
     return _digest_words(digest.digest())
@@ -138,42 +136,21 @@ def surface_fingerprint_words(surfaces: ChamberSurfaces) -> tuple[int, ...]:
 def surface_signature(surfaces: ChamberSurfaces) -> Array:
     """Return a JIT-safe, fixed-shape fingerprint of the complete evaluator.
 
-    Surface arrays created while tracing are JAX tracers and therefore cannot
-    be copied into Python for ``hashlib``.  This uses an order-sensitive
-    SplitMix64-style reduction over every float64 bit pattern, with eight
-    independent lanes seeded by a SHA-256 digest of names, shapes, and
-    provenance.  Eager and jitted solves consequently carry the same signature.
+    An order-sensitive SplitMix64-style reduction over every float64 bit
+    pattern of the spline arrays, with eight independent lanes seeded by a
+    SHA-256 digest of names, shapes and identity metadata.  Eager and jitted
+    solves carry the same signature.
     """
 
-    surface_items = (
-        ("gamma", surfaces.gamma),
-        ("Tc", surfaces.Tc),
-        ("R_gas", surfaces.R_gas),
-    )
+    table = surfaces.table
+    arrays = table.fingerprint_arrays()
     metadata = {
-        "version": 1,
+        "version": 2,
         "identity": {
-            name: str(getattr(surfaces, name, ""))
-            for name in (
-                "domain_policy", "oxidizer", "fuel", "thermochemistry_mode",
-                "of_convention", "units_json", "schema_version",
-                "interpolator_version", "content_sha256",
-            )
+            name: str(getattr(surfaces, name, "")) for name in _SURFACE_IDENTITY_FIELDS
         },
-        "surfaces": [
-            {
-                "label": label,
-                "name": str(surface.name),
-                "shapes": {
-                    field_name: tuple(
-                        int(size)
-                        for size in getattr(surface, field_name).shape
-                    )
-                    for field_name in ("xg", "yg", "Z", "Zx", "Zy")
-                },
-            }
-            for label, surface in surface_items
-        ],
+        "table": table.identity(),
+        "shapes": {name: [int(n) for n in np.shape(value)] for name, value in arrays.items()},
     }
     seed_words = _digest_words(
         hashlib.sha256(
@@ -187,35 +164,32 @@ def surface_signature(surfaces: ChamberSurfaces) -> Array:
     mix_a = jnp.asarray(0xBF58476D1CE4E5B9, dtype=jnp.uint64)
     mix_b = jnp.asarray(0x94D049BB133111EB, dtype=jnp.uint64)
     field_index = 0
-    for _, surface in surface_items:
-        for field_name in ("xg", "yg", "Z", "Zx", "Zy"):
-            values = jnp.asarray(
-                getattr(surface, field_name), dtype=jnp.float64
-            ).reshape(-1)
-            bits = jax.lax.bitcast_convert_type(
-                values, jnp.uint64
+    for raw in arrays.values():
+        values = jnp.asarray(raw, dtype=jnp.float64).reshape(-1)
+        bits = jax.lax.bitcast_convert_type(
+            values, jnp.uint64
+        )
+        positions = jnp.arange(
+            1, values.size + 1, dtype=jnp.uint64
+        )
+        for lane_index in range(8):
+            lane_seed = golden * jnp.asarray(
+                1 + lane_index + 8 * field_index,
+                dtype=jnp.uint64,
             )
-            positions = jnp.arange(
-                1, values.size + 1, dtype=jnp.uint64
+            mixed = bits ^ (positions * golden) ^ lane_seed
+            mixed = (mixed ^ (mixed >> 30)) * mix_a
+            mixed = (mixed ^ (mixed >> 27)) * mix_b
+            mixed = mixed ^ (mixed >> 31)
+            folded = jnp.sum(mixed, dtype=jnp.uint64)
+            word = jnp.asarray(
+                folded ^ (folded >> 32), dtype=jnp.uint32
             )
-            for lane_index in range(8):
-                lane_seed = golden * jnp.asarray(
-                    1 + lane_index + 8 * field_index,
-                    dtype=jnp.uint64,
-                )
-                mixed = bits ^ (positions * golden) ^ lane_seed
-                mixed = (mixed ^ (mixed >> 30)) * mix_a
-                mixed = (mixed ^ (mixed >> 27)) * mix_b
-                mixed = mixed ^ (mixed >> 31)
-                folded = jnp.sum(mixed, dtype=jnp.uint64)
-                word = jnp.asarray(
-                    folded ^ (folded >> 32), dtype=jnp.uint32
-                )
-                lanes = lanes.at[lane_index].set(
-                    (lanes[lane_index] ^ word)
-                    * jnp.asarray(16777619, dtype=jnp.uint32)
-                )
-            field_index += 1
+            lanes = lanes.at[lane_index].set(
+                (lanes[lane_index] ^ word)
+                * jnp.asarray(16777619, dtype=jnp.uint32)
+            )
+        field_index += 1
     return lanes
 
 
@@ -360,6 +334,15 @@ class ThermalState(NamedTuple):
     residual_max: Array
     solver_converged: Array
     finite: Array
+    # Adiabatic film effectiveness applied at each station and the film inlet
+    # temperature, T_aw,eff = T_aw - eta_film (T_aw - T_film_in).  Retained so
+    # the traditional re-evaluation can consume the same film-protected wall
+    # (schema v4, IBR-54) instead of running with no film model at all.
+    eta_film: Array
+    T_film_in: Array
+    # Optional evidence, captured from the archive used by the march.
+    # Older states do not carry this value.
+    coolant_table_file_signature: Array | None = None
 
 
 class InjectorState(NamedTuple):
@@ -380,6 +363,10 @@ class InjectorState(NamedTuple):
     branch_consistency: Array
     chug_margin_fuel: Array
     chug_margin_oxidizer: Array
+    # Fuel density at the injector inlet [kg/m^3] used by the metering
+    # equations: the coolant-table density at the jacket outlet for a
+    # table-backed regen fuel, mission.rho_fuel otherwise (schema v4).
+    fuel_density: Array
 
 
 class PumpStreamState(NamedTuple):
@@ -695,6 +682,14 @@ def engine_state_from_result(
         residual_max=cool.solver_residual_max,
         solver_converged=cool.solver_converged,
         finite=cool.finite,
+        eta_film=cool.eta_film,
+        T_film_in=cool.T_film_in,
+        coolant_table_file_signature=(
+            None if cool.coolant_table_file_sha256 is None else jnp.asarray(
+                _digest_words(bytes.fromhex(cool.coolant_table_file_sha256)),
+                dtype=jnp.uint32,
+            )
+        ),
     )
 
     inj = result.injector
@@ -716,6 +711,8 @@ def engine_state_from_result(
         branch_consistency=inj.branch_consistency,
         chug_margin_fuel=inj.chug_margin_fuel,
         chug_margin_oxidizer=inj.chug_margin_ox,
+        fuel_density=jnp.asarray(
+            result.diagnostics["injector_fuel_density"], dtype=jnp.float64),
     )
 
     fuel_pump = _pump_state(result.feed.fuel, result.dp_rise_fuel)

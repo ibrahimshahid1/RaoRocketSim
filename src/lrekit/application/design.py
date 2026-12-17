@@ -38,7 +38,11 @@ from lrekit.core.gas_dynamics import (
     mach_from_area_ratio,
     thrust_coefficient,
 )
-from lrekit.components.injector.design import InjectorSpec, evaluate_pintle_injector
+from lrekit.components.injector.design import (
+    InjectorSpec,
+    InjectorUnsupportedState,
+    evaluate_pintle_injector,
+)
 from lrekit.assembly.interfaces import (
     resolve_bolted_interface_geometry,
     screen_injector_chamber_interface,
@@ -266,6 +270,78 @@ class CoolingSpec:
     # entrance term) or "dittus_boelter".  The gas forms are for gaseous or
     # supercritical coolants.
     coolant_heat_transfer_model: str = "sieder_tate"
+    # Optional adiabatic film-effectiveness profile pinned from a solved MDO
+    # state (IBR-54): {"x_from_throat_m": [...] (strictly increasing, m,
+    # negative upstream of the throat), "eta": [...] (0..1, same length),
+    # "film_inlet_temperature_K": float, "source": str}.  The traditional
+    # regenerative screen then applies T_aw,eff = T_aw - eta (T_aw - T_film_in)
+    # so both pipelines analyse the same film-protected wall.  It is a
+    # common-input parity handoff, NOT an independent traditional film model;
+    # it requires fuel_film_mass_flow > 0.  None keeps the film unmodelled.
+    film_effectiveness_profile: Any = None
+
+
+FILM_EFFECTIVENESS_PROFILE_KEYS = (
+    "x_from_throat_m", "eta", "film_inlet_temperature_K", "source",
+)
+
+
+def validate_film_effectiveness_profile(profile: Any) -> dict[str, Any]:
+    """Return a normalized copy of a pinned film-effectiveness profile.
+
+    Raises ``ValueError`` for anything that is not a complete, finite,
+    physically bounded profile; there is no partial or default profile.
+    """
+
+    from collections.abc import Mapping as _Mapping
+
+    if not isinstance(profile, _Mapping):
+        raise ValueError(
+            "cooling.film_effectiveness_profile must be a mapping with keys "
+            f"{FILM_EFFECTIVENESS_PROFILE_KEYS}"
+        )
+    missing = [key for key in FILM_EFFECTIVENESS_PROFILE_KEYS if key not in profile]
+    if missing:
+        raise ValueError(
+            "cooling.film_effectiveness_profile is missing " + ", ".join(missing)
+        )
+    x = np.asarray(profile["x_from_throat_m"], dtype=float).reshape(-1)
+    eta = np.asarray(profile["eta"], dtype=float).reshape(-1)
+    if x.size < 2 or x.size != eta.size:
+        raise ValueError(
+            "cooling.film_effectiveness_profile needs at least two stations "
+            "and equal-length x_from_throat_m/eta arrays"
+        )
+    if not (np.all(np.isfinite(x)) and np.all(np.isfinite(eta))):
+        raise ValueError("cooling.film_effectiveness_profile must be finite")
+    if np.any(np.diff(x) <= 0.0):
+        raise ValueError(
+            "cooling.film_effectiveness_profile x_from_throat_m must be "
+            "strictly increasing"
+        )
+    if np.any(eta < 0.0) or np.any(eta > 1.0):
+        raise ValueError(
+            "cooling.film_effectiveness_profile eta must lie in [0, 1] "
+            "(adiabatic effectiveness is a fraction)"
+        )
+    T_in = float(profile["film_inlet_temperature_K"])
+    if not (math.isfinite(T_in) and T_in > 0.0):
+        raise ValueError(
+            "cooling.film_effectiveness_profile film_inlet_temperature_K must "
+            "be finite and positive"
+        )
+    source = str(profile["source"] or "").strip()
+    if not source:
+        raise ValueError(
+            "cooling.film_effectiveness_profile source must name where the "
+            "profile came from"
+        )
+    return {
+        "x_from_throat_m": tuple(float(v) for v in x),
+        "eta": tuple(float(v) for v in eta),
+        "film_inlet_temperature_K": T_in,
+        "source": source,
+    }
 
 
 @dataclass
@@ -757,6 +833,7 @@ def design_nozzle_v2(input: DesignInput) -> ValidatedDesignResult:
         input.manufacturing.wall_thickness, prop, input.Pc,
     )
     injector_result = None
+    injector_refusal: dict[str, Any] | None = None
     spray_coupling_result = None
     if input.injector.type == "pintle":
         if mixture_ratio <= 0.0:
@@ -877,9 +954,36 @@ def design_nozzle_v2(input: DesignInput) -> ValidatedDesignResult:
             )
             warnings.extend(final_cooling_warnings)
         else:
-            injector_result = evaluate_injector_at_mass_flow(
-                performance.m_dot, prop
-            )
+            try:
+                injector_result = evaluate_injector_at_mass_flow(
+                    performance.m_dot, prop
+                )
+            except InjectorUnsupportedState as exc:
+                # The injector model has no correlation for this feed state
+                # (e.g. a regen-heated fuel past the pseudo-critical margin, or
+                # a pressure below the coolant table floor).  That is an
+                # explicit coverage gap, not a solver failure and not a design
+                # violation.  Validated/strict runs keep the hard stop; a
+                # preliminary run records a typed ``unsupported_state`` result
+                # so the report (and the MDO verdict) can say INDETERMINATE
+                # instead of discarding the whole analysis.  Only this typed
+                # refusal is caught -- any other exception still propagates.
+                if input.mode == DESIGN_MODE_VALIDATED or input.strict_gates:
+                    raise
+                injector_result = None
+                injector_refusal = {
+                    "type": "pintle",
+                    "status": "unsupported_state",
+                    "reason": str(exc),
+                    "feasible": None,
+                    "coverage": "outside_injector_model_domain",
+                }
+                warnings.append(
+                    "Pintle injector not evaluated: the injector model refused "
+                    f"the feed state ({exc}). Injector sizing, gates and the "
+                    "feed ledger are unavailable; this is a model-coverage "
+                    "gap, not a demonstrated injector failure."
+                )
         interface_resolution = _apply_pintle_interface_resolution(
             input, contour, injector_result=injector_result
         )
@@ -1102,6 +1206,8 @@ def design_nozzle_v2(input: DesignInput) -> ValidatedDesignResult:
         "injector": (
             injector_result.to_dict()
             if injector_result is not None
+            else dict(injector_refusal)
+            if injector_refusal is not None
             else {"type": "none", "status": "disabled", "feasible": True}
         ),
         "spray_cstar_coupling": (
@@ -1503,6 +1609,15 @@ def _validate_design_input(input: DesignInput) -> None:
             "fuel_film_mass_flow requires regenerative fuel cooling so the "
             "common upstream fuel stream has an explicit jacket/film split"
         )
+    film_profile = getattr(input.cooling, "film_effectiveness_profile", None)
+    if film_profile is not None:
+        validate_film_effectiveness_profile(film_profile)
+        if float(input.cooling.fuel_film_mass_flow or 0.0) <= 0.0:
+            raise ValueError(
+                "cooling.film_effectiveness_profile requires "
+                "fuel_film_mass_flow > 0: an effectiveness profile without a "
+                "film flow describes no physical film"
+            )
     if input.injector.type not in {"none", "pintle"}:
         raise ValueError("injector.type must be 'none' or 'pintle'")
     input.spray_cstar_coupling.validate()

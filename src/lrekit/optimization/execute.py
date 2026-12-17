@@ -305,6 +305,18 @@ def _requirement_coverage(job: ResolvedEngineJob,
     return tuple(rows)
 
 
+def _injector_refusal(reev: Any) -> str | None:
+    """Reason recorded by design_nozzle_v2 for a typed injector refusal."""
+
+    sections = getattr(getattr(reev, "result", None), "report_sections", None)
+    section = sections.get("injector") if isinstance(sections, Mapping) else None
+    if not isinstance(section, Mapping):
+        return None
+    if str(section.get("status", "")) != "unsupported_state":
+        return None
+    return str(section.get("reason") or "no reason recorded")
+
+
 def _model_consistency(comparison: Any) -> dict[str, Any]:
     """Expose diagnostic parity without inventing physical acceptance limits."""
     if comparison is None:
@@ -615,6 +627,14 @@ def _execute_resolved_engine_job(
         ),
         total_mass_flow=float(state.performance.mdot_total),
         eta_cstar_effective=float(state.performance.eta_cstar),
+        # Solved injector-inlet fuel density (EngineState v4); a state that
+        # does not carry one resolves to the tank density, exactly as the
+        # reevaluate handoff does for the same object.
+        fuel_injector_density=(
+            float(state.injector.fuel_density)
+            if hasattr(getattr(state, "injector", None), "fuel_density")
+            else None
+        ),
         surfaces=surfaces,
         contour_provider_id=contour_provider.provider_id,
         postsolve_contour_validator_id=(
@@ -713,6 +733,17 @@ def _execute_resolved_engine_job(
     statuses["model_consistency"] = consistency["status"]
     if consistency["status"] != "pass":
         messages.append(consistency["reason"])
+    injector_refusal = _injector_refusal(reev)
+    if injector_refusal is not None:
+        # The traditional injector model has no correlation for the solved
+        # feed state.  That is a coverage gap: the run cannot claim MET, but
+        # it is neither a solver failure nor a demonstrated violation.
+        statuses["injector_coverage"] = "unknown"
+        messages.append(
+            "injector coverage unknown: the authoritative injector model "
+            f"refused the feed state ({injector_refusal}); injector sizing, "
+            "gates and the feed ledger were not evaluated"
+        )
     if spec.objective is not None:
         objective_value, reason = _snapshot_value(snapshot, spec.objective.metric)
         statuses["objective"] = "pass" if objective_value is not None else "unknown"
