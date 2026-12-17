@@ -96,7 +96,10 @@ from lrekit.optimization.constraints import (
     constraint_metadata,
     status_from_rows,
 )
-from lrekit.optimization.nozzle import ContourProviderSelection
+from lrekit.optimization.nozzle import (
+    ContourProviderSelection,
+    provider_design_space,
+)
 from lrekit.optimization.coolant_htd import ModelCoverageError, require_htd_coverage
 from lrekit.optimization.objectives import (
     DEFAULT_MASS_OBJECTIVE,
@@ -144,8 +147,14 @@ class _OptimizationSpace:
         mission: MissionSpec,
         fixed_variables: Mapping[str, float] | None = None,
         bounds: Mapping[str, tuple[float, float]] | None = None,
+        contour_provider: ContourProviderSelection = None,
     ) -> "_OptimizationSpace":
-        physical_specs = default_design_space(mission)
+        # The provider owns its model-validity windows (the Rao BVP provider
+        # widens eps below the TOP chart's floor of 5).  None and the TOP
+        # provider return default_design_space(mission) unchanged.
+        physical_specs = provider_design_space(
+            mission, contour_provider, base=default_design_space(mission)
+        )
         physical_names = {spec.name for spec in physical_specs}
         fixed = dict(fixed_variables or {})
         requested_bounds = dict(bounds or {})
@@ -752,7 +761,9 @@ def _make_callables(
         # as the public solve.
         surfaces = chamber_surfaces_for(mission)
     policy_space = (
-        _OptimizationSpace.for_mission(mission)
+        _OptimizationSpace.for_mission(
+            mission, contour_provider=contour_provider
+        )
         if optimization_space is None else optimization_space
     )
     layout = mission.design_layout()
@@ -1294,7 +1305,9 @@ def solve_min_mass(mission: MissionSpec, isp_min: float, *,
         raise ValueError("isp_min must be a finite nonnegative number, not bool")
     n_starts = _validate_count("n_starts", n_starts, 1)
     start_seed = _validate_count("start_seed", start_seed, 0)
-    policy_space = _OptimizationSpace.for_mission(mission, fixed_variables, bounds)
+    policy_space = _OptimizationSpace.for_mission(
+        mission, fixed_variables, bounds, contour_provider=contour_provider
+    )
     # Loading here validates table schema, content identity, propellant pair and
     # meaningful O/F dependence before a path string can grant model coverage.
     surfaces = chamber_surfaces_for(mission)
@@ -1427,7 +1440,9 @@ def pareto_frontier(mission: MissionSpec, isp_grid, *,
     Configuration errors (``ValueError``, ``TypeError``, ``KeyError``,
     :class:`ModelCoverageError`) describe the whole sweep and still raise.
     """
-    policy_space = _OptimizationSpace.for_mission(mission, fixed_variables, bounds)
+    policy_space = _OptimizationSpace.for_mission(
+        mission, fixed_variables, bounds, contour_provider=contour_provider
+    )
     ss = ScaledSpace.from_specs(policy_space.free_specs)
     out: list[NLPResult] = []
     u0 = None

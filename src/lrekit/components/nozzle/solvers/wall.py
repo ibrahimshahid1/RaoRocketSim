@@ -34,6 +34,7 @@ class SplineWall:
 
         self.x_start = float(x_knots[0])
         self.x_end = float(x_knots[-1])
+        self.slope_basis = "fritsch_carlson"
 
     @staticmethod
     def _fritsch_carlson(x, y, m0, mn):
@@ -72,6 +73,41 @@ class SplineWall:
                 m[i + 1] = s * beta * delta[i]
 
         return m
+
+    @classmethod
+    def from_solved_nodes(cls, x_knots, r_knots, theta_knots) -> "SplineWall":
+        """Cubic Hermite through solved wall nodes with the SOLVED slopes.
+
+        ``theta_knots`` are the flow (= wall) angles a wall construction
+        solved at each node (e.g. a Rao BVP's B-D-E wall nodes); the knot
+        slopes are ``tan(theta)`` instead of the Fritsch-Carlson secant
+        estimate, so the interpolant carries the solved wall curvature.
+        No monotonicity limiter is applied: the solved angles are data, and
+        a Rao wall legitimately rises above theta_B just past B (IBR-53 W1).
+        """
+        x = np.asarray(x_knots, dtype=float)
+        r = np.asarray(r_knots, dtype=float)
+        th = np.asarray(theta_knots, dtype=float)
+        if x.ndim != 1 or x.shape != r.shape or x.shape != th.shape:
+            raise ValueError("x, r and theta must be 1-D arrays of equal length")
+        if x.size < 2:
+            raise ValueError("need at least two wall nodes")
+        if not (np.all(np.isfinite(x)) and np.all(np.isfinite(r))
+                and np.all(np.isfinite(th))):
+            raise ValueError("wall nodes must be finite")
+        if np.any(np.diff(x) <= 0.0):
+            raise ValueError("wall node x must be strictly increasing")
+        if np.any(np.abs(th) >= 0.5 * math.pi):
+            raise ValueError("wall angles must lie in (-90, 90) degrees")
+        wall = cls.__new__(cls)
+        wall.x_knots = x
+        wall.r_knots = r
+        wall.n = int(x.size)
+        wall.slopes = np.tan(th)
+        wall.x_start = float(x[0])
+        wall.x_end = float(x[-1])
+        wall.slope_basis = "solved_wall_angles"
+        return wall
 
     @classmethod
     def from_controls(cls, control_r: np.ndarray,

@@ -94,6 +94,21 @@ Round 4 (IBR-53 R3-P3)
   derivatives (reason ``not_converged``) unless the residual at the
   returned root is finite with max-abs <= ``ROOT_RESIDUAL_TOL``, the same
   gate ``solve_minimum_length`` applies to ``converged``.
+
+IBR-53 round 2 (S9 (b))
+-----------------------
+* ``ShootingStatic.bd_interpolation`` (static; default ``"linear"``, every
+  existing path bit-identical): ``"c1"`` solves for ``z = (theta_B, f_D)``
+  with ``f_D`` the global BD arc fraction and D placed by
+  :func:`bd_c1_locate`, the port of ``nasa.calc_mdot_bd_c1`` (cubic
+  Hermites in arc length, bracket found in-graph).  D crossing a BD node is
+  then smooth, so the segment window is replaced by the ends of BD
+  (``topology_margin_p`` binding ``"bd_end"``).  The C1 D state depends on
+  nodes ``0..seg+1`` and, through the arc fraction, on x, r of the whole
+  valid row; the parity gate of :func:`solve_shooting` covers those.  The
+  minimum-length boundary system stays linear (refuses ``"c1"``).  The
+  parity gate covers nodes ``0..seg+1`` and the displacement of D along BD
+  caused by the total-arc difference, ``f_D * |total_graph - total_host|``.
 """
 
 from __future__ import annotations
@@ -150,6 +165,17 @@ N_ROWS_BUCKET = 32
 # and added ~1.2 GB to the process (Opus A round 3, builds/ibr53/a3/
 # mdo_path_bench.log).  Frozen rows are exact no-ops in ``march_kernel``.
 ROW_ALLOCATION_THETA_B_MAX_DEG = 44.0
+# S9 (b), IBR-53 round 2: gate [m] on the displacement of the C1 D along BD
+# caused by in-graph vs host differences of the far (near-axis) BD nodes,
+# ``f_D * |total_graph - total_host|`` (numerical-method choice).  Those
+# nodes differ by ~5e-7 m at gamma 1.24 (near-axis treatment of the final
+# clamped row, module docstring Round 3), and they enter the C1 D only
+# through the total arc length; the gate admits a D displacement up to that
+# per-node difference and no more.  Measured 1.18e-7 m at eps 4.524 /
+# gamma 1.24 / L80 (5.9e-6 Rt), where the per-node gate's 1e-7 m refused
+# it; the root and FD-derivative parity checks of tests/numerics/
+# test_rao_ift_c1.py bound its consequences.
+C1_ARC_PARITY_TOL_M = 5.0e-7
 # Minimum distance [rad] from the root to the minimum-length fold for the
 # implicit derivatives to be reported as valid (numerical-method choice):
 # one kernel special-row step at the default 0.5-deg mesh (0.25 deg).  Closer
@@ -206,6 +232,13 @@ class ShootingStatic(NamedTuple):
     # kernel in every residual evaluation (exact everywhere, ~100x slower).
     prev_row: KernelRow | None = None
     prev_axis_idx: int = -1
+    # IBR-53 S9 (b): D-placement rule.  "linear": z = (theta_B, t_D) with D
+    # linear on the static segment ``seg`` (nasa.calc_mdot_bd_grid).  "c1":
+    # z = (theta_B, f_D) with f_D the global BD arc fraction and D's state
+    # and the wall-side mass cubic Hermites in arc length
+    # (nasa.calc_mdot_bd_c1); the segment is found in-graph, so ``seg`` is
+    # only the bracket at the host root (reporting).
+    bd_interpolation: str = "linear"
 
 
 # ----------------------------------------------------------------------
@@ -351,6 +384,99 @@ def bd_wall_side_massflow(bd: KernelRow, gamma) -> jax.Array:
 
 
 _STATIC = ("n_rows", "n_de", "dtheta_limit", "final_row_only")
+# The shooting functions also take the static D-placement rule (S9 (b)); the
+# minimum-length boundary system stays linear (solve_minimum_length refuses
+# "c1").
+_STATIC_SHOOT = _STATIC + ("bd_interpolation",)
+BD_INTERPOLATION_MODES = ("linear", "c1")
+
+
+def _c1_node_slope(s, y, k, n_valid):
+    """``nasa.bd_c1_node_slopes`` at node ``k`` of the valid prefix
+    ``0..n_valid-1`` (same formulas: non-uniform three-point centred
+    difference inside, one-sided three-point at the ends, two-point when
+    only two nodes exist).  The host bridge requires the valid prefix to
+    have no zero-length segment (the host's shared-slope rule for them is
+    not ported).  Every branch is evaluated with safe denominators so the
+    unselected ones cannot put NaN into the derivatives."""
+    last = n_valid - 1
+
+    def at(j):
+        return jnp.take(y, jnp.clip(j, 0, y.shape[0] - 1)), jnp.take(s, jnp.clip(j, 0, s.shape[0] - 1))
+
+    def safe(h):
+        return jnp.where(h > 0.0, h, 1.0)
+
+    ym, sm = at(k - 1)
+    y0, s0 = at(k)
+    yp, sp = at(k + 1)
+    h0, h1 = safe(s0 - sm), safe(sp - s0)
+    interior = (-h1 / (h0 * (h0 + h1)) * ym + (h1 - h0) / (h0 * h1) * y0
+                + h0 / (h1 * (h0 + h1)) * yp)
+    ya, sa = at(0)
+    yb, sb = at(1)
+    yc, sc = at(2)
+    a, b = safe(sb - sa), safe(sc - sb)
+    first = (-(2.0 * a + b) / (a * (a + b)) * ya + (a + b) / (a * b) * yb
+             - a / (b * (a + b)) * yc)
+    yl, sl = at(last)
+    yl1, sl1 = at(last - 1)
+    yl2, sl2 = at(last - 2)
+    a2, b2 = safe(sl - sl1), safe(sl1 - sl2)
+    end = ((2.0 * a2 + b2) / (a2 * (a2 + b2)) * yl - (a2 + b2) / (a2 * b2) * yl1
+           + a2 / (b2 * (a2 + b2)) * yl2)
+    two = (yb - ya) / a
+    three_plus = jnp.where(k <= 0, first, jnp.where(k >= last, end, interior))
+    return jnp.where(n_valid <= 2, two, three_plus)
+
+
+def _hermite(t, h, y0, y1, m0, m1):
+    """``nasa._hermite`` (cubic Hermite on [0, 1] with slopes per unit arc)."""
+    t2 = t * t
+    t3 = t2 * t
+    return ((2.0 * t3 - 3.0 * t2 + 1.0) * y0 + (t3 - 2.0 * t2 + t) * h * m0
+            + (-2.0 * t3 + 3.0 * t2) * y1 + (t3 - t2) * h * m1)
+
+
+def bd_c1_locate(bd: KernelRow, head, f, n_valid, gamma):
+    """Port of ``nasa.calc_mdot_bd_c1`` on a padded wall-first row.
+
+    ``f`` is the global BD arc fraction (0 at the wall, 1 at the axis node
+    ``n_valid - 1``), ``head`` the wall-side cumulative mass
+    (:func:`bd_wall_side_massflow`).  Returns ``(x_D, r_D, M_D, theta_D,
+    mass_BD, i, ratio)`` with ``i`` the upper index of D's bracket.  The
+    bracket is found in-graph, so the map is C1 in ``f`` across BD nodes
+    (the reason for the rule; IBR-53 W2)."""
+    x, r = bd.x, bd.r
+    ds = jnp.hypot(x[1:] - x[:-1], r[1:] - r[:-1])
+    arc = jnp.concatenate([jnp.zeros((1,), dtype=ds.dtype), jnp.cumsum(ds)])
+    total = jnp.take(arc, n_valid - 1)
+    s_t = jnp.clip(f, 0.0, 1.0) * total
+    idx = jnp.arange(1, arc.shape[0])
+    count = jnp.sum((arc[1:] < s_t) & (idx < n_valid))
+    i = jnp.clip(count + 1, 1, n_valid - 1)
+    k0, k1 = i - 1, i
+    s0, s1 = jnp.take(arc, k0), jnp.take(arc, k1)
+    seg_len = s1 - s0
+    ratio = jnp.clip((s_t - s0) / jnp.where(seg_len > 1e-15, seg_len, 1.0), 0.0, 1.0)
+    M = jnp.maximum(bd.M, 1.000001)
+    out = []
+    slopes = {}
+    for name, arr in (("x", x), ("r", r), ("M", bd.M), ("theta", bd.theta)):
+        m0 = _c1_node_slope(arc, arr, k0, n_valid)
+        m1 = _c1_node_slope(arc, arr, k1, n_valid)
+        slopes[name] = (m0, m1)
+        out.append(_hermite(ratio, seg_len, jnp.take(arr, k0), jnp.take(arr, k1), m0, m1))
+    ru, rv = _rho_uv(M, bd.theta, gamma)
+
+    def dens(k, j):
+        return 2.0 * jnp.pi * jnp.take(r, k) * jnp.abs(
+            jnp.take(ru, k) * (-slopes["r"][j]) + jnp.take(rv, k) * slopes["x"][j])
+
+    mass = _hermite(ratio, seg_len, jnp.take(head, k0), jnp.take(head, k1),
+                    dens(k0, 0), dens(k1, 1))
+    xD, rD, MD, thD = out
+    return xD, rD, jnp.maximum(MD, 1.000001), thD, mass, i, ratio
 
 
 def _bd_core(theta_b, start_line, prev_row, prev_axis_idx, Rt, Rd, gamma, *,
@@ -368,19 +494,27 @@ def _bd_core(theta_b, start_line, prev_row, prev_axis_idx, Rt, Rd, gamma, *,
 
 
 def _state_core(z, p, start_line, prev_row, prev_axis_idx, Rt, Rd, gamma, seg, *,
-                n_rows: int, n_de: int, dtheta_limit: float, final_row_only: bool):
+                n_rows: int, n_de: int, dtheta_limit: float, final_row_only: bool,
+                bd_interpolation: str = "linear"):
+    if bd_interpolation not in BD_INTERPOLATION_MODES:
+        raise ValueError(f"bd_interpolation must be one of {BD_INTERPOLATION_MODES}")
     theta_b, t = z[0], z[1]
     eps, lpct = p[0], p[1]
     bd, bd_axis_idx, reached = _bd_core(
         theta_b, start_line, prev_row, prev_axis_idx, Rt, Rd, gamma,
         n_rows=n_rows, dtheta_limit=dtheta_limit, final_row_only=final_row_only)
     head = bd_wall_side_massflow(bd, gamma)
-    i = seg
-    lerp = lambda a: a[i - 1] + t * (a[i] - a[i - 1])  # noqa: E731
-    xD, rD = lerp(bd.x), lerp(bd.r)
-    MD = jnp.maximum(lerp(bd.M), 1.000001)
-    thD = lerp(bd.theta)
-    mass_bd = lerp(head)
+    if bd_interpolation == "c1":
+        xD, rD, MD, thD, mass_bd, seg_d, _ = bd_c1_locate(
+            bd, head, t, bd_axis_idx + 1, gamma)
+    else:
+        i = seg
+        seg_d = seg
+        lerp = lambda a: a[i - 1] + t * (a[i] - a[i - 1])  # noqa: E731
+        xD, rD = lerp(bd.x), lerp(bd.r)
+        MD = jnp.maximum(lerp(bd.M), 1.000001)
+        thD = lerp(bd.theta)
+        mass_bd = lerp(head)
     Re = jnp.sqrt(eps) * Rt
     L = target_length(Rt, eps, lpct)
     xE, ME, thE, mass_de, min_bc, min_th = integrate_de(
@@ -394,14 +528,15 @@ def _state_core(z, p, start_line, prev_row, prev_axis_idx, Rt, Rd, gamma, seg, *
         # denominator at the interpolated D state.
         "b_minus_c_D": _nasa_deriv(rD, MD, thD, gamma)[3],
         "bd_axis_idx": bd_axis_idx, "reached_wall": reached,
+        "seg_D": seg_d,
     }
 
 
 def _residual_core(z, p, start_line, prev_row, prev_axis_idx, Rt, Rd, gamma, seg, *, n_rows, n_de,
-                dtheta_limit, final_row_only):
+                dtheta_limit, final_row_only, bd_interpolation="linear"):
     s = _state_core(z, p, start_line, prev_row, prev_axis_idx, Rt, Rd, gamma, seg,
                     n_rows=n_rows, n_de=n_de, dtheta_limit=dtheta_limit,
-                    final_row_only=final_row_only)
+                    final_row_only=final_row_only, bd_interpolation=bd_interpolation)
     return jnp.stack([
         (s["mass_DE"] - s["mass_BD"]) / s["mass_BD"],
         (s["x_E"] - s["L"]) / s["L"],
@@ -427,13 +562,19 @@ def _kw(static: "ShootingStatic") -> dict:
             "final_row_only": static.prev_row is not None}
 
 
+def _kw_shoot(static: "ShootingStatic") -> dict:
+    """:func:`_kw` plus the static D-placement rule (shooting functions)."""
+    return {**_kw(static), "bd_interpolation": str(static.bd_interpolation)}
+
+
 def _shooting_state(z, p, static: ShootingStatic):
-    return _state_core(z, p, *_dyn(static), **_kw(static))
+    return _state_core(z, p, *_dyn(static), **_kw_shoot(static))
 
 
 def shooting_residual(z, p, static: ShootingStatic):
-    """``[R_mass, R_length]`` (both relative) at ``z = (theta_B, t_D)``."""
-    return _residual_core(z, p, *_dyn(static), **_kw(static))
+    """``[R_mass, R_length]`` (both relative) at ``z = (theta_B, t_D)``
+    (``"linear"``) or ``z = (theta_B, f_D)`` (``"c1"``)."""
+    return _residual_core(z, p, *_dyn(static), **_kw_shoot(static))
 
 
 def _value_and_jacfwd(f, z):
@@ -463,18 +604,19 @@ def _tangent_solve(g, y):
 
 
 def _root_core(p, z0, start_line, prev_row, prev_axis_idx, Rt, Rd, gamma, seg, *, n_rows, n_de,
-                dtheta_limit, final_row_only):
+                dtheta_limit, final_row_only, bd_interpolation="linear"):
     p = jnp.asarray(p, dtype=jnp.float64)
     f = lambda z: _residual_core(  # noqa: E731
         z, p, start_line, prev_row, prev_axis_idx, Rt, Rd, gamma, seg, n_rows=n_rows, n_de=n_de,
-        dtheta_limit=dtheta_limit, final_row_only=final_row_only)
+        dtheta_limit=dtheta_limit, final_row_only=final_row_only,
+        bd_interpolation=bd_interpolation)
     return lax.custom_root(f, jnp.asarray(z0, dtype=jnp.float64), _newton, _tangent_solve)
 
 
 def _outputs_core(p, z0, start_line, prev_row, prev_axis_idx, Rt, Rd, gamma, seg, *, n_rows, n_de,
-                dtheta_limit, final_row_only):
+                dtheta_limit, final_row_only, bd_interpolation="linear"):
     kw = {"n_rows": n_rows, "n_de": n_de, "dtheta_limit": dtheta_limit,
-          "final_row_only": final_row_only}
+          "final_row_only": final_row_only, "bd_interpolation": bd_interpolation}
     p = jnp.asarray(p, dtype=jnp.float64)
     z = _root_core(p, z0, start_line, prev_row, prev_axis_idx, Rt, Rd, gamma, seg, **kw)
     s = _state_core(z, p, start_line, prev_row, prev_axis_idx, Rt, Rd, gamma, seg, **kw)
@@ -482,27 +624,28 @@ def _outputs_core(p, z0, start_line, prev_row, prev_axis_idx, Rt, Rd, gamma, seg
                       s["b_minus_c_D"]])
 
 
-_root_jit = jax.jit(_root_core, static_argnames=_STATIC)
-_outputs_jit = jax.jit(_outputs_core, static_argnames=_STATIC)
+_root_jit = jax.jit(_root_core, static_argnames=_STATIC_SHOOT)
+_outputs_jit = jax.jit(_outputs_core, static_argnames=_STATIC_SHOOT)
 
 
-@partial(jax.jit, static_argnames=_STATIC)
+@partial(jax.jit, static_argnames=_STATIC_SHOOT)
 def _outputs_and_jacobian_jit(p, z0, start_line, prev_row, prev_axis_idx, Rt, Rd, gamma, seg, *,
-                              n_rows, n_de, dtheta_limit, final_row_only):
+                              n_rows, n_de, dtheta_limit, final_row_only,
+                              bd_interpolation="linear"):
     kw = {"n_rows": n_rows, "n_de": n_de, "dtheta_limit": dtheta_limit,
-          "final_row_only": final_row_only}
+          "final_row_only": final_row_only, "bd_interpolation": bd_interpolation}
     fn = lambda pp: _outputs_core(pp, z0, start_line, prev_row, prev_axis_idx, Rt, Rd, gamma, seg, **kw)  # noqa: E731
     return fn(p), jax.jacfwd(fn)(p)
 
 
-@partial(jax.jit, static_argnames=_STATIC)
+@partial(jax.jit, static_argnames=_STATIC_SHOOT)
 def _fold_metrics_jit(z, p, start_line, prev_row, prev_axis_idx, Rt, Rd, gamma, seg, *, n_rows, n_de,
-                dtheta_limit, final_row_only):
+                dtheta_limit, final_row_only, bd_interpolation="linear"):
     """Reduced slope ``s`` of the length residual along the mass-matched
     manifold, its derivative along that manifold, the residual Jacobian and
     the in-graph state at ``z``."""
     kw = {"n_rows": n_rows, "n_de": n_de, "dtheta_limit": dtheta_limit,
-          "final_row_only": final_row_only}
+          "final_row_only": final_row_only, "bd_interpolation": bd_interpolation}
     f = lambda zz: _residual_core(zz, p, start_line, prev_row, prev_axis_idx, Rt, Rd, gamma, seg, **kw)  # noqa: E731
 
     def s_of(zz):
@@ -526,7 +669,7 @@ def make_root_fn(static: ShootingStatic):
     Backed by the module-level jitted root: designs that share
     ``(n_rows, n_de, dtheta_limit)`` and the start-line length reuse one
     compile."""
-    dyn, kw = _dyn(static), _kw(static)
+    dyn, kw = _dyn(static), _kw_shoot(static)
 
     def root(p, z0):
         return _root_jit(p, z0, *dyn, **kw)
@@ -540,7 +683,7 @@ def make_outputs_fn(static: ShootingStatic):
     Total derivatives in p chain the implicit dz/dp with the explicit
     output partials.
     """
-    dyn, kw = _dyn(static), _kw(static)
+    dyn, kw = _dyn(static), _kw_shoot(static)
 
     def outputs(p, z0):
         return _outputs_jit(p, z0, *dyn, **kw)
@@ -638,6 +781,7 @@ class ShootingSensitivity:
     bd_parity_max_abs: float
     static: Any = None
     bd_parity_full_row: float = math.nan
+    bd_c1_arc_displacement: float = math.nan    # [m], c1 only (S9 (b))
     reduced_slope: float = math.nan             # s = d R_L / d theta_B on R_m = 0
     reduced_slope_derivative: float = math.nan  # d s / d theta_B on R_m = 0
     fold_distance_rad: float = math.nan         # |s / s'|
@@ -652,6 +796,10 @@ class ShootingSensitivity:
     # 5e-4 inside one topology, up to 3e-2 across a D-segment change).
     topology_margin_p: dict | None = None
     timings_s: dict | None = None
+    # S9 (b): D-placement rule of this root ("linear": z[1] = t_D on segment
+    # ``segment``; "c1": z[1] = f_D, the global BD arc fraction, and
+    # ``segment`` is the bracket at the root, reporting only).
+    bd_interpolation: str = "linear"
     # R3-P3 (1): Rao's valid-region boundary.  ``b_minus_c_D`` is b - c at D
     # (Rao 1999 PDF p4 boundary function sign), ``b_minus_c_D_slope`` its
     # derivative along the mass-matched manifold per rad of theta_B, and
@@ -734,8 +882,12 @@ def static_from_host(kernel, topology, *, Rt: float, Rd: float, gamma: float,
                      n_de: int = DEFAULT_DE_STEPS,
                      theta_b_margin: float | None = None,
                      final_row_only: bool = True,
-                     march: Any = None) -> tuple[ShootingStatic, np.ndarray]:
-    """Build the static block and the host root ``(theta_B, t_D)``.
+                     march: Any = None,
+                     bd_interpolation: str = "linear") -> tuple[ShootingStatic, np.ndarray]:
+    """Build the static block and the host root ``(theta_B, t_D)``
+    (``bd_interpolation="c1"``: ``(theta_B, f_D)`` with the host's global
+    BD arc fraction ``topology.d_fraction``; the host shooting must have
+    used the same rule, ``nasa.set_theta_b(..., bd_interpolation="c1")``).
 
     With ``final_row_only`` (default) the block carries the frozen row
     before the clamped final row at the host theta_B, so every residual
@@ -747,11 +899,21 @@ def static_from_host(kernel, topology, *, Rt: float, Rd: float, gamma: float,
     n_rows = _n_rows_bound(
         max(theta_b + margin, math.radians(ROW_ALLOCATION_THETA_B_MAX_DEG)), dtheta_limit)
     n_rows = int(math.ceil(n_rows / N_ROWS_BUCKET) * N_ROWS_BUCKET)
+    if bd_interpolation not in BD_INTERPOLATION_MODES:
+        raise ValueError(f"bd_interpolation must be one of {BD_INTERPOLATION_MODES}")
     seg, t = _bd_segment_from_fraction(kernel.bd, float(topology.d_fraction))
+    if bd_interpolation == "c1":
+        xs = np.array([float(n.x) for n in kernel.bd])
+        rs = np.array([float(n.r) for n in kernel.bd])
+        if np.any(np.hypot(np.diff(xs), np.diff(rs)) <= 1e-15):
+            raise ValueError(
+                "bd_interpolation='c1': the host BD has a zero-length segment; "
+                "the in-graph C1 slopes do not port the host's shared-slope rule")
+        t = float(topology.d_fraction)
     static = ShootingStatic(
         start_line=start_line_from_kernel(kernel), Rt=float(Rt), Rd=float(Rd),
         gamma=float(gamma), n_rows=int(n_rows), dtheta_limit=float(dtheta_limit),
-        seg=int(seg), n_de=int(n_de),
+        seg=int(seg), n_de=int(n_de), bd_interpolation=str(bd_interpolation),
     )
     if final_row_only:
         prev = _final_row_parent(static, theta_b, march=march)
@@ -803,12 +965,16 @@ def _bd_final_row_jit(theta_b, prev_row, prev_axis_idx, Rt, Rd, gamma):
 
 
 def _topology_margins(z: np.ndarray, jac: np.ndarray, window: dict,
-                      b_minus_c_D: float = math.nan) -> dict:
+                      b_minus_c_D: float = math.nan,
+                      bd_interpolation: str = "linear") -> dict:
     """Linear parameter-step margins to the edges of D's BD segment
     (t_D in (0, 1)), of the kernel row window (theta_B in (lower,
     upper]) and (R3-P3) to Rao's valid-region boundary (b - c at D = 0)
     from the implicit derivatives (rows of ``jac``: OUTPUT_NAMES;
-    columns: epsilon, length_pct)."""
+    columns: epsilon, length_pct).  Under ``"c1"`` (S9 (b)) D crossing a
+    BD node is smooth, so the segment edge is replaced by the ends of BD
+    (f_D in (0, 1), binding name ``bd_end``)."""
+    seg_key = "bd_end" if bd_interpolation == "c1" else "segment"
     theta, t = float(z[0]), float(z[1])
     i_bc = OUTPUT_NAMES.index("b_minus_c_D")
     lo = window.get("lower_rad", math.nan) if window.get("available") else math.nan
@@ -820,9 +986,9 @@ def _topology_margins(z: np.ndarray, jac: np.ndarray, window: dict,
         for sign, key in ((1.0, "plus"), (-1.0, "minus")):
             cands = {}
             if dt * sign > 0.0:
-                cands["segment"] = (1.0 - t) / abs(dt)
+                cands[seg_key] = (1.0 - t) / abs(dt)
             elif dt * sign < 0.0:
-                cands["segment"] = t / abs(dt)
+                cands[seg_key] = t / abs(dt)
             if math.isfinite(lo) and math.isfinite(hi):
                 if dth * sign > 0.0:
                     cands["row_window"] = (hi - theta) / abs(dth)
@@ -845,7 +1011,9 @@ def solve_shooting(kernel, topology, *, epsilon: float, length_pct: float,
                    dtheta_limit: float = DEFAULT_KERNEL_DTHETA_LIMIT_RAD,
                    n_de: int = DEFAULT_DE_STEPS,
                    bd_parity_tol: float = 1.0e-7,
-                   residual_tol: float = ROOT_RESIDUAL_TOL) -> ShootingSensitivity:
+                   residual_tol: float = ROOT_RESIDUAL_TOL,
+                   bd_interpolation: str = "linear",
+                   c1_arc_parity_tol: float = C1_ARC_PARITY_TOL_M) -> ShootingSensitivity:
     """Polish the host fixed-end root in JAX and return IFT derivatives.
 
     ``kernel``/``topology`` come from ``nasa.set_theta_b`` (fixed_end).  The
@@ -856,17 +1024,29 @@ def solve_shooting(kernel, topology, *, epsilon: float, length_pct: float,
     The residual at the returned root must not exceed ``residual_tol``
     (max-abs) for ``derivatives_valid``; otherwise the refusal reasons
     include ``not_converged`` (the same gate as ``solve_minimum_length``).
+
+    ``bd_interpolation="c1"`` (S9 (b)) solves for ``z = (theta_B, f_D)``
+    with the C1 D placement (:func:`bd_c1_locate`, port of
+    ``nasa.calc_mdot_bd_c1``); the host topology must come from the same
+    rule.  The C1 D state depends on the BD nodes ``0..seg+1`` (slope
+    stencils) and, through the global arc fraction, on the total arc length
+    of the valid row; the parity gate covers those nodes
+    (``bd_parity_tol``) and, separately, the resulting displacement of D
+    along BD, ``f_D * |total_graph - total_host|`` (``c1_arc_parity_tol``,
+    :data:`C1_ARC_PARITY_TOL_M`; reported as ``bd_c1_arc_displacement``).
     """
     import time
 
     t0 = time.perf_counter()
     static0, z_host = static_from_host(kernel, topology, Rt=Rt, Rd=Rd, gamma=gamma,
                                        dtheta_limit=dtheta_limit, n_de=n_de,
-                                       final_row_only=False)
+                                       final_row_only=False,
+                                       bd_interpolation=bd_interpolation)
     m = _full_march(static0, float(z_host[0]))
     static, _ = static_from_host(kernel, topology, Rt=Rt, Rd=Rd, gamma=gamma,
-                                 dtheta_limit=dtheta_limit, n_de=n_de, march=m)
-    dyn, kw = _dyn(static), _kw(static)
+                                 dtheta_limit=dtheta_limit, n_de=n_de, march=m,
+                                 bd_interpolation=bd_interpolation)
+    dyn, kw = _dyn(static), _kw_shoot(static)
     n_valid = int(np.asarray(m.bd_axis_idx)) + 1
     host_bd = kernel.bd
     seg = int(static.seg)
@@ -877,17 +1057,43 @@ def solve_shooting(kernel, topology, *, epsilon: float, length_pct: float,
     parity = 0.0
     parity_full = 0.0
     n_common = min(n_valid, len(host_bd))
+    c1 = bd_interpolation == "c1"
     for field in ("x", "r", "M", "theta"):
         got = np.asarray(getattr(m.bd, field), dtype=float)
         ref = np.array([float(getattr(n, field)) for n in host_bd])
         diff = np.abs(got[:n_common] - ref[:n_common])
-        parity = max(parity, float(np.max(diff[:seg + 1])))
+        parity = max(parity, float(np.max(diff[:seg + (2 if c1 else 1)])))
         parity_full = max(parity_full, float(np.max(diff)))
     if n_valid != len(host_bd):
         parity_full = math.inf
+        if c1:
+            raise ValueError(
+                f"bd_interpolation='c1': in-graph BD has {n_valid} nodes, host BD "
+                f"{len(host_bd)}; the global arc fraction needs the same row")
+    if c1:
+        # Far nodes enter the C1 D only through the total BD arc length
+        # (s_D = f_D * total), so their x, r differences move D along BD by
+        # f_D * |total_graph - total_host| [m]; that displacement is gated
+        # with the same tolerance as the node coordinates.  (At gamma 1.24
+        # the near-axis nodes of the final clamped row differ by ~5e-7 m,
+        # module docstring Round 3, which a per-node gate would refuse.)
+        def _arc(xs, rs):
+            return float(np.sum(np.hypot(np.diff(xs), np.diff(rs))))
+        tot_g = _arc(np.asarray(m.bd.x, dtype=float)[:n_valid],
+                     np.asarray(m.bd.r, dtype=float)[:n_valid])
+        tot_h = _arc(np.array([float(n.x) for n in host_bd]),
+                     np.array([float(n.r) for n in host_bd]))
+        arc_displacement = float(z_host[1]) * abs(tot_g - tot_h)
+        if arc_displacement > c1_arc_parity_tol:
+            raise ValueError(
+                f"bd_interpolation='c1': the in-graph total BD arc length moves D "
+                f"by {arc_displacement:.3g} m along BD (gate {c1_arc_parity_tol:.3g} m)")
+    else:
+        arc_displacement = math.nan
     if parity > bd_parity_tol:
         raise ValueError(
-            f"in-graph BD nodes 0..{seg} differ from host BD by {parity:.3g}")
+            f"in-graph BD nodes 0..{seg + (1 if c1 else 0)} "
+            f"differ from host BD by {parity:.3g}")
 
     p = jnp.asarray([float(epsilon), float(length_pct)], dtype=jnp.float64)
     z0 = jnp.asarray(z_host)
@@ -910,7 +1116,7 @@ def solve_shooting(kernel, topology, *, epsilon: float, length_pct: float,
     inside_s = bool(0.0 < z[1] < 1.0)
     fold_distance = abs(s / s_prime) if s_prime != 0.0 else math.inf
     boundary_distance = (abs(bc_D / bc_slope) if bc_slope != 0.0 else math.inf)
-    margins = _topology_margins(z, jac, window, bc_D)
+    margins = _topology_margins(z, jac, window, bc_D, bd_interpolation=bd_interpolation)
     try:
         cond = float(np.linalg.cond(J))
     except np.linalg.LinAlgError:
@@ -921,12 +1127,14 @@ def solve_shooting(kernel, topology, *, epsilon: float, length_pct: float,
         d_outputs_d_p={k: (float(jac[j, 0]), float(jac[j, 1]))
                        for j, k in enumerate(OUTPUT_NAMES)},
         residual=res, host_root=z_host, theta_b_window=window,
-        segment=static.seg, inside_theta_b_window=inside_w,
+        segment=(int(np.asarray(state["seg_D"])) if c1 else static.seg),
+        inside_theta_b_window=inside_w, bd_interpolation=str(bd_interpolation),
         inside_segment=inside_s,
         min_b_minus_c=float(state["min_b_minus_c"]),
         min_theta_DE=float(state["min_theta_DE"]),
         bd_parity_max_abs=parity, static=static,
         bd_parity_full_row=parity_full,
+        bd_c1_arc_displacement=float(arc_displacement),
         reduced_slope=s, reduced_slope_derivative=s_prime,
         fold_distance_rad=float(fold_distance), jacobian_condition=cond,
         final_row_model=bool(static.prev_row is not None),
@@ -1132,6 +1340,9 @@ def _boundary_check_jit(z, p, start_line, prev_row, prev_axis_idx, Rt, Rd, gamma
 def make_minimum_length_fn(static: ShootingStatic):
     """``outputs(p, z0) -> MINIMUM_LENGTH_OUTPUT_NAMES`` at the boundary
     root, ``p = (epsilon,)``, with implicit (custom_root) derivatives."""
+    if static.bd_interpolation != "linear":
+        raise ValueError("the minimum-length boundary system implements "
+                         "bd_interpolation='linear' only")
     dyn, kw = _dyn(static), _kw(static)
 
     def outputs(p, z0):

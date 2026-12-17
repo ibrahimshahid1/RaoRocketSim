@@ -459,6 +459,13 @@ def to_design_input(
         length_pct=resolved.contour.length_pct,
         contraction_ratio=resolved.contour.contraction_ratio,
         L_star=resolved.contour.l_star,
+        # IBR-53 M6: the MDO chamber row enforces barrel length >=
+        # MDO_MINIMUM_BARREL_LENGTH_M (1 um, the host's own placeholder);
+        # the host builder gets half of it, explicitly, so an MDO-feasible
+        # chamber always builds and the two pipelines cannot drift apart
+        # through the design.py default.  A numerical placeholder, not
+        # physics.
+        minimum_cylindrical_length=_host_minimum_cylindrical_length(),
         throat_geometry=throat,
         ambient=MissionAmbientSpec(Pa=resolved.ambient_pressure),
         cooling=cooling_spec,
@@ -469,6 +476,15 @@ def to_design_input(
             **dict(host_rao_solver_options or {})
         ),
     )
+
+
+def _host_minimum_cylindrical_length() -> float:
+    """``engine.HOST_MINIMUM_CYLINDRICAL_LENGTH_M`` (lazy: engine pulls in
+    the whole JAX discipline stack, which this module avoids at import)."""
+
+    from lrekit.optimization.engine import HOST_MINIMUM_CYLINDRICAL_LENGTH_M
+
+    return float(HOST_MINIMUM_CYLINDRICAL_LENGTH_M)
 
 
 def _feed_ledger_from_result(result: Any) -> Any | None:

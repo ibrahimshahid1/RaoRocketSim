@@ -341,7 +341,8 @@ def reoptimized_refinement_study(
     warm = dict(solve_kwargs)
     if base.success and "u0" not in warm:
         space = _OptimizationSpace.for_mission(
-            mission, warm.get("fixed_variables"), warm.get("bounds")
+            mission, warm.get("fixed_variables"), warm.get("bounds"),
+            contour_provider=warm.get("contour_provider"),
         )
         warm["u0"] = np.asarray(ScaledSpace.from_specs(
             space.free_specs

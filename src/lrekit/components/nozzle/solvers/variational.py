@@ -85,6 +85,7 @@ from lrekit.components.nozzle.solvers.nasa import (
     _validated_kernel_row_budget,
     calc_lrc_de,
     calc_mdot_bd,
+    calc_mdot_bd_rule,
     full_control_surface_thrust,
     surface_thrust_coefficient,
 )
@@ -818,8 +819,33 @@ class RaoSolverConfig:
     # solves without exact exit attachment, otherwise off.  0 disables it.
     length_floor_weight: float | None = None
     length_floor_margin_rel: float = 1.0e-5
+    # IBR-53 W2: D-placement rule of the fixed-end theta_B shooting (the
+    # inner D walk of nasa.calc_lrc_de): "linear" (default, NASA rule) or
+    # "c1" (cubic Hermite in BD arc length, nasa.calc_mdot_bd_c1).  Round 2
+    # (S9 (a)): "c1" also selects the C1 LM exact-D attachment
+    # (nasa.calc_mdot_bd_lm_c1 via nasa.calc_mdot_bd_rule at every place
+    # the LM locates D on BD); "linear" keeps nasa.calc_mdot_bd, bit-identical.
+    bd_interpolation: str = "linear"
+    # IBR-53 round 3 (S12 b): DE closure of the fixed-end theta_B SEED
+    # shooting.  "valid" (default, bit-identical): the r-stepped DE march of
+    # the valid closure (nasa.find_point_e), singular where b - c -> 0, so
+    # next to the valid-region boundary its inner D placement can fail to
+    # close (eps 4.524, gamma 1.24, L_min + 0.02 %: FixedEndInnerNotConverged
+    # -> RaoSeedUnresolvedError).  "def_rao1999_no_jump": the seed shooting
+    # uses the DEF closure (nasa.set_theta_b d_closure="def_rao1999": the
+    # sigma-RK4 DE march, regular at b - c = 0) and the seed is accepted
+    # ONLY if the converged D' needs no jump (b - c >= 0 at D'), i.e. it is
+    # the valid fixed-end construction itself; a jump raises
+    # RaoSeedUnresolvedError.  Opt-in (wall_stations retries a valid
+    # seed_unresolved answer with it, recorded in gates and detail).
+    seed_de_closure: str = "valid"
 
     def __post_init__(self) -> None:
+        if self.bd_interpolation not in BD_INTERPOLATION_MODES:
+            raise ValueError(
+                f"bd_interpolation must be one of {BD_INTERPOLATION_MODES}")
+        if self.seed_de_closure not in SEED_DE_CLOSURES:
+            raise ValueError(f"seed_de_closure must be one of {SEED_DE_CLOSURES}")
         self.kernel_max_rrcs = _validated_kernel_row_budget(self.kernel_max_rrcs)
         self.kernel_seed_max_iter = _validated_kernel_row_budget(self.kernel_seed_max_iter, name="kernel_seed_max_iter")
         if not isinstance(self.exact_exit_attachment, bool):
@@ -2912,8 +2938,9 @@ def _mass_closure_fluxes(
     """
     ce_flux = curve_mass_flux(ce, config.gamma)
     if config.kernel_bd:
-        bd_flux, bd_segment = calc_mdot_bd(
-            config.kernel_bd, ce.kernel_d_fraction, config.gamma
+        bd_flux, bd_segment = calc_mdot_bd_rule(
+            config.kernel_bd, ce.kernel_d_fraction, config.gamma,
+            config.bd_interpolation,
         )
         bd_full_flux = curve_mass_flux(config.kernel_bd, config.gamma)
         mdot_ref = max(
@@ -3020,8 +3047,22 @@ def _initial_ce_from_kernel(config: RaoSolverConfig):
                 end_condition="fixed_end",
                 max_iter=config.kernel_seed_max_iter,
                 abs_tol=config.kernel_seed_abs_tol,
+                **({} if config.bd_interpolation == "linear"
+                   else {"bd_interpolation": config.bd_interpolation}),
+                **({} if config.seed_de_closure == "valid"
+                   else {"d_closure": "def_rao1999"}),
             )
             _require_complete_kernel(kernel, config.kernel_max_rrcs, "BVP preferred seed")
+            if config.seed_de_closure != "valid":
+                _seed_walk = getattr(topology, "walk_diagnostics", None) or {}
+                _seed_jump = _seed_walk.get("def_jump") or {}
+                if _seed_jump.get("status") != "no_jump":
+                    raise FixedEndBranchEndUnresolved(
+                        "seed_de_closure='def_rao1999_no_jump': the DEF-closure seed "
+                        f"shooting converged with D' jump status {_seed_jump.get('status')!r} "
+                        "(not the valid fixed-end construction)",
+                        {"seed_de_closure": config.seed_de_closure,
+                         "def_jump": dict(_seed_jump)})
         except IncompleteKernelError:
             raise
         except FixedEndLengthInfeasible as exc:
@@ -3087,6 +3128,8 @@ def _initial_ce_from_kernel(config: RaoSolverConfig):
                     pa_over_p0=config.pa_over_p0,
                     n_points=max(config.n_control, FIXED_END_SHOOTING_MIN_DE_POINTS),
                     end_condition="fixed_end",
+                    **({} if config.bd_interpolation == "linear"
+                       else {"bd_interpolation": config.bd_interpolation}),
                 )
             except Exception as exc:
                 topology = None
@@ -3373,7 +3416,8 @@ def _exact_exit_boundary_data(r, theta, M, x_prefix, *, L, Re, Rt):
 def _exact_exit_data_from_full(full: np.ndarray, config: RaoSolverConfig):
     n = config.n_control
     scalar_start = 3 * n + (4 * config.n_wall if config.couple_wall else 0)
-    _, segment = calc_mdot_bd(config.kernel_bd, float(full[scalar_start + 3]), config.gamma)
+    _, segment = calc_mdot_bd_rule(config.kernel_bd, float(full[scalar_start + 3]),
+                                   config.gamma, config.bd_interpolation)
     M, theta, r = full[:n], full[n:2 * n], full[2 * n:3 * n]
     x_prefix = _integrate_ce_x_from_left_mach(r[:-1], theta[:-1], M[:-1], segment[-1].x)
     return _exact_exit_boundary_data(
@@ -3406,8 +3450,9 @@ def _expand_exact_d_unknowns(
     if config.exact_d_attachment:
         n = config.n_control
         scalar_start = 3 * n + (4 * config.n_wall if config.couple_wall else 0)
-        _, segment = calc_mdot_bd(
+        _, segment = calc_mdot_bd_rule(
             config.kernel_bd, float(full[scalar_start + 3]), config.gamma,
+            config.bd_interpolation,
         )
         point = segment[-1]
         full[2 * n] = point.r
@@ -3426,6 +3471,7 @@ def _unpack_bvp(
     n_wall: int = 0,
     kernel_bd: tuple | None = None,
     gamma: float = 1.4,
+    bd_interpolation: str = "linear",
 ) -> tuple[ControlSurface, WallSurface | None]:
     """Unpack the BVP unknown vector into ``(CE, optional wall)``.
 
@@ -3498,7 +3544,8 @@ def _unpack_bvp(
     # the x-coordinate of point D on the kernel BD curve.
     if kernel_bd:
         try:
-            _, bd_segment = calc_mdot_bd(kernel_bd, kernel_d_fraction, gamma)
+            _, bd_segment = calc_mdot_bd_rule(kernel_bd, kernel_d_fraction, gamma,
+                                              bd_interpolation)
             x_start = float(bd_segment[-1].x) if bd_segment else 0.0
         except Exception:
             x_start = 0.0
@@ -4246,8 +4293,9 @@ def _ce_geometry_residuals(
     dr = np.diff(ce.r)
     theta_scale = math.radians(1.0)
     if config.kernel_bd:
-        _, bd_segment = calc_mdot_bd(
-            config.kernel_bd, ce.kernel_d_fraction, config.gamma
+        _, bd_segment = calc_mdot_bd_rule(
+            config.kernel_bd, ce.kernel_d_fraction, config.gamma,
+            config.bd_interpolation,
         )
         d_node = bd_segment[-1]
         # ``ce.x[0]`` is structurally pinned to ``d_node.x`` by the
@@ -4374,6 +4422,7 @@ def _rao_bvp_residual_groups(
     ce, wall = _unpack_bvp(
         u, r, n_wall=n_wall,
         kernel_bd=config.kernel_bd, gamma=config.gamma,
+        bd_interpolation=config.bd_interpolation,
     )
     _, _, L_val = _integrate_ce(ce, config.gamma, config.pa_over_p0)
     if (getattr(config, "formulation", "legacy") == "characteristic"
@@ -4725,6 +4774,99 @@ def _bvp_failure_warnings(gate_report: Mapping[str, Any]) -> list[str]:
     return messages
 
 
+INTERNAL_SHOCK_BASIS = "bde_auxiliary_continuation_caustic"
+# Interpolation of D on BD for the fixed-end path (IBR-53 W2).
+# IBR-53 W2: the D-placement rules (see RaoSolverConfig.bd_interpolation).
+BD_INTERPOLATION_MODES = ("linear", "c1")
+# IBR-53 round 3 (S12 b): RaoSolverConfig.seed_de_closure values.
+SEED_DE_CLOSURES = ("valid", "def_rao1999_no_jump")
+
+
+def bde_internal_shock_report(bfe, topology) -> dict:
+    """Locate the internal shock of a solved Rao contour (IBR-53 W1).
+
+    The B-D-E march continues each BDE row from DE toward the axis
+    (``bfe.full_grid_rows``); that auxiliary continuation is truncated where
+    like characteristics coalesce (``bfe.topology_truncated_rows > 0``).
+    The coalescence of like characteristics is the formation of an oblique
+    shock (Young_Thesis.pdf PDF p50: "The coalescence of like
+    characteristics represents the formation of an oblique shock wave"), and
+    for thrust-optimised contours it is the internal shock that the
+    back-turning wall produces downstream of the kernel (nasuti2008.pdf PDF
+    p6: "compression waves coalescing in a weak shock: it is the
+    aforementioned internal shock").  The caustic frontier is the most
+    upstream end node of the truncated continuation rows.
+
+    The IBR-53 round-1 audit (builds/ibr53/r2/w1) measured that this
+    frontier converges with n_control/n_kernel and agrees with the forward
+    bounded-net fold of the solved wall (x/x_E 0.864 vs 0.870 at eps 30,
+    n48).  It is reported only; no gate verdict depends on this dict (the
+    existing ``_bde_physical_topology_gate_passes`` rule is unchanged).
+    """
+    rows = getattr(bfe, "full_grid_rows", ()) or ()
+    present = bool(getattr(bfe, "topology_truncated_rows", 0) > 0)
+    x_e = float(topology.E.x)
+    r_e = float(topology.E.r)
+    ends = [row[-1] for row in rows if row]
+    report = {
+        "present": present,
+        "x_over_xe": None,
+        "r_over_re": None,
+        "x_m": None,
+        "r_m": None,
+        "inside_nozzle": False,
+        "basis": INTERNAL_SHOCK_BASIS,
+    }
+    if not present or not ends or x_e <= 0.0 or r_e <= 0.0:
+        return report
+    frontier = min(ends, key=lambda node: float(node.x))
+    x_f = float(frontier.x)
+    r_f = float(frontier.r)
+    report.update({
+        "x_over_xe": x_f / x_e,
+        "r_over_re": r_f / r_e,
+        "x_m": x_f,
+        "r_m": r_f,
+        "inside_nozzle": bool(x_f <= x_e),
+    })
+    return report
+
+
+def solved_bell_wall(solution: "RaoSolution", *, Rt: float, rd_over_rt: float):
+    """Bell wall B->E of a solved BDE contour with the SOLVED wall slopes.
+
+    Returns a :class:`raosim.wall_model.SplineWall` built by
+    :meth:`SplineWall.from_solved_nodes` through B (the end of the throat
+    arc of radius ``Rd = rd_over_rt * Rt`` at the solved ``theta_B``) and
+    the B-D-E wall nodes (``bde_region.wall_contour``), using the solved
+    wall-node flow angles as Hermite slopes.  The IBR-53 round-1 audit
+    showed this interpolant reproduces the BVP's own downstream caustic
+    better than secant (Fritsch-Carlson) slopes (x/x_E 0.870 vs 0.888 vs
+    the BVP's 0.864 at eps 30, n48), so forward audits of solved walls
+    should use it.  Raises ``ValueError`` when the solution carries no
+    B-D-E artifacts.
+    """
+    from lrekit.components.nozzle.solvers.wall import SplineWall
+
+    artifacts = solution.construction_diagnostics.get("bde_artifacts") or {}
+    bfe = artifacts.get("bde_region")
+    if bfe is None or not getattr(bfe, "wall_contour", None):
+        raise ValueError("solved_bell_wall requires a wall_method='bde' solution")
+    theta_b = float(artifacts["kernel"].theta_B) if artifacts.get("kernel") is not None \
+        else float(solution.theta_N)
+    rd = float(rd_over_rt) * float(Rt)
+    x_b = rd * math.sin(theta_b)
+    r_b = float(Rt) + rd * (1.0 - math.cos(theta_b))
+    nodes = [
+        (float(p.x), float(p.r), float(p.theta)) for p in bfe.wall_contour
+        if float(p.x) > x_b + 1e-9 * float(Rt)
+    ]
+    x = np.asarray([x_b] + [n[0] for n in nodes], dtype=float)
+    r = np.asarray([r_b] + [n[1] for n in nodes], dtype=float)
+    theta = np.asarray([theta_b] + [n[2] for n in nodes], dtype=float)
+    return SplineWall.from_solved_nodes(x, r, theta)
+
+
 def _wall_from_bde_region(
     ce: ControlSurface,
     kernel,
@@ -4762,8 +4904,9 @@ def _wall_from_bde_region(
         raise RuntimeError("wall_method='bde' requires a marched kernel")
 
     # Solved topology: D at the solved arc fraction; DE = solved CE.
-    mass_bd, bd_segment = calc_mdot_bd(
-        config.kernel_bd, ce.kernel_d_fraction, config.gamma
+    mass_bd, bd_segment = calc_mdot_bd_rule(
+        config.kernel_bd, ce.kernel_d_fraction, config.gamma,
+        config.bd_interpolation,
     )
     d_node = bd_segment[-1]
     de_nodes = _control_surface_flow_nodes(ce)
@@ -4985,6 +5128,21 @@ def _wall_from_bde_region(
         "moc_compatibility_preserved": bool(topology_report["passes"]),
         "rao_moc_numerical_policy": config.moc_numerical_policy.to_dict(),
     })
+    internal_shock = bde_internal_shock_report(bfe, topology)
+    diagnostics["internal_shock"] = internal_shock
+    if internal_shock.get("inside_nozzle"):
+        diagnostics["warnings"].append(
+            "Internal shock inside the exit plane: the B-D-E auxiliary "
+            "DE-to-axis continuation folds at x/x_E = "
+            f"{internal_shock['x_over_xe']:.3f}, r/R_E = "
+            f"{internal_shock['r_over_re']:.3f}, downstream of the control "
+            "surface DE.  Right-running compression waves from the "
+            "back-turning wall coalesce there (the internal shock of a "
+            "thrust-optimised contour; nasuti2008.pdf PDF p6 and p8); the "
+            "physical B-D-E region and wall are unaffected, but the flow "
+            "between that point and the exit plane is not shock-free.  This "
+            "is a flow feature of the solved contour, not a numerical failure."
+        )
     # In-memory artifacts for diagram rendering (not serialized to summary.json,
     # which is built key-by-key).  Lets the CLI draw the actual solved BDE
     # characteristic net, Rao B-D-E topology, and throat kernel.
@@ -5871,6 +6029,12 @@ def _link_sample(link: MOCNetLink) -> dict:
     }
 
 
+# Maximum number of candidate segment pairs evaluated per vectorised chunk in
+# :func:`_link_crossing_report` (numerical-method choice: bounds the
+# temporary arrays to ~16 float64/int64 columns x 2**20 rows, about 130 MB).
+_CROSSING_PAIR_CHUNK = 1 << 20
+
+
 def _link_crossing_report(
     segments: list[MOCNetLink],
     *,
@@ -5880,6 +6044,184 @@ def _link_crossing_report(
     max_row_gap: int | None = None,
 ) -> tuple[int, list[dict]]:
     """Count geometric crossings among explicit characteristic links.
+
+    Vectorised sweep-line form of :func:`_link_crossing_report_reference`
+    (IBR-53 W1: the brute-force O(S^2) Python loop took more than 20 min on
+    bounded nets).  The verdict contract is equality of ``(count,
+    samples)`` with the reference:
+
+    * the same degenerate-segment drop (``np.linalg.norm(b - a) <= 1e-14``);
+    * candidate pairs are those whose closed bounding boxes overlap in x
+      and in r (found by sorting on x-min and ``searchsorted``).  A strict
+      crossing (``o1*o2 < 0`` and ``o3*o4 < 0``) puts the intersection
+      point inside both segments, hence inside both boxes, so no exact
+      crossing is lost;
+    * the orientation test uses the reference expression in the same
+      operation order, elementwise in float64, so its signs are identical;
+    * the shared-endpoint skip uses object identity or ``hypot <= 1e-12``,
+      as :func:`_same_net_point` does;
+    * ``cross_family_only``, ``max_row_gap`` and the ``endpoint_tol``
+      intersection filter are applied with the reference functions;
+    * accepted pairs are ordered lexicographically by (i, j), the
+      reference loop order, so ``crossing_index`` and the retained samples
+      match.
+
+    The only configurations on which the two can differ are ones where the
+    reference's floating-point orientation signs report a "crossing"
+    between segments whose closed bounding boxes are disjoint, which needs
+    an endpoint within rounding error (about 1e-16 relative) of the other
+    segment's supporting line; the reference verdict is then sign noise.
+    """
+    kept: list[MOCNetLink] = []
+    coords: list[tuple[float, float, float, float]] = []
+    for segment in segments:
+        a = np.array([segment.parent.x, segment.parent.r], dtype=float)
+        b = np.array([segment.child.x, segment.child.r], dtype=float)
+        if np.linalg.norm(b - a) <= 1e-14:
+            continue
+        kept.append(segment)
+        coords.append((float(a[0]), float(a[1]), float(b[0]), float(b[1])))
+    n = len(kept)
+    if n < 2:
+        return 0, []
+    xy = np.asarray(coords, dtype=float)
+    ax, ar, bx, br = xy[:, 0], xy[:, 1], xy[:, 2], xy[:, 3]
+    xmin = np.minimum(ax, bx)
+    xmax = np.maximum(ax, bx)
+    rmin = np.minimum(ar, br)
+    rmax = np.maximum(ar, br)
+    rows_arr = np.asarray([int(seg.row) for seg in kept], dtype=np.int64)
+    fam_codes: dict[str, int] = {}
+    fam = np.asarray(
+        [fam_codes.setdefault(seg.family, len(fam_codes)) for seg in kept],
+        dtype=np.int64,
+    )
+    # Endpoint object identity (``a is b`` in _same_net_point).
+    obj_ids: dict[int, int] = {}
+    pid = np.asarray(
+        [obj_ids.setdefault(id(seg.parent), len(obj_ids)) for seg in kept],
+        dtype=np.int64,
+    )
+    cid = np.asarray(
+        [obj_ids.setdefault(id(seg.child), len(obj_ids)) for seg in kept],
+        dtype=np.int64,
+    )
+    # Endpoint coordinates as stored on the points (for the hypot test).
+    pxr = np.asarray(
+        [(float(seg.parent.x), float(seg.parent.r)) for seg in kept], dtype=float
+    )
+    cxr = np.asarray(
+        [(float(seg.child.x), float(seg.child.r)) for seg in kept], dtype=float
+    )
+
+    order = np.argsort(xmin, kind="stable")
+    xmin_sorted = xmin[order]
+    # For sorted position k, candidates are sorted positions k+1 .. hi[k]-1
+    # with xmin <= xmax of segment order[k] (closed x-overlap).
+    hi = np.searchsorted(xmin_sorted, xmax[order], side="right")
+    counts = np.maximum(hi - (np.arange(n) + 1), 0)
+
+    def same_point(xr_1, id_1, xr_2, id_2):
+        dist = np.hypot(xr_1[:, 0] - xr_2[:, 0], xr_1[:, 1] - xr_2[:, 1])
+        return (id_1 == id_2) | (dist <= 1e-12)
+
+    def orient(px, pr, qx, qr, sx, sr):
+        return (qx - px) * (sr - pr) - (qr - pr) * (sx - px)
+
+    accepted_i: list[np.ndarray] = []
+    accepted_j: list[np.ndarray] = []
+    start = 0
+    while start < n:
+        # Grow the chunk of sorted positions until the pair budget is used.
+        stop = start
+        budget = 0
+        while stop < n and (budget == 0 or budget + counts[stop] <= _CROSSING_PAIR_CHUNK):
+            budget += int(counts[stop])
+            stop += 1
+        cnt = counts[start:stop]
+        total = int(cnt.sum())
+        if total:
+            k_left = np.repeat(np.arange(start, stop), cnt)
+            offsets = np.arange(total) - np.repeat(np.cumsum(cnt) - cnt, cnt)
+            k_right = k_left + 1 + offsets
+            u = order[k_left]
+            v = order[k_right]
+            keep = (rmin[v] <= rmax[u]) & (rmin[u] <= rmax[v])
+            u = u[keep]
+            v = v[keep]
+            i = np.minimum(u, v)
+            j = np.maximum(u, v)
+            if max_row_gap is not None and i.size:
+                gap_ok = np.abs(rows_arr[i] - rows_arr[j]) <= int(max_row_gap)
+                i, j = i[gap_ok], j[gap_ok]
+            if cross_family_only and i.size:
+                fam_ok = fam[i] != fam[j]
+                i, j = i[fam_ok], j[fam_ok]
+            if i.size:
+                shared = (
+                    same_point(pxr[i], pid[i], pxr[j], pid[j])
+                    | same_point(pxr[i], pid[i], cxr[j], cid[j])
+                    | same_point(cxr[i], cid[i], pxr[j], pid[j])
+                    | same_point(cxr[i], cid[i], cxr[j], cid[j])
+                )
+                i, j = i[~shared], j[~shared]
+            if i.size:
+                o1 = orient(ax[i], ar[i], bx[i], br[i], ax[j], ar[j])
+                o2 = orient(ax[i], ar[i], bx[i], br[i], bx[j], br[j])
+                o3 = orient(ax[j], ar[j], bx[j], br[j], ax[i], ar[i])
+                o4 = orient(ax[j], ar[j], bx[j], br[j], bx[i], br[i])
+                hit = (o1 * o2 < 0.0) & (o3 * o4 < 0.0)
+                accepted_i.append(i[hit])
+                accepted_j.append(j[hit])
+        start = stop
+
+    if not accepted_i:
+        return 0, []
+    ii = np.concatenate(accepted_i)
+    jj = np.concatenate(accepted_j)
+    if ii.size == 0:
+        return 0, []
+    lex = np.lexsort((jj, ii))
+    ii, jj = ii[lex], jj[lex]
+
+    crossings = 0
+    samples: list[dict] = []
+    for i_val, j_val in zip(ii.tolist(), jj.tolist()):
+        a = xy[i_val, 0:2]
+        b = xy[i_val, 2:4]
+        c = xy[j_val, 0:2]
+        d = xy[j_val, 2:4]
+        intersection = _segment_intersection_point(a, b, c, d)
+        if intersection is not None and endpoint_tol > 0.0:
+            p_hit = np.array([intersection["x"], intersection["r"]], dtype=float)
+            endpoint_distance = min(
+                float(np.linalg.norm(p_hit - q)) for q in (a, b, c, d)
+            )
+            if endpoint_distance <= endpoint_tol:
+                continue
+        crossings += 1
+        if len(samples) < sample_limit:
+            samples.append({
+                "crossing_index": int(crossings),
+                "segment_1": _link_sample(kept[i_val]),
+                "segment_2": _link_sample(kept[j_val]),
+                "intersection": intersection,
+            })
+    return crossings, samples
+
+
+def _link_crossing_report_reference(
+    segments: list[MOCNetLink],
+    *,
+    sample_limit: int = 0,
+    cross_family_only: bool = False,
+    endpoint_tol: float = 1e-12,
+    max_row_gap: int | None = None,
+) -> tuple[int, list[dict]]:
+    """Brute-force reference for :func:`_link_crossing_report` (verdict oracle).
+
+    This is the historical O(S^2) loop, kept verbatim as the equality
+    oracle for the vectorised implementation's tests.
 
     ``max_row_gap`` restricts the pairwise check to links whose stored
     ``row`` indices differ by at most that many.  A folded MOC cell is a
@@ -6186,6 +6528,7 @@ def _bde_measured_topology_report(
     Rt: float,
     policy: RaoMOCNumericalPolicy,
     compatibility_tol: float,
+    drop_degenerate_links: bool = False,
 ) -> dict:
     """Measure the physical B-D-E strip and its characteristic equations.
 
@@ -6193,10 +6536,28 @@ def _bde_measured_topology_report(
     region bounded by BD, DE, and the wall.  The remaining-mesh continuation
     is auxiliary construction state downstream of DE; it is audited
     separately and is never allowed to redefine the physical topology gate.
+
+    ``drop_degenerate_links`` (IBR-53 S8 stage 5, default False = unchanged
+    report): exclude zero-length links (length <= 1e-12 Rt) before every
+    measurement.  A Rao 1999 DEF net has them by construction: the
+    centred compression-fan rows all start at D', so their same-index
+    column links at D' have no length (no direction, no crossing, and a
+    ``theta - nu`` change equal to zero across the fan).  The excluded
+    count is reported as ``measured_degenerate_links_excluded``.
     """
     mesh_rows = bfe.rows or bfe.grid_rows
     mesh_source = "rows_bounded_by_BD_DE" if bfe.rows else "grid_rows"
     links = bde_mesh_links(mesh_rows, gamma)
+    degenerate_links = 0
+    if drop_degenerate_links:
+        degenerate_tol = 1e-12 * max(float(Rt), 1e-12)
+        kept = [
+            link for link in links
+            if math.hypot(float(link.child.x - link.parent.x),
+                          float(link.child.r - link.parent.r)) > degenerate_tol
+        ]
+        degenerate_links = len(links) - len(kept)
+        links = kept
     link_lengths = [
         math.hypot(
             float(link.child.x - link.parent.x),
@@ -6330,7 +6691,10 @@ def _bde_measured_topology_report(
         and math.isfinite(tangency_max)
         and tangency_max <= math.radians(policy.wall_tangency_tol_deg)
     )
+    extra = ({"measured_degenerate_links_excluded": int(degenerate_links)}
+             if drop_degenerate_links else {})
     return {
+        **extra,
         "measured_mesh_link_count": int(len(links)),
         "measured_mesh_source": mesh_source,
         "measured_crossing_basis": (
@@ -6664,6 +7028,7 @@ def solve_rao_bvp(config: RaoSolverConfig) -> RaoSolution:
     ce, solved_wall = _unpack_bvp(
         result.x, ce0.r, n_wall=n_wall_unknown,
         kernel_bd=solve_config.kernel_bd, gamma=config.gamma,
+        bd_interpolation=solve_config.bd_interpolation,
     )
     residual_vector = _scaled_rao_bvp_residual(result.x, ce0.r, solve_config)
     F_val, _, L_val = _integrate_ce(ce, config.gamma, config.pa_over_p0)
@@ -7651,6 +8016,7 @@ def rao_variational_moc_contour(
     kernel_dtheta_limit_deg: float = 0.5,
     kernel_massflow_rel_tol: float = 2.0e-2,
     exact_d_attachment: bool = False,
+    bd_interpolation: str = "linear",
 ) -> dict | RaoSolution:
     """
     Generate an auditable Rao variational/MOC contour attempt.
@@ -7681,6 +8047,7 @@ def rao_variational_moc_contour(
         kernel_dtheta_limit_deg=kernel_dtheta_limit_deg,
         kernel_massflow_rel_tol=kernel_massflow_rel_tol,
         exact_d_attachment=exact_d_attachment,
+        bd_interpolation=bd_interpolation,
     )
     solution = solve_rao_bvp(config)
     if return_solution:

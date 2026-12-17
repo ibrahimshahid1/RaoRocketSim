@@ -101,11 +101,15 @@ runs this nightly / on release candidates.
 from __future__ import annotations
 
 import math
+from collections import Counter
 from functools import lru_cache
+from types import SimpleNamespace
 
 import pytest
 
 from lrekit.verification.benchmarks import (
+    ChartBenchmarkResult,
+    ChartBenchmarkRow,
     DEFAULT_CHART_EPSILON_GRID,
     DEFAULT_CHART_LENGTH_PCT_GRID,
     format_chart_benchmark_report,
@@ -119,34 +123,10 @@ from lrekit.components.nozzle.solvers.variational import RaoSolverConfig, solve_
 CHART_GAMMA = 1.23
 
 
-# Per-case F5 shooting-gate record of the shared sweep, keyed by
-# (epsilon, length_pct): ``ChartBenchmarkRow`` carries the theta_N
-# provenance but not the seed's convergence, and provenance alone does not
-# prove convergence (round-4 review: an exhausted seed polish kept
-# "fixed_end_secant").
-_SHOOTING_RECORDS: dict[tuple[float, float], dict] = {}
-
-
 @lru_cache(maxsize=1)
-def _full_chart_sweep():
-    """Share the expensive deterministic sweep across the two slow gates,
-    recording each case's ``theta_b_shooting`` diagnostics on the way (the
-    sweep imports ``solve_rao_bvp`` from the variational module at call
-    time, so a recording wrapper sees every case unchanged)."""
-    from unittest import mock
-
-    import lrekit.components.nozzle.solvers.variational as rv
-
-    real_solve = rv.solve_rao_bvp
-
-    def recording_solve(cfg, *args, **kwargs):
-        sol = real_solve(cfg, *args, **kwargs)
-        _SHOOTING_RECORDS[(float(cfg.epsilon), float(cfg.length_pct))] = dict(
-            sol.construction_diagnostics.get("theta_b_shooting") or {})
-        return sol
-
-    with mock.patch.object(rv, "solve_rao_bvp", recording_solve):
-        return rao_variational_chart_benchmark(gamma=CHART_GAMMA)
+def _full_chart_sweep() -> ChartBenchmarkResult:
+    """Share the expensive deterministic sweep across the two slow gates."""
+    return rao_variational_chart_benchmark(gamma=CHART_GAMMA)
 
 
 # ---------------------------------------------------------------------
@@ -319,10 +299,60 @@ def test_chart_benchmark_runs_single_point_via_helper():
 
 def test_chart_benchmark_passes_method_returns_bool():
     """ChartBenchmarkResult.passes() returns False until aggregates exist."""
-    from lrekit.verification.benchmarks import ChartBenchmarkResult
-
     empty = ChartBenchmarkResult()
     assert empty.passes() is False
+
+
+@pytest.mark.parametrize("bvp_passes, shooting_passes", [
+    (True, True), (True, False), (False, True), (None, None),
+])
+def test_chart_benchmark_preserves_solver_gates(monkeypatch, bvp_passes, shooting_passes):
+    import lrekit.components.nozzle.solvers.variational as rv
+
+    diagnostics = {
+        "design_angles": {"theta_N_source": "kernel_theta_B:fixed_end_secant"},
+        "rao_region": "valid_shock_free_region",
+        "rao_region_basis": "rao1999_radial_increment_test_not_an_moc_shock_check",
+    }
+    if bvp_passes is not None:
+        diagnostics["gate_report"] = {"promotion": {"bvp_passes": bvp_passes}}
+    if shooting_passes is not None:
+        diagnostics["theta_b_shooting"] = {
+            "applicable": True,
+            "passes": shooting_passes,
+            "seed_termination_reason": (
+                "tolerance_met" if shooting_passes else "iteration_budget_exhausted"
+            ),
+        }
+
+    def fake_solve(config):
+        assert config.gamma == CHART_GAMMA and config.evaluate_moc is False
+        return SimpleNamespace(
+            theta_N=math.radians(25), theta_E=math.radians(10),
+            construction_diagnostics=diagnostics,
+            residuals=SimpleNamespace(max_scaled=0., mass_residual_rel=0., length_residual_rel=0.),
+            reliability=SimpleNamespace(value="geometric_approximation"),
+            control_surface=SimpleNamespace(kernel_d_fraction=0.5),
+        )
+
+    monkeypatch.setattr(rv, "solve_rao_bvp", fake_solve)
+    result = rao_variational_chart_benchmark(
+        gamma=CHART_GAMMA, epsilon_grid=(10.0,), length_pct_grid=(80.0,),
+    )
+    assert (result.n_completed, result.n_failed) == (1, 0)
+    record = result.to_dict()["rows"][0]
+    assert record["theta_n_source"] == diagnostics["design_angles"]["theta_N_source"]
+    assert record["bvp_passes"] is bvp_passes
+    assert record["theta_b_shooting"] == diagnostics.get("theta_b_shooting")
+    assert record["rao_region_basis"] == diagnostics["rao_region_basis"]
+
+    report = format_chart_benchmark_report(result)
+    assert f"= {CHART_GAMMA}" in report
+    assert "MOC evaluation disabled" in report
+    status = {True: "pass", False: "fail", None: "-"}
+    assert report.splitlines()[-1].split()[-3:] == [
+        status[bvp_passes], status[shooting_passes], "valid_shock_free_region",
+    ]
 
 
 # ---------------------------------------------------------------------
@@ -332,26 +362,17 @@ def test_chart_benchmark_passes_method_returns_bool():
 
 @pytest.mark.slow
 def test_rao_chart_benchmark_full_grid():
-    """Full chart sweep against the NASA SP-8120 / Rao TOP tables.
-
-    Post-J5 the err columns are exact-variational vs parabola-fit
-    deltas (see the module docstring), so this test asserts sweep
-    COMPLETION and physical-band sanity and *records* the deltas.  The
-    old 3/6-deg chart-agreement gate was half-vacuous (theta_N err was
-    circularly 0; theta_E err measured a geometry chord) and is
-    retired.  TODO(J5 record): once the de-circularized host record
-    run of tests/experiments/nozzle/j5_chart_sweep.py lands in builds/, pin per-corner
-    delta baselines here as a regression band (the finding becomes the
-    reference)."""
+    """Verify all 36 chart cases meet the BVP and shooting gates."""
     result = _full_chart_sweep()
 
     print()  # newline before pytest's captured output
     print(format_chart_benchmark_report(result))
 
-    if result.n_completed == 0:
-        pytest.fail("Chart sweep produced no successful runs")
+    _assert_converged_chart_grid(result)
 
-    # Every grid case must complete (J5 record precedent: 33/33).
+
+def _assert_converged_chart_grid(result: ChartBenchmarkResult) -> None:
+    """Require one successful BVP and fixed-end seed per published benchmark case."""
     assert result.n_failed == 0, (
         f"{result.n_failed} grid cases raised: "
         + "; ".join(
@@ -359,6 +380,17 @@ def test_rao_chart_benchmark_full_grid():
             for r in result.rows if r.exception is not None
         )
     )
+    expected = Counter(CHART_DELTA_BASELINE_G123.keys())
+    observed = Counter((r.epsilon, r.length_pct) for r in result.rows)
+    assert observed == expected, (
+        f"Chart sweep coverage differs: missing {dict(expected - observed)}, "
+        f"unexpected or repeated {dict(observed - expected)}"
+    )
+    assert result.n_completed == result.n_total == len(result.rows) == 36
+
+    failed_bvp = [(r.epsilon, r.length_pct, r.bvp_passes)
+                  for r in result.rows if r.bvp_passes is not True]
+    assert not failed_bvp, f"Rows without a passing BVP gate: {failed_bvp}"
 
     # Physical-band sanity on the *solved* angles (catch degenerate
     # kernels / basin escapes, not parabola-fit disagreement).  The
@@ -398,7 +430,7 @@ def test_rao_chart_benchmark_full_grid():
     # length-residual jump, and pass the F5 shooting gate.
     unconverged = []
     for r in result.rows:
-        rec = _SHOOTING_RECORDS.get((float(r.epsilon), float(r.length_pct)))
+        rec = r.theta_b_shooting
         if (rec is None or rec.get("seed_parameter_criterion_met") is not True
                 or rec.get("meets_seed_tolerance") is not True
                 or rec.get("seed_length_residual_discontinuity") is not False
@@ -466,6 +498,49 @@ CHART_DELTA_BASELINE_G123 = {
     (50.0, 90.0): (-0.906, -0.283),
 }
 CHART_DELTA_BAND_DEG = 0.1
+
+
+@pytest.mark.parametrize("defect, message", [
+    ("omitted", "Chart sweep coverage differs"),
+    ("repeated", "Chart sweep coverage differs"),
+    ("bvp_failed", "Rows without a passing BVP gate"),
+    ("shooting_failed", "rows lack a converged fixed-end seed"),
+])
+def test_chart_grid_rejects_incomplete_or_unconverged_sweep(defect, message):
+    rows = [
+        ChartBenchmarkRow(
+            epsilon, length_pct, 25.0, 10.0,
+            solver_theta_n_deg=25.0,
+            solver_theta_e_deg=10.0,
+            theta_n_source="kernel_theta_B:fixed_end_secant",
+            bvp_passes=True,
+            theta_b_shooting={
+                "seed_parameter_criterion_met": True,
+                "meets_seed_tolerance": True,
+                "seed_length_residual_discontinuity": False,
+                "passes": True,
+            },
+        )
+        for epsilon, length_pct in CHART_DELTA_BASELINE_G123
+    ]
+    result = ChartBenchmarkResult(
+        rows=rows, n_total=len(rows), n_completed=len(rows),
+        rms_theta_n_deg=0.0, rms_theta_e_deg=0.0,
+    )
+    _assert_converged_chart_grid(result)
+
+    if defect == "omitted":
+        rows.pop()
+        result.n_total = result.n_completed = len(rows)
+    elif defect == "repeated":
+        rows[-1] = rows[0]
+    elif defect == "bvp_failed":
+        rows[-1].bvp_passes = False
+    else:
+        rows[-1].theta_b_shooting["seed_parameter_criterion_met"] = False
+
+    with pytest.raises(AssertionError, match=message):
+        _assert_converged_chart_grid(result)
 
 
 @pytest.mark.slow

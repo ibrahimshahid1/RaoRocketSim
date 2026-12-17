@@ -123,6 +123,12 @@ def make_residual_theta_b(
     Rd = float(config.throat_downstream_radius_factor * config.Rt)
     gamma = float(config.gamma)
 
+    if getattr(sp, "bd_interpolation", "linear") != "linear":
+        # The C1 tables are precomputed from the static BD; a live
+        # (theta_B-dependent) BD would make them stale (IBR-53 S9 (a)).
+        raise NotImplementedError(
+            "the theta_B-coupled residual implements bd_interpolation='linear' only")
+
     def fn(u_ext):
         u_ext = jnp.asarray(u_ext, dtype=jnp.float64)
         u, theta_b = u_ext[:-1], u_ext[-1]

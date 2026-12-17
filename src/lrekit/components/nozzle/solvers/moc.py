@@ -781,7 +781,8 @@ def solve_flowfield(Rt: float, epsilon: float, gamma: float,
                     *,
                     dtheta_limit_deg: float = 0.5,
                     mass_tol: float = 0.02,
-                    on_invalid: str = 'refine') -> dict:
+                    on_invalid: str = 'refine',
+                    fold_scope: str = 'anywhere') -> dict:
     """
     Full forward MOC analysis of a given bell wall (bounded net).
 
@@ -815,6 +816,10 @@ def solve_flowfield(Rt: float, epsilon: float, gamma: float,
     mass_tol : per-RRC mass-flow abort (NASA 2 %)
     on_invalid : ``'refine'`` | ``'reject'`` | ``'stop'`` (see
               :func:`raosim.moc_bounded.march_bounded_net`)
+    fold_scope : ``'anywhere'`` (default, historical) | ``'inside_exit'``
+              (folds beyond the exit plane are recorded and skipped, and the
+              mass abort applies only to rows closing on the axis inside the
+              exit plane; see :func:`raosim.moc_bounded.march_bounded_net`)
 
     Returns
     -------
@@ -863,7 +868,7 @@ def solve_flowfield(Rt: float, epsilon: float, gamma: float,
         starting_line, composite, gamma, arc=arc,
         dtheta_limit=math.radians(dtheta_limit_deg),
         mass_tol=mass_tol, on_invalid=on_invalid,
-        x_exit=float(wall.x_end),
+        x_exit=float(wall.x_end), fold_scope=fold_scope,
     )
     rows = net.to_char_rows()
 

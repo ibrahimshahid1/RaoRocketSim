@@ -307,6 +307,19 @@ class BoundedNet:
     # (x, r) of the first cell where RRC j crossed RRC j-1, when the march
     # stopped with ``stop_reason == "rrc_coalescence"``.
     fold_location: tuple[float, float] | None = None
+    # Fold audit scope used by the march (``"anywhere"`` | ``"inside_exit"``).
+    fold_scope: str = "anywhere"
+    # ``fold_scope="inside_exit"`` only: number of folded cells whose new
+    # node lies downstream of the exit plane (outside the nozzle's domain
+    # of dependence, so they were recorded and skipped), and the (x, r) of
+    # the first one.  Always 0 / None under ``"anywhere"``, where any fold
+    # stops the march.
+    outside_exit_folds: int = 0
+    first_outside_exit_fold: tuple[float, float] | None = None
+    # Largest |mdot/mdot0 - 1| over retained rows whose axis-end node lies
+    # at x <= x_exit (rows that close on the axis inside the nozzle).  Under
+    # ``"inside_exit"`` only these rows are subject to the ``mass_tol`` abort.
+    mdot_rel_err_inside_max: float = 0.0
 
     @property
     def n_rows(self) -> int:
@@ -408,6 +421,8 @@ def _build_row(
     wall_parent: dict,
     row_index: int,
     orientation: float = 0.0,
+    fold_x_limit: float | None = None,
+    outside_folds: list[tuple[float, float]] | None = None,
 ) -> tuple[list[CharPoint], list[dict], bool, int] | None:
     """Interior + axis closure for one RRC given its wall point.
 
@@ -416,6 +431,13 @@ def _build_row(
     :class:`_CellFold` when a mesh cell has non-positive area (RRC ``j``
     crossed RRC ``j-1`` — a compression coalescence, i.e. a shock, which
     the isentropic MOC cannot integrate through).
+
+    ``fold_x_limit`` (``fold_scope="inside_exit"``): a folded cell whose new
+    node lies at ``x > fold_x_limit`` does not raise; its (x, r) is appended
+    to ``outside_folds`` instead.  Such a node is downstream of the exit
+    plane, so it is outside the domain of dependence of every in-nozzle
+    point (derived: information travels downstream along both families in
+    supersonic flow).  ``None`` keeps the historical fold test bit-for-bit.
     """
     new_wall_first: list[CharPoint] = [wall_pt]
     parents: list[dict] = [wall_parent]
@@ -452,7 +474,11 @@ def _build_row(
                 interior.r - prev_wall_first[ii_f].r,
             )
             if orientation * area <= 1e-12 * max(edge, 1e-24):
-                raise _CellFold(i, interior.x, interior.r)
+                if fold_x_limit is not None and float(interior.x) > fold_x_limit:
+                    if outside_folds is not None:
+                        outside_folds.append((float(interior.x), float(interior.r)))
+                else:
+                    raise _CellFold(i, interior.x, interior.r)
         # The C- from the just-completed neighbour runs at angle theta-mu in
         # (-90 deg, 0), so its intersection must lie downstream of that
         # parent; landing upstream is a crossing of like characteristics,
@@ -493,6 +519,7 @@ def march_bounded_net(
     on_invalid: str = "refine",
     x_exit: float | None = None,
     max_rrcs: int = 5000,
+    fold_scope: str = "anywhere",
 ) -> BoundedNet:
     """March the bounded characteristic net from ``start_axis_first`` to the exit.
 
@@ -513,12 +540,32 @@ def march_bounded_net(
         wall point, then stop), ``"reject"`` (raise
         :class:`CharacteristicCellError`) or ``"stop"``.
     x_exit : exit station; default ``wall.x_end``.
+    fold_scope : ``"anywhere"`` (default, historical behaviour: the first
+        folded cell anywhere stops the march with ``"rrc_coalescence"``,
+        even beyond the exit plane) or ``"inside_exit"``: folded cells whose
+        new node lies at ``x > x_exit`` are recorded in
+        ``BoundedNet.outside_exit_folds`` / ``first_outside_exit_fold`` and
+        skipped, and the ``mass_tol`` abort applies only to rows whose
+        axis-end node lies at ``x <= x_exit``.  Points beyond the exit plane
+        are outside the domain of dependence of the in-nozzle flow, so an
+        out-of-domain caustic (e.g. the downstream coalescence of a Rao
+        bell's back-turning wall waves) no longer hides the in-nozzle net.
+        In-nozzle folds still stop the march.
     """
     if len(start_axis_first) < 3:
         raise ValueError("Need at least 3 starting-line points")
     if on_invalid not in {"refine", "reject", "stop"}:
         raise ValueError("on_invalid must be 'refine', 'reject' or 'stop'")
+    if fold_scope not in {"anywhere", "inside_exit"}:
+        raise ValueError("fold_scope must be 'anywhere' or 'inside_exit'")
     x_exit = float(wall.x_end if x_exit is None else x_exit)
+    inside_only = fold_scope == "inside_exit"
+    fold_x_limit = x_exit if inside_only else None
+    outside_folds: list[tuple[float, float]] = []
+    x_exit_tol = 1e-12 * max(abs(x_exit), 1.0)
+
+    def axis_inside(row: list[CharPoint]) -> bool:
+        return float(row[-1].x) <= x_exit + x_exit_tol
 
     rows: list[list[CharPoint]] = [list(reversed(start_axis_first))]
     parents: list[list[dict] | None] = [None]
@@ -533,6 +580,16 @@ def march_bounded_net(
     complete = False
     stop_reason = "max_rrcs"
 
+    def scope_fields() -> dict:
+        inside = [abs(float(e)) for row, e in zip(rows, mdot_rel_err)
+                  if row and axis_inside(row)]
+        return {
+            "fold_scope": fold_scope,
+            "outside_exit_folds": len(outside_folds),
+            "first_outside_exit_fold": outside_folds[0] if outside_folds else None,
+            "mdot_rel_err_inside_max": float(max(inside)) if inside else 0.0,
+        }
+
     def fail(reason: str) -> BoundedNet:
         return BoundedNet(rows=rows, parents=parents, special=special,
                           massflow=massflow, mdot_rel_err=mdot_rel_err,
@@ -540,7 +597,8 @@ def march_bounded_net(
                           stop_reason=reason, n_refined=n_refined,
                           containment_violations=violations,
                           truncated_rows=truncated_rows,
-                          wall_x=[float(r[0].x) for r in rows[1:]])
+                          wall_x=[float(r[0].x) for r in rows[1:]],
+                          **scope_fields())
 
     seam = float(arc.x_end) if arc is not None else -math.inf
     # Mesh orientation for the fold audit, fixed from the first row whose
@@ -614,9 +672,12 @@ def march_bounded_net(
                 continue
             wall_parent = {"cplus": (j - 1, 1), "cminus": None, "foot": foot}
             try:
+                row_outside_folds: list[tuple[float, float]] = []
                 built = _build_row(prev, wall_pt, sflag, gamma, wall,
                                    wall_parent=wall_parent, row_index=j,
-                                   orientation=orientation if j >= 3 else 0.0)
+                                   orientation=orientation if j >= 3 else 0.0,
+                                   fold_x_limit=fold_x_limit,
+                                   outside_folds=row_outside_folds)
             except _CellFold as exc:
                 fold = exc
                 built = None
@@ -624,6 +685,7 @@ def march_bounded_net(
                 used_sflag = bool(sflag)
                 if k > 0:
                     n_refined += 1
+                outside_folds.extend(row_outside_folds)
                 break
         if built is None:
             if fold is not None:
@@ -646,6 +708,8 @@ def march_bounded_net(
             for i in range(1, min(len(new_row), len(prev))):
                 ii_f = min(i if used_sflag else i + 1, len(prev) - 1)
                 if ii_f >= 1:
+                    if inside_only and float(new_row[i].x) > x_exit:
+                        continue
                     areas.append(_signed_cell_area(
                         prev[ii_f - 1], prev[ii_f], new_row[i], new_row[i - 1]))
             nz = [a for a in areas if abs(a) > 0.0]
@@ -656,7 +720,7 @@ def march_bounded_net(
 
         mdot = float(calc_massflow_along_rrc(_wall_first_nodes(new_row, gamma), gamma)[0])
         rel = (mdot - mdot0) / mdot0 if mdot0 > 0 else 0.0
-        if abs(rel) > mass_tol:
+        if abs(rel) > mass_tol and (not inside_only or axis_inside(new_row)):
             return fail("massflow_drift")
 
         rows.append(new_row)
@@ -676,7 +740,8 @@ def march_bounded_net(
                       stop_reason=stop_reason, n_refined=n_refined,
                       containment_violations=violations,
                       truncated_rows=truncated_rows,
-                      wall_x=[float(r[0].x) for r in rows[1:]])
+                      wall_x=[float(r[0].x) for r in rows[1:]],
+                      **scope_fields())
 
 
 # ----------------------------------------------------------------------

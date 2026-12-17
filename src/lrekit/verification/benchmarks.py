@@ -931,6 +931,9 @@ class ChartBenchmarkRow:
     kernel_d_fraction: float | None = None
     runtime_s: float | None = None
     exception: str | None = None
+    bvp_passes: bool | None = None
+    theta_b_shooting: dict[str, Any] | None = None
+    rao_region_basis: str | None = None
 
 
 @dataclass
@@ -1111,16 +1114,19 @@ def rao_variational_chart_benchmark(
         row.solver_theta_e_deg = float(math.degrees(sol.theta_E))
         row.err_theta_n_deg = abs(row.solver_theta_n_deg - row.chart_theta_n_deg)
         row.err_theta_e_deg = abs(row.solver_theta_e_deg - row.chart_theta_e_deg)
-        row.theta_n_source = (
-            sol.construction_diagnostics
-            .get("design_angles", {})
-            .get("theta_N_source")
-        )
+        diagnostics = sol.construction_diagnostics
+        row.theta_n_source = diagnostics.get("design_angles", {}).get("theta_N_source")
         row.max_scaled = float(sol.residuals.max_scaled)
         row.mass_residual_rel = float(sol.residuals.mass_residual_rel)
         row.length_residual_rel = float(sol.residuals.length_residual_rel)
         row.reliability = sol.reliability.value
-        row.rao_region = sol.construction_diagnostics.get("rao_region")
+        row.rao_region = diagnostics.get("rao_region")
+        row.rao_region_basis = diagnostics.get("rao_region_basis")
+        promotion = (diagnostics.get("gate_report") or {}).get("promotion") or {}
+        row.bvp_passes = promotion.get("bvp_passes")
+        shooting = diagnostics.get("theta_b_shooting")
+        if shooting is not None:
+            row.theta_b_shooting = dict(shooting)
         row.kernel_d_fraction = float(sol.control_surface.kernel_d_fraction)
         rows.append(row)
 
@@ -1156,13 +1162,18 @@ def rao_variational_chart_benchmark(
 
 def format_chart_benchmark_report(result: ChartBenchmarkResult) -> str:
     """Return a compact human-readable summary of the chart sweep."""
+    def status(passes: bool | None) -> str:
+        return {True: "pass", False: "fail", None: "-"}[passes]
+
     lines: list[str] = [
         f"Rao chart benchmark: {result.n_completed}/{result.n_total} cases "
-        f"completed ({result.n_failed} raised)",
+        f"returned ({result.n_failed} raised)",
+        f"  gamma           = {result.gamma}",
         f"  PHYSICS_WEIGHT  = {result.physics_weight}",
         f"  n_control       = {result.n_control}",
         f"  n_kernel        = {result.n_kernel}",
         f"  max_nfev        = {result.max_nfev}",
+        "  MOC evaluation disabled. Region labels come from the Rao valid-region test.",
         "",
         "  (err = exact-variational vs Rao-1960 parabola-fit chart "
         "delta — a recorded finding, not a solver error)",
@@ -1173,7 +1184,7 @@ def format_chart_benchmark_report(result: ChartBenchmarkResult) -> str:
         "",
         "  per-case rows:",
         "    eps  L%    chart_n  chart_e  solv_n  solv_e   err_n  err_e   "
-        "max_scl  region",
+        "max_scl  BVP   shooting  region",
     ]
     for r in result.rows:
         if r.exception is not None:
@@ -1183,11 +1194,14 @@ def format_chart_benchmark_report(result: ChartBenchmarkResult) -> str:
                 f"     -       -        -      -        -    EXC: {r.exception[:30]}"
             )
             continue
+        shooting = r.theta_b_shooting or {}
+        shooting_passes = shooting.get("passes") if shooting.get("applicable") else None
         lines.append(
             f"   {r.epsilon:4.1f}  {r.length_pct:4.1f}  "
             f"{r.chart_theta_n_deg:6.2f}   {r.chart_theta_e_deg:6.2f}  "
             f"{(r.solver_theta_n_deg or 0):6.2f}  {(r.solver_theta_e_deg or 0):6.2f}  "
             f"{(r.err_theta_n_deg or 0):5.2f}  {(r.err_theta_e_deg or 0):5.2f}  "
-            f"{(r.max_scaled or 0):7.2e}  {r.rao_region or '-'}"
+            f"{(r.max_scaled or 0):7.2e}  {status(r.bvp_passes):4}  "
+            f"{status(shooting_passes):8}  {r.rao_region or '-'}"
         )
     return "\n".join(lines)

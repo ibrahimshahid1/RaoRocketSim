@@ -466,3 +466,64 @@ def build_station_grid(Rt: Array, eps: Array, mission: MissionSpec,
         chart_domain_violation=rao_chart_domain_violation(eps, mission.length_pct),
         wall_monotonic_margin=wall_monotonic_margin,
     )
+
+
+def assemble_station_grid(Rt: Array, eps: Array, mission: MissionSpec,
+                          topo: GridTopology, x_div: Array, r_div: Array, *,
+                          chart_domain_violation: Array,
+                          gamma: Array | None = None) -> StationGrid:
+    """Station grid with a caller-supplied divergent block (IBR-53 W6).
+
+    The chamber barrel, shoulder, convergent cone and upstream throat arc are
+    built exactly as in :func:`build_station_grid` (same helpers, same
+    L*.A_t closure), so only the divergent wall differs between providers.
+    ``x_div``/``r_div`` hold ``topo.n_div + 1`` stations starting at the
+    throat (x = 0, r = Rt).  ``build_station_grid`` itself is untouched so the
+    analytic TOP default stays bit-identical.
+    """
+
+    Rt = jnp.asarray(Rt, dtype=jnp.float64)
+    eps = jnp.asarray(eps, dtype=jnp.float64)
+    x_div = jnp.asarray(x_div, dtype=jnp.float64)
+    r_div = jnp.asarray(r_div, dtype=jnp.float64)
+    if x_div.shape != (topo.n_div + 1,) or r_div.shape != (topo.n_div + 1,):
+        raise ValueError(
+            f"divergent block must have {topo.n_div + 1} stations; got "
+            f"{x_div.shape} and {r_div.shape}"
+        )
+    CR = mission.contraction_ratio
+    r_c = Rt * jnp.sqrt(CR)
+    L_ch = chamber_barrel_length(Rt, mission)
+    x_up_dense, r_up_dense, x_shoulder_start = _upstream_sections(
+        Rt, mission,
+        n_shoulder=_VOL_N_SHOULDER,
+        n_convergent=_VOL_N_CONVERGENT,
+        n_arc=_VOL_N_UPSTREAM_ARC,
+    )
+    u_ch = jnp.linspace(0.0, 1.0, topo.n_chamber, endpoint=False)
+    x_ch = x_shoulder_start - L_ch * (1.0 - u_ch)
+    r_ch = jnp.full((topo.n_chamber,), 1.0) * r_c
+    x_cv, r_cv = _resample_by_arclength(
+        x_up_dense, r_up_dense, topo.n_conv + 1
+    )
+    x_cv, r_cv = x_cv[:-1], r_cv[:-1]
+
+    x = jnp.concatenate([x_ch, x_cv, x_div])
+    r = jnp.concatenate([r_ch, r_cv, r_div])
+    area_ratio = jnp.maximum((r / Rt) ** 2, 1.0)
+    gamma = mission.gamma if gamma is None else gamma
+    ar_sub = area_ratio[: topo.throat_index]
+    ar_sup = area_ratio[topo.throat_index:]
+    M_sub = mach_from_area_ratio(ar_sub, gamma, supersonic=False)
+    M_sup = mach_from_area_ratio(ar_sup, gamma, supersonic=True)
+    mach = jnp.concatenate([M_sub, M_sup])
+    dseg = station_segment_lengths(x, r)
+    wall_monotonic_margin = jnp.min(jnp.diff(r[topo.throat_index:]))
+    return StationGrid(
+        x=x, r=r, area_ratio=area_ratio, mach=mach, dseg=dseg,
+        throat_index=topo.throat_index,
+        chart_domain_violation=jnp.asarray(
+            chart_domain_violation, dtype=jnp.float64
+        ),
+        wall_monotonic_margin=wall_monotonic_margin,
+    )

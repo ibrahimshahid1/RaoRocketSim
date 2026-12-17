@@ -54,7 +54,9 @@ from lrekit.optimization.grid import chamber_barrel_length, GridTopology
 from lrekit.optimization.nozzle import (
     ContourOutcome,
     ContourProviderSelection,
+    contour_cf_multiplier,
     evaluate_contour,
+    is_unit_cf_multiplier,
 )
 from lrekit.optimization.cooling import (
     solve_cooling, CoolingMarch, film_cooling_efficiency,
@@ -79,6 +81,28 @@ from lrekit.optimization.coolant_htd import htd_is_applicable
 from lrekit.optimization.propellants import get_propellant
 
 Array = jnp.ndarray
+
+#: Minimum cylindrical barrel length the MDO chamber row enforces [m]
+#: (IBR-53 M6).  Class: derived from the host pipeline's geometric
+#: PLACEHOLDER, not physics.  The authoritative host chamber builder
+#: (components/chamber/geometry.py ``chamber_contour``, keyword
+#: ``minimum_cylindrical_length``, default 1e-6 m, also the
+#: application/design.py fallback when ``DesignInput.minimum_cylindrical_length``
+#: is None) refuses any chamber whose barrel is shorter than this, while the
+#: MDO row used to stop at a zero-length barrel.  Every minimum-mass optimum
+#: sits on that row (the L* closure is active), so every converged design was
+#: refused post-solve (IBR-53 round-2 lead probe: excess volume 3.4689e-8 m^3
+#: = pi Rc^2 x 1e-6 m).  Enforcing the same 1 um here makes the two pipelines
+#: agree; the effect on any optimum is at most 1 um of barrel length.
+MDO_MINIMUM_BARREL_LENGTH_M = 1.0e-6
+#: Minimum cylindrical length handed to the host chamber builder by the
+#: authoritative re-evaluation [m].  Class: numerical-method choice -- half
+#: of :data:`MDO_MINIMUM_BARREL_LENGTH_M`, so an SLSQP optimum that violates
+#: the MDO row by up to 0.5 um (1e-5 of the row scale 0.05 m, far above the
+#: optimizer's feasibility tolerance) still builds in the host.  Passed
+#: explicitly by ``postprocess.to_design_input`` so the two pipelines can no
+#: longer drift apart through a default.
+HOST_MINIMUM_CYLINDRICAL_LENGTH_M = 0.5 * MDO_MINIMUM_BARREL_LENGTH_M
 
 
 def _smooth_min(values: Array, sharpness: float) -> Array:
@@ -146,13 +170,29 @@ def _eta_cstar(mdot: Array, x: DesignVector, mission: MissionSpec,
 # --------------------------------------------------------------------------- #
 # Outer coupled residual on (Rt, mdot)                                          #
 # --------------------------------------------------------------------------- #
+def _apply_cf_multiplier(cf: Array, cf_multiplier: "float | Array") -> Array:
+    """``cf * cf_multiplier``, elided for the Python float 1.0 (IBR-53 M11).
+
+    The TOP provider and the Rao BVP valid family supply exactly 1.0 as a
+    Python float; skipping the multiply keeps their traced programs (and
+    hence every existing derivative and digest) unchanged.
+    """
+
+    if is_unit_cf_multiplier(cf_multiplier):
+        return cf
+    return cf * cf_multiplier
+
+
 def engine_residual(y: Array, x: DesignVector, mission: MissionSpec,
                     surfaces: ChamberSurfaces, scales: StateScales,
-                    couple: bool) -> Array:
+                    couple: bool, cf_multiplier: "float | Array" = 1.0) -> Array:
     """R(y, x) on the 2-vector y = [Rt_hat, mdot_hat] (scaled).
 
     R1 thrust closure; R2 c*-mass-flow closure.  When ``couple`` the η_c* in R2
-    depends on TMR(mdot) → a genuine fixed point; otherwise triangular."""
+    depends on TMR(mdot) → a genuine fixed point; otherwise triangular.
+    ``cf_multiplier`` is the contour provider's short-nozzle thrust-
+    coefficient multiplier (nozzle.contour_cf_multiplier; 1.0 except for a
+    future Rao 1999 DEF family)."""
     Rt = y[0] * scales.Rt_ref
     mdot = y[1] * scales.mdot_ref
     Pc, eps = x.Pc, x.eps
@@ -164,7 +204,7 @@ def engine_residual(y: Array, x: DesignVector, mission: MissionSpec,
     cstar_del = eta_cs * cstar_ideal
 
     Cf_ideal = jt.ambient_thrust_coefficient(eps, gamma, Pc, mission.Pa)
-    Cf = mission.eta_CF * Cf_ideal
+    Cf = _apply_cf_multiplier(mission.eta_CF * Cf_ideal, cf_multiplier)
     At = jnp.pi * Rt * Rt
     R1 = (mission.thrust - Cf * Pc * At) / mission.thrust
     R2 = (mdot - Pc * At / cstar_del) / scales.mdot_ref
@@ -172,11 +212,12 @@ def engine_residual(y: Array, x: DesignVector, mission: MissionSpec,
 
 
 def _initial_state(x: DesignVector, mission: MissionSpec,
-                   surfaces: ChamberSurfaces, scales: StateScales) -> Array:
+                   surfaces: ChamberSurfaces, scales: StateScales,
+                   cf_multiplier: "float | Array" = 1.0) -> Array:
     of = _resolve_of(x, mission)
     gamma = surfaces.gamma(x.Pc, of)
-    Cf = mission.eta_CF * jt.ambient_thrust_coefficient(
-        x.eps, gamma, x.Pc, mission.Pa)
+    Cf = _apply_cf_multiplier(mission.eta_CF * jt.ambient_thrust_coefficient(
+        x.eps, gamma, x.Pc, mission.Pa), cf_multiplier)
     Rt = jnp.sqrt(mission.thrust / (Cf * x.Pc * jnp.pi))
     cstar_del = mission.eta_cstar * surfaces.c_star_ideal(x.Pc, of)
     mdot = x.Pc * jnp.pi * Rt * Rt / cstar_del
@@ -294,13 +335,25 @@ def solve_engine(x: DesignVector, mission: MissionSpec, *,
     """
     surfaces = surfaces if surfaces is not None else chamber_surfaces_for(mission)
     scales = StateScales.from_mission(mission)
+    # IBR-53 M11: the provider's short-nozzle Cf multiplier depends only on
+    # (eps, gamma), so it is resolved once BEFORE the outer root and enters
+    # the thrust closure as a constant of the root.  The Python float 1.0
+    # (TOP; Rao BVP valid family) is elided by _apply_cf_multiplier.
+    # gamma is passed as a thunk so a provider that does not need it adds no
+    # operation to the traced program.
+    cf_multiplier = contour_cf_multiplier(
+        contour_provider, eps=x.eps,
+        gamma=lambda: surfaces.gamma(x.Pc, _resolve_of(x, mission)),
+        mission=mission, topo=topo,
+    )
 
     def fn(y, args):
         return engine_residual(y, args, mission, surfaces, scales,
-                               couple_eta_cstar)
+                               couple_eta_cstar, cf_multiplier)
 
     sol = optx.root_find(fn, optx.Newton(rtol=rtol, atol=atol),
-                         _initial_state(x, mission, surfaces, scales),
+                         _initial_state(x, mission, surfaces, scales,
+                                        cf_multiplier),
                          args=x, max_steps=max_steps, throw=False)
     y = sol.value
     resid = fn(y, x)
@@ -316,7 +369,7 @@ def solve_engine(x: DesignVector, mission: MissionSpec, *,
 
     # --- performance ------------------------------------------------------- #
     Cf_ideal = jt.ambient_thrust_coefficient(eps, gamma, Pc, mission.Pa)
-    Cf = mission.eta_CF * Cf_ideal
+    Cf = _apply_cf_multiplier(mission.eta_CF * Cf_ideal, cf_multiplier)
     Me = mach_from_area_ratio(eps, gamma, supersonic=True)
     Pe = Pc * isentropic_pressure_ratio(Me, gamma)
     Isp = Cf * cstar_del / mission.g0
@@ -591,8 +644,13 @@ def solve_engine(x: DesignVector, mission: MissionSpec, *,
         # part of L*.A_t; at small L*, high contraction ratio or a shallow
         # convergent angle they can consume all of it.  Reported as a margin
         # rather than clamped: clamping would manufacture chamber volume the
-        # design does not have.
-        "chamber_volume_margin": chamber_barrel_length(Rt, mission),
+        # design does not have.  The row is barrel length minus the host
+        # builder's minimum cylinder (MDO_MINIMUM_BARREL_LENGTH_M, IBR-53 M6),
+        # so an MDO-feasible chamber is also buildable by the authoritative
+        # host pipeline.
+        "chamber_volume_margin": (
+            chamber_barrel_length(Rt, mission) - MDO_MINIMUM_BARREL_LENGTH_M
+        ),
         # SP-125 (printed p. 336): the thin-shell hoop treatment used to size
         # the structural jacket is only valid while t/r <= ~1/15.  A jacket
         # thick enough to violate it is reporting that the alloy or the jacket

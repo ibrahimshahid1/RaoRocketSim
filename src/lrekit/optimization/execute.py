@@ -124,6 +124,11 @@ class EngineJobResult:
     #: Files that are not exactly one enumerated part are listed here and
     #: never attributed to a part in the manifest.
     part_artifacts: Mapping[str, str] = field(default_factory=dict)
+    #: IBR-53 M10: the contour provider's report for the final design (Rao
+    #: BVP provider: theta_B/theta_max/theta_E, reliability, admissibility,
+    #: failing gates, internal shock, 2-D CDE vacuum Cf, model identity and
+    #: provider statistics).  Empty for a provider without a report (TOP).
+    contour_provider_report: Mapping[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -159,6 +164,10 @@ class EngineJobResult:
             ),
             "notes": list(self.job.notes),
             "messages": list(self.messages),
+            "contour_provider": (
+                dict(self.contour_provider_report)
+                if self.contour_provider_report else None
+            ),
         }
 
 
@@ -369,6 +378,7 @@ def execute_engine_job(
             statuses={"workflow": "fail", "requirement_coverage": "unknown"},
             requirement_coverage=_requirement_coverage(job, ()),
             messages=(f"{type(exc).__name__}: {exc}",),
+            contour_provider_report=progress.get("contour_provider_report", {}),
         )
     if parts_dir is not None:
         result = _attach_part_manifest(result, parts_dir)
@@ -460,6 +470,123 @@ def _attach_part_manifest(result: EngineJobResult, parts_dir: Any) -> EngineJobR
     )
 
 
+def _selected_contour_provider(models: Any, resolve: Any) -> Any:
+    """The provider object a job selects, with its job-level options.
+
+    The Rao BVP provider takes its resolution profile, short-nozzle policy,
+    reliability policy, BD interpolation, L_min node cache and gamma
+    derivative from ModelSelection; the analytic TOP provider takes none
+    (ModelSelection already rejects BVP options with TOP).
+    """
+
+    provider = resolve(models.contour_provider)
+    from lrekit.optimization.nozzle import RAO_BVP_PROVIDER_ID
+
+    if models.contour_provider == RAO_BVP_PROVIDER_ID:
+        provider = replace(
+            provider,
+            resolution=models.contour_resolution or provider.resolution,
+            short_nozzle_policy=(
+                models.short_nozzle_policy or provider.short_nozzle_policy
+            ),
+            reliability_policy=models.contour_reliability_policy,
+            # IBR-53 M13: None keeps the provider default.
+            bd_interpolation=(
+                models.contour_bd_interpolation or provider.bd_interpolation
+            ),
+            lmin_cache_path=(
+                models.contour_lmin_cache_path
+                if models.contour_lmin_cache_path is not None
+                else provider.lmin_cache_path
+            ),
+            gamma_derivative=(
+                models.contour_gamma_derivative
+                if models.contour_gamma_derivative is not None
+                else provider.gamma_derivative
+            ),
+        )
+    return provider
+
+
+def _contour_provider_report(
+    provider: Any, mission: Any, *, design_vector: Any = None,
+    gamma: float | None = None,
+) -> dict[str, Any]:
+    """IBR-53 M10: the provider's report for the final design ({} for TOP).
+
+    With a design, the provider's ``contour_report`` (the design is
+    memoised by the solve that produced the state, so no new solve); with
+    none (the optimizer failed), only the run statistics.
+    """
+
+    if design_vector is not None and hasattr(provider, "contour_report"):
+        return dict(provider.contour_report(
+            mission, float(design_vector.eps), float(gamma)
+        ))
+    if hasattr(provider, "statistics"):
+        return {
+            "provider_id": provider.provider_id,
+            "model_identity": getattr(provider, "model_identity", None),
+            "design": None,
+            "statistics": provider.statistics(mission),
+        }
+    return {}
+
+
+def _contour_report_message(report: Mapping[str, Any]) -> str | None:
+    design = report.get("design") or {}
+    if not design:
+        return None
+    if design.get("status") != "ok":
+        return (f"contour provider {report.get('provider_id')}: final design "
+                f"{design.get('reason')} ({design.get('message', '')[:160]})")
+    shock = design.get("internal_shock") or {}
+    if shock.get("present"):
+        where = ("INSIDE the nozzle" if shock.get("inside_nozzle")
+                 else "downstream of the exit plane")
+        shock_text = (f"characteristic coalescence {where} "
+                      f"(x/x_E {shock.get('x_over_xe')}, {shock.get('basis')})")
+    elif shock.get("present") is False:
+        shock_text = "none"
+    else:
+        shock_text = "not reported"
+    text = (
+        f"contour provider {report.get('provider_id')}: final contour "
+        f"theta_B {design['theta_B_deg']:.3f} deg, theta_max "
+        f"{design['theta_max_deg']:.3f} deg, theta_E {design['theta_E_deg']:.3f} "
+        f"deg, reliability {design['reliability']} "
+        f"({'promoted' if design['promoted'] else 'not promoted'}), "
+        f"admissible {design['admissible']}, internal shock: {shock_text}, "
+        f"failing gates {design['failing_gates'] or 'none'}, "
+        f"Cf_vac(2-D CDE) {design.get('cf_vac_cde')}"
+    )
+    if design.get("family") == "def":
+        # IBR-53 M11: a Rao 1999 DEF contour and its thrust multiplier.
+        jump = design.get("def_jump") or {}
+        text += (
+            f"; family DEF (Rao, Beck & Booth 1999 discontinuous exit flow, "
+            f"D' turn {jump.get('turn_deg')} deg), Cf_vac(boundary nozzle) "
+            f"{design.get('cf_vac_boundary')}, thrust Cf multiplier "
+            f"{design.get('cf_multiplier')}"
+        )
+    return text
+
+
+def _authoritative_contour_kwargs(provider: Any) -> dict[str, Any]:
+    """reevaluate() contour handoff for the selected provider ({} for TOP)."""
+
+    from lrekit.optimization.nozzle import RAO_BVP_PROVIDER_ID
+
+    if getattr(provider, "provider_id", None) != RAO_BVP_PROVIDER_ID:
+        return {}
+    from lrekit.optimization.rao_bvp_provider import host_solver_options
+
+    return {
+        "contour_method": "rao_variational_moc",
+        "host_rao_solver_options": host_solver_options(provider),
+    }
+
+
 def _execute_resolved_engine_job(
     job: ResolvedEngineJob, *, size_pumps: bool = False,
     progress: dict[str, Any] | None = None,
@@ -491,7 +618,13 @@ def _execute_resolved_engine_job(
 
     mission = job.mission
     surfaces = chamber_surfaces_for(mission)
-    contour_provider = resolve_contour_provider(spec.models.contour_provider)
+    contour_provider = _selected_contour_provider(
+        spec.models, resolve_contour_provider
+    )
+    # The authoritative host re-evaluation must describe the nozzle the
+    # optimizer used.  For the Rao BVP provider that is the host variational
+    # solve at the same profile, never the default Bezier.
+    authoritative_contour = _authoritative_contour_kwargs(contour_provider)
     variational_validation_config = None
     variational_domain = None
     contour_comparison_policy = None
@@ -564,6 +697,8 @@ def _execute_resolved_engine_job(
             contour_provider=contour_provider,
             fixed_variables=job.fixed_variables,
             bounds=job.bounds,
+            n_starts=spec.models.optimizer_n_starts,
+            start_seed=spec.models.optimizer_start_seed,
         )
         statuses["workflow"] = "pass" if nlp.success else "fail"
         statuses["optimizer"] = nlp.optimizer_status
@@ -586,6 +721,9 @@ def _execute_resolved_engine_job(
                 statuses=statuses,
                 messages=tuple(messages),
                 requirement_coverage=_requirement_coverage(job, ()),
+                contour_provider_report=_contour_provider_report(
+                    contour_provider, mission
+                ),
             )
         layout = mission.design_layout()
         design_vector = DesignVector.from_active_array(
@@ -603,6 +741,16 @@ def _execute_resolved_engine_job(
     )
     design = {k: float(v) for k, v in design_vector.as_dict().items()}
     progress["state"] = state
+    # IBR-53 M10: the final design's contour diagnostics.  gamma is the one
+    # solve_engine used (surfaces at the design's Pc and effective O/F).
+    contour_report = _contour_provider_report(
+        contour_provider, mission, design_vector=design_vector,
+        gamma=float(surfaces.gamma(design_vector.Pc, state.performance.OF)),
+    )
+    report_message = _contour_report_message(contour_report)
+    if report_message is not None:
+        messages.append(report_message)
+    progress["contour_provider_report"] = contour_report
 
     inputs = resolve_engine_inputs(
         design_vector.as_contract_dict(effective_of=state.performance.OF),
@@ -616,7 +764,11 @@ def _execute_resolved_engine_job(
         total_mass_flow=float(state.performance.mdot_total),
         eta_cstar_effective=float(state.performance.eta_cstar),
         surfaces=surfaces,
+        contour_method=authoritative_contour.get("contour_method", "bezier"),
         contour_provider_id=contour_provider.provider_id,
+        contour_provider_model_identity=getattr(
+            contour_provider, "model_identity", None
+        ),
         postsolve_contour_validator_id=(
             spec.models.postsolve_contour_validator
         ),
@@ -643,6 +795,7 @@ def _execute_resolved_engine_job(
         mdo_summary={"Isp": float(state.performance.Isp_delivered)},
         size_pumps=size_pumps,
         **cad_handoff,
+        **authoritative_contour,
         variational_validation_config=variational_validation_config,
         contour_provider_id=contour_provider.provider_id,
         postsolve_contour_validator_id=(
@@ -737,6 +890,7 @@ def _execute_resolved_engine_job(
         messages=tuple(messages),
         requirement_coverage=coverage,
         model_consistency=consistency,
+        contour_provider_report=contour_report,
     )
 
 

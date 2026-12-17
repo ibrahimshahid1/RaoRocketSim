@@ -1245,14 +1245,21 @@ def test_chamber_volume_margin_is_a_reported_constraint(mission, engine_state):
     """A chamber whose fixed sections already exceed L*.A_t is infeasible, and
     must be reported as such rather than clamped to a positive barrel."""
 
+    from lrekit.optimization.engine import MDO_MINIMUM_BARREL_LENGTH_M
     from lrekit.optimization.grid import chamber_barrel_length
     from lrekit.optimization.state import ENGINE_CONSTRAINT_NAMES
 
     idx = ENGINE_CONSTRAINT_NAMES.index("chamber_volume_margin")
     margin = float(engine_state.constraints.values[idx])
     assert margin > 0.0
+    # Re-pinned in IBR-53 M6 (stated reason): the row is now the barrel
+    # length minus the host chamber builder's 1 um minimum cylinder, so an
+    # MDO-feasible chamber is buildable by the authoritative pipeline.  The
+    # reported barrel length itself is unchanged.
     assert margin == pytest.approx(
-        float(engine_state.geometry.chamber_length), rel=1e-12
+        float(engine_state.geometry.chamber_length)
+        - MDO_MINIMUM_BARREL_LENGTH_M,
+        rel=1e-12,
     )
 
     # Starve L* until the shoulder/convergent/arc alone overfill the chamber.

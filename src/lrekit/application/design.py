@@ -178,6 +178,7 @@ class HostRaoSolverSpec:
     kernel_dtheta_limit_deg: float = 0.5
     kernel_massflow_rel_tol: float = 0.02
     exact_d_attachment: bool = False
+    bd_interpolation: str = "linear"
 
 
 @dataclass
@@ -1734,6 +1735,7 @@ def _build_v2_contour(
                 host_rao.kernel_massflow_rel_tol
             ),
             rao_moc_exact_d_attachment=host_rao.exact_d_attachment,
+            rao_moc_bd_interpolation=host_rao.bd_interpolation,
             throat_geometry=throat_geometry,
         )
 

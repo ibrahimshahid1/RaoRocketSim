@@ -183,7 +183,13 @@ def build_topology(
     else:  # pragma: no cover - kernels always carry massflow today
         massflow = calc_massflow_along_rrc(bf_nodes, gamma)
     d_fraction = float(nasa_topology.d_fraction)
-    _, D_interp, i_bracket, _ratio = calc_mdot_bd_grid(
+    # IBR-53 W2: use the same D-placement rule as the walk that produced
+    # ``nasa_topology`` (linear NASA rule unless it recorded "c1").
+    bd_rule = calc_mdot_bd_grid
+    if ((getattr(nasa_topology, "walk_diagnostics", None) or {})
+            .get("bd_interpolation", "linear") == "c1"):
+        from lrekit.components.nozzle.solvers.nasa import calc_mdot_bd_c1 as bd_rule
+    _, D_interp, i_bracket, _ratio = bd_rule(
         bf_nodes, massflow, d_fraction,
     )
     bd_points = list(BF[:i_bracket])

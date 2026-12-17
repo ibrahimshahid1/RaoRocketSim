@@ -441,6 +441,32 @@ class ModelSelection:
     contour_relative_cf_error: float | None = None
     constraint_policy: ConstraintPolicy | str = ConstraintPolicy.ALL_APPLICABLE
     allow_incomplete_physics: bool = False
+    # IBR-53 W6 (appended; dropped from the digest payload at their defaults
+    # so existing job digests and RunRecord replays do not change).
+    #: Rao BVP provider resolution profile ('prod12'|'prod24'|'prod36');
+    #: None means the provider default (prod24).  Rejected with TOP.
+    contour_resolution: str | None = None
+    #: Rao BVP short-nozzle policy ('constrain'|'def'); None means
+    #: 'constrain'.  'def' is refused until the Rao 1999 DEF family exists.
+    short_nozzle_policy: str | None = None
+    #: Multi-start count for solve_min_mass (reference start plus Sobol).
+    optimizer_n_starts: int = 1
+    #: Seed of the scrambled Sobol starts.
+    optimizer_start_seed: int = 0
+    #: Rao BVP contour reliability policy (IBR-53 M10): 'report' (default)
+    #: records the final contour's reliability; 'require_promoted' makes a
+    #: contour below rao_variational_residual_solved a typed infeasible
+    #: outcome (RAO_NOT_PROMOTED).  Non-default values are rejected with TOP.
+    contour_reliability_policy: str = "report"
+    #: IBR-53 M13 (Rao BVP only; None = provider default):
+    #: the solver's D-placement rule on BD ('linear' | 'c1');
+    contour_bd_interpolation: str | None = None
+    #: optional JSON file of solved L_min table nodes (storage only, keyed
+    #: by the L_min model identity; reused across runs);
+    contour_lmin_cache_path: str | None = None
+    #: whether the provider differentiates the contour in gamma (None: True
+    #: exactly when the mission carries a CEA property table).
+    contour_gamma_derivative: bool | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(
@@ -448,6 +474,13 @@ class ModelSelection:
         )
         if not isinstance(self.allow_incomplete_physics, bool):
             raise JobValidationError("allow_incomplete_physics must be a boolean")
+        for name, minimum in (("optimizer_n_starts", 1),
+                              ("optimizer_start_seed", 0)):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise JobValidationError(f"{name} must be an integer")
+            if value < minimum:
+                raise JobValidationError(f"{name} must be at least {minimum}")
         if self.constraint_policy is ConstraintPolicy.CUSTOM_ABLATION:
             raise JobValidationError(
                 "custom_ablation is not implemented: no constraint-selection "
@@ -474,6 +507,88 @@ class ModelSelection:
             resolve_contour_provider(self.contour_provider)
         except (TypeError, ValueError) as exc:
             raise JobValidationError(str(exc)) from exc
+        from lrekit.optimization.nozzle import RAO_BVP_PROVIDER_ID
+
+        bvp_options = {
+            "contour_resolution": self.contour_resolution,
+            "short_nozzle_policy": self.short_nozzle_policy,
+            # 'report' is the default and means "no policy requested".
+            "contour_reliability_policy": (
+                None if self.contour_reliability_policy == "report"
+                else self.contour_reliability_policy
+            ),
+            "contour_bd_interpolation": self.contour_bd_interpolation,
+            "contour_lmin_cache_path": self.contour_lmin_cache_path,
+            "contour_gamma_derivative": self.contour_gamma_derivative,
+        }
+        if self.contour_provider != RAO_BVP_PROVIDER_ID:
+            supplied = [k for k, v in bvp_options.items() if v is not None]
+            if supplied:
+                raise JobValidationError(
+                    ", ".join(supplied) + f" applies only to contour_provider="
+                    f"{RAO_BVP_PROVIDER_ID!r}"
+                )
+        else:
+            from lrekit.optimization.rao_bvp_provider import (
+                BD_INTERPOLATIONS,
+                RELIABILITY_POLICIES,
+                RESOLUTION_PROFILES,
+                SHORT_NOZZLE_POLICIES,
+                def_family_available,
+            )
+
+            if self.contour_bd_interpolation is not None and (
+                self.contour_bd_interpolation not in BD_INTERPOLATIONS
+            ):
+                raise JobValidationError(
+                    f"contour_bd_interpolation must be one of "
+                    f"{BD_INTERPOLATIONS}; got {self.contour_bd_interpolation!r}"
+                )
+            if self.contour_lmin_cache_path is not None and (
+                not isinstance(self.contour_lmin_cache_path, str)
+                or not self.contour_lmin_cache_path.strip()
+            ):
+                raise JobValidationError(
+                    "contour_lmin_cache_path must be a non-empty path string"
+                )
+            if self.contour_gamma_derivative is not None and not isinstance(
+                self.contour_gamma_derivative, bool
+            ):
+                raise JobValidationError(
+                    "contour_gamma_derivative must be a boolean"
+                )
+
+            if self.contour_reliability_policy not in RELIABILITY_POLICIES:
+                raise JobValidationError(
+                    f"contour_reliability_policy must be one of "
+                    f"{RELIABILITY_POLICIES}; got "
+                    f"{self.contour_reliability_policy!r}"
+                )
+
+            if self.contour_resolution is not None and (
+                not isinstance(self.contour_resolution, str)
+                or self.contour_resolution not in RESOLUTION_PROFILES
+            ):
+                raise JobValidationError(
+                    f"contour_resolution must be one of "
+                    f"{tuple(RESOLUTION_PROFILES)}; got "
+                    f"{self.contour_resolution!r}"
+                )
+            if self.short_nozzle_policy is not None and (
+                self.short_nozzle_policy not in SHORT_NOZZLE_POLICIES
+            ):
+                raise JobValidationError(
+                    f"short_nozzle_policy must be one of "
+                    f"{SHORT_NOZZLE_POLICIES}; got {self.short_nozzle_policy!r}"
+                )
+            if self.short_nozzle_policy == "def" and not def_family_available():
+                raise JobValidationError(
+                    "short_nozzle_policy 'def' (Rao, Beck & Booth 1999 "
+                    "discontinuous exit flow) is not implemented for jobs while "
+                    "the solver does not serve the DEF family "
+                    "(the provider and solver must both enable DEF); use "
+                    "'constrain' (valid-region contours only)"
+                )
 
         # The variational method is deliberately a once-per-candidate host
         # validator, not another JAX inner-loop contour provider.  Selection is
@@ -562,6 +677,19 @@ class ModelSelection:
                 "chamber_property_table: without O/F-dependent thermochemistry "
                 "the mixture ratio is not a physical lever"
             )
+
+
+#: ModelSelection fields omitted from the job payload at these defaults.
+_DIGEST_OPTIONAL_MODEL_DEFAULTS: dict[str, Any] = {
+    "contour_resolution": None,
+    "short_nozzle_policy": None,
+    "optimizer_n_starts": 1,
+    "optimizer_start_seed": 0,
+    "contour_reliability_policy": "report",
+    "contour_bd_interpolation": None,
+    "contour_lmin_cache_path": None,
+    "contour_gamma_derivative": None,
+}
 
 
 @dataclass(frozen=True)
@@ -744,7 +872,16 @@ class EngineJobSpec:
             )
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        payload = asdict(self)
+        # Model fields added after schema 1.1.0 are omitted at their default
+        # value, so a job that does not use them keeps its historical digest
+        # and its replay document; ModelSelection restores the defaults.
+        models = payload.get("models")
+        if isinstance(models, dict):
+            for name, default in _DIGEST_OPTIONAL_MODEL_DEFAULTS.items():
+                if name in models and models[name] == default:
+                    models.pop(name)
+        return payload
 
     def to_document(self) -> dict[str, Any]:
         """A replayable CLI document, restoring units to normalized scalars."""
@@ -1077,7 +1214,17 @@ def _resolve_engine_job(spec: EngineJobSpec) -> ResolvedEngineJob:
             "class defaults that correspond to no single catalog alloy"
         )
 
-    space = {v.name: v for v in default_design_space(mission)}
+    # The selected contour provider owns its eps validity window (the Rao
+    # BVP provider admits eps below the TOP chart's floor of 5).
+    from lrekit.optimization.nozzle import provider_design_space
+
+    space = {
+        v.name: v
+        for v in provider_design_space(
+            mission, spec.models.contour_provider,
+            base=default_design_space(mission),
+        )
+    }
     policies = {v.name: v for v in spec.variables
                 if not (v.name == "OF" and spec.models.mixture_ratio_mode == "pinned")}
 

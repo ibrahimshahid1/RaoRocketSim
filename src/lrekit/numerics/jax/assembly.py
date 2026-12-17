@@ -108,6 +108,12 @@ class StaticParams(NamedTuple):
     #: weight 0 disables it; the length group then has one element.
     length_floor_weight: float = 0.0
     length_floor_margin_rel: float = 1.0e-5
+    #: IBR-53 S9 (a): LM exact-D attachment rule (mirrors
+    #: RaoSolverConfig.bd_interpolation).  "linear" (default, every
+    #: existing path bit-identical) or "c1" (nasa.calc_mdot_bd_lm_c1); for
+    #: "c1", ``bd_c1`` holds nasa.bd_lm_c1_tables of the static BD.
+    bd_interpolation: str = "linear"
+    bd_c1: dict | None = None
 
 
 def params_from_config(config, physics_weight: float | None = None) -> StaticParams:
@@ -185,7 +191,26 @@ def params_from_config(config, physics_weight: float | None = None) -> StaticPar
         exact_exit_attachment=bool(getattr(config, "exact_exit_attachment", False)),
         length_floor_weight=float(rv._length_floor_weight(config)),
         length_floor_margin_rel=float(getattr(config, "length_floor_margin_rel", 1.0e-5)),
+        bd_interpolation=str(getattr(config, "bd_interpolation", "linear")),
+        bd_c1=_bd_c1_static(nodes, config),
     )
+
+
+def _bd_c1_static(nodes, config) -> dict | None:
+    """Static C1 tables for ``bd_interpolation="c1"`` (host-side, once per
+    solve: the kernel BD is static during the LM)."""
+    mode = str(getattr(config, "bd_interpolation", "linear"))
+    if mode == "linear":
+        return None
+    if mode != "c1":
+        raise ValueError(f"unknown bd_interpolation {mode!r}")
+    from lrekit.components.nozzle.solvers import nasa
+
+    tab = nasa.bd_lm_c1_tables(nodes, float(config.gamma))
+    if len(tab["nodes"]) < 2 or not tab["total"] > 1e-14:
+        raise ValueError("bd_interpolation='c1' needs a BD of positive length")
+    return {k: (np.asarray(v, dtype=float) if k != "total" else float(v))
+            for k, v in tab.items() if k != "nodes"}
 
 
 # --------------------------------------------------------------------------- #
@@ -224,13 +249,43 @@ def _bd_geometry(sp: StaticParams):
     return bx, br, bM, bth, seg, cum
 
 
+def _c1_hermite(t, h, y0, y1, m0, m1):
+    t2 = t * t
+    t3 = t2 * t
+    return ((2.0 * t3 - 3.0 * t2 + 1.0) * y0 + (t3 - 2.0 * t2 + t) * h * m0
+            + (-2.0 * t3 + 3.0 * t2) * y1 + (t3 - t2) * h * m1)
+
+
+def _c1_eval(sp: StaticParams, kdf, name: str, slope: str):
+    """Port of ``nasa.calc_mdot_bd_lm_c1``'s Hermite of table ``name`` with
+    node slopes ``slope`` at arc fraction ``kdf`` (static tables; segment
+    search on the host's running sums)."""
+    tab = sp.bd_c1
+    acc = jnp.asarray(tab["acc"])
+    seg = jnp.asarray(tab["seg"])
+    n_seg = seg.shape[0]
+    target = jnp.clip(kdf, 0.0, 1.0) * tab["total"]
+    k = jnp.clip(jnp.sum(acc[1:] < target), 0, n_seg - 1)
+    ds = seg[k]
+    ok = ds > 1e-14
+    ratio = jnp.clip((target - acc[k]) / jnp.where(ok, ds, 1.0), 0.0, 1.0)
+    y, m = jnp.asarray(tab[name]), jnp.asarray(tab[slope])
+    val = _c1_hermite(ratio, ds, y[k], y[k + 1], m[k], m[k + 1])
+    return jnp.where(ok, val, y[k])
+
+
 def bd_point_at_fraction(sp: StaticParams, kdf):
     """(x, r, theta, M) of point D at arc fraction ``kdf`` along BD.
 
     Equals ``bd_segment_at_fraction(kernel_bd, kdf)[-1]`` (linear state
     interpolation along the polyline arc; M floored at 1.000001 exactly
-    as the NumPy interp node is).
+    as the NumPy interp node is).  Under ``sp.bd_interpolation == "c1"``
+    (S9 (a)) it equals ``nasa.calc_mdot_bd_lm_c1(kernel_bd, kdf)[1][-1]``.
     """
+    if sp.bd_interpolation == "c1":
+        return (_c1_eval(sp, kdf, "x", "sx"), _c1_eval(sp, kdf, "r", "sr"),
+                _c1_eval(sp, kdf, "theta", "stheta"),
+                jnp.maximum(_c1_eval(sp, kdf, "M", "sM"), _NASA_M_FLOOR))
     bx, br, bM, bth, _, cum = _bd_geometry(sp)
     total = cum[-1]
     target = jnp.clip(kdf, 0.0, 1.0) * total
@@ -271,8 +326,12 @@ def bd_flux_to_fraction(sp: StaticParams, kdf):
     (endpoint state = raw node); at 0<t<1 the segment endpoint is the
     linearly interpolated D with the NumPy ``max(M, 1.000001)`` clamp.
     Smooth in ``kdf`` except for the (measure-zero) node-crossing kinks
-    the NumPy version has too.
+    the NumPy version has too.  Under ``sp.bd_interpolation == "c1"``
+    (S9 (a)) it equals ``nasa.calc_mdot_bd_lm_c1(kernel_bd, kdf)[0]`` (no
+    kinks).
     """
+    if sp.bd_interpolation == "c1":
+        return _c1_eval(sp, kdf, "cum", "dens")
     g = sp.gamma
     bx, br, bM, bth, seg, cum = _bd_geometry(sp)
     total = cum[-1]

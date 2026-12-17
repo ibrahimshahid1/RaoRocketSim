@@ -277,8 +277,10 @@ CONSTRAINT_MANIFEST: tuple[ConstraintSpec, ...] = (
     ConstraintSpec("wall_monotonic", "wall_monotonic_margin", "inequality",
                    "hard", "geometry", 1.0e-4, "m", None,
                    basis_class="geometric_definition"),
-    # Non-negative barrel length under the SP-125 chamber-volume definition
-    # (injector face to throat plane, printed p. 88).
+    # Barrel length under the SP-125 chamber-volume definition (injector face
+    # to throat plane, printed p. 88) of at least the host builder's minimum
+    # cylinder, engine.MDO_MINIMUM_BARREL_LENGTH_M (1 um geometric
+    # placeholder, IBR-53 M6).  Name, scale and basis are unchanged.
     ConstraintSpec("chamber_volume", "chamber_volume_margin", "inequality",
                    "hard", "geometry", 0.05, "m", "NASA-SP-125-sec-4.1",
                    basis_class="geometric_definition"),

@@ -281,6 +281,15 @@ class BDERegion:
     # construction mesh without changing the upstream B-D-E seed strip used
     # to locate the wall.
     topology_truncated_rows: int = 0
+    # IBR-53 S8 stage 4: number of centred compression-fan rows inserted at
+    # D' for a ``d_closure="def_rao1999"`` topology with a nonzero jump
+    # (rows 0..def_fan_rows-1 of ``rows``/``grid_rows`` all start at D').
+    # 0 for every valid-region topology.
+    def_fan_rows: int = 0
+    # IBR-53 round 3 (S12 a): the factor the D'-E cumulative masses of the
+    # wall crop were scaled by to close on the BD mass (calc_bde_region
+    # ``def_close_de_mass``); 1.0 when not applied.
+    de_mass_closure_scale: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -2037,6 +2046,151 @@ def calc_mdot_bd_grid(rrc: list[MOCNode], massflow: np.ndarray,
     return float(mdot), D, int(i), float(ratio)
 
 
+# IBR-53 W2: D-placement rules along BD for the fixed-end inner walk.
+BD_INTERPOLATION_MODES = ("linear", "c1")
+# IBR-53 W5 / S8: closures of the fixed-end D placement -- Rao's valid-region
+# construction, or Rao, Beck and Booth 1999's discontinuous exit flow
+# (def_branch.py).  Labels, no numbers.
+D_CLOSURES = ("valid", "def_rao1999")
+# IBR-53 S8 stage 4 (numerical-method choice): largest flow-angle step
+# between consecutive rays of the centred compression fan inserted at D' in
+# the B-D-E region of a DEF topology.  Equal to the production kernel
+# expansion-fan step (wall_stations profiles, kernel_dtheta_limit_deg
+# 0.25), so the fan is resolved like the kernel's own centred fan at B.
+DEF_FAN_DTHETA_MAX_RAD = math.radians(0.25)
+
+
+def bd_c1_node_slopes(s: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """Second-order node derivatives ``dy/ds`` on a non-uniform grid.
+
+    Interior nodes: the non-uniform three-point centred difference
+    ``-h1/(h0(h0+h1)) y[k-1] + (h1-h0)/(h0 h1) y[k] + h0/(h1(h0+h1)) y[k+1]``;
+    end nodes: the one-sided three-point formula (two-point when only two
+    nodes exist).  Nodes joined by a zero-length segment (``<= 1e-15``)
+    share the slope of the nearest non-degenerate stencil, so the
+    interpolant never divides by zero.  Numerical-method choice for the
+    C1 BD interpolation (IBR-53 W2); no physical content.
+    """
+    s = np.asarray(s, dtype=float)
+    y = np.asarray(y, dtype=float)
+    n = s.size
+    out = np.zeros(n, dtype=float)
+    if n < 2:
+        return out
+    keep = np.concatenate([[True], np.diff(s) > 1e-15])
+    idx = np.flatnonzero(keep)
+    su, yu = s[idx], y[idx]
+    m = su.size
+    mu = np.zeros(m, dtype=float)
+    if m == 2:
+        mu[:] = (yu[1] - yu[0]) / (su[1] - su[0])
+    elif m >= 3:
+        h = np.diff(su)
+        h0, h1 = h[:-1], h[1:]
+        mu[1:-1] = (-h1 / (h0 * (h0 + h1)) * yu[:-2]
+                    + (h1 - h0) / (h0 * h1) * yu[1:-1]
+                    + h0 / (h1 * (h0 + h1)) * yu[2:])
+        a, b = h[0], h[1]
+        mu[0] = (-(2.0 * a + b) / (a * (a + b)) * yu[0]
+                 + (a + b) / (a * b) * yu[1] - a / (b * (a + b)) * yu[2])
+        a, b = h[-1], h[-2]
+        mu[-1] = ((2.0 * a + b) / (a * (a + b)) * yu[-1]
+                  - (a + b) / (a * b) * yu[-2] + a / (b * (a + b)) * yu[-3])
+    # Map back: every node takes the slope of the last kept node at or
+    # before it (a zero-length segment's far node shares its partner's).
+    owner = np.cumsum(keep) - 1
+    out[:] = mu[owner]
+    return out
+
+
+def _hermite(t: float, h: float, y0: float, y1: float, m0: float, m1: float) -> float:
+    t2 = t * t
+    t3 = t2 * t
+    return ((2.0 * t3 - 3.0 * t2 + 1.0) * y0 + (t3 - 2.0 * t2 + t) * h * m0
+            + (-2.0 * t3 + 3.0 * t2) * y1 + (t3 - t2) * h * m1)
+
+
+def bd_c1_mass_density(rrc: list[MOCNode], dx_ds: np.ndarray,
+                       dr_ds: np.ndarray) -> np.ndarray:
+    """Wall-side BD mass-flow density ``d(mdot)/ds`` at each node.
+
+    The continuous form of the annular increment of
+    :func:`calc_massflow_along_rrc` (``|rho_u_avg| * pi (r_i^2 - r_{i+1}^2)``
+    with ``rho_u_avg = (rho u + dx/dr_down rho v)``):
+    ``2 pi r |rho u (-dr/ds) + rho v dx/ds|`` with the C1 tangent of BD.
+    """
+    out = np.empty(len(rrc), dtype=float)
+    for k, p in enumerate(rrc):
+        out[k] = 2.0 * math.pi * float(p.r) * abs(
+            float(p.rho) * float(p.u) * (-float(dr_ds[k]))
+            + float(p.rho) * float(p.v) * float(dx_ds[k]))
+    return out
+
+
+def calc_mdot_bd_c1(rrc: list[MOCNode], massflow: np.ndarray,
+                    arc_fraction: float) -> tuple[float, MOCNode, int, float]:
+    """C1 counterpart of :func:`calc_mdot_bd_grid` (IBR-53 W2).
+
+    Same arguments, return shape and arc-fraction parametrisation as
+    :func:`calc_mdot_bd_grid`, which stays the NASA-oracle-pinned linear
+    rule for every existing caller (the ``rao_free`` path is untouched).
+    Here D's state ``(x, r, M, theta)`` is a cubic Hermite in BD arc length
+    with :func:`bd_c1_node_slopes` node derivatives, and the wall-side mass
+    ``m(s) = massflow[0] - massflow(s)`` is a cubic Hermite through the
+    exact node sums (the same trapezoid sums as the linear rule) with the
+    node slopes :func:`bd_c1_mass_density`.  Values at BD nodes are
+    identical to the linear rule; between nodes the map is C1 in
+    ``arc_fraction``, so implicit derivatives of the fixed-end shooting do
+    not jump when D crosses a node (the linear rule's dz/dp jumped
+    0.4-2.8 %, IBR-53 handoff).  Interpolation order is a numerical-method
+    choice.
+    """
+    if len(rrc) < 2:
+        raise ValueError("rrc must contain at least two nodes")
+    arc_lengths = _bd_arc_lengths(rrc)
+    total = float(arc_lengths[-1])
+    massflow = np.asarray(massflow, dtype=float)
+    if total <= 1e-15:
+        D = MOCNode(rrc[0].x, rrc[0].r, max(rrc[0].M, 1.000001),
+                    rrc[0].theta, rrc[0].gamma)
+        return float(massflow[0]), D, 1, 0.0
+    s_target = float(max(0.0, min(arc_fraction, 1.0))) * total
+    i = 0
+    while i + 1 < len(rrc) and arc_lengths[i + 1] < s_target:
+        i += 1
+    i = max(min(i + 1, len(rrc) - 1), 1)
+    seg_len = float(arc_lengths[i] - arc_lengths[i - 1])
+    xs = np.array([float(p.x) for p in rrc])
+    rs = np.array([float(p.r) for p in rrc])
+    Ms = np.array([float(p.M) for p in rrc])
+    ths = np.array([float(p.theta) for p in rrc])
+    wall_side = float(massflow[0]) - massflow
+    if seg_len <= 1e-15:
+        ratio = 0.0
+        p0 = rrc[i - 1]
+        D = MOCNode(x=float(p0.x), r=float(p0.r), M=float(max(p0.M, 1.000001)),
+                    theta=float(p0.theta), gamma=float(p0.gamma))
+        return float(wall_side[i - 1]), D, int(i), 0.0
+    ratio = max(0.0, min(1.0, (s_target - float(arc_lengths[i - 1])) / seg_len))
+    slopes = {name: bd_c1_node_slopes(arc_lengths, arr)
+              for name, arr in (("x", xs), ("r", rs), ("M", Ms), ("theta", ths))}
+    dens = bd_c1_mass_density(rrc, slopes["x"], slopes["r"])
+    k0, k1 = i - 1, i
+
+    def interp(arr, slope):
+        return _hermite(ratio, seg_len, float(arr[k0]), float(arr[k1]),
+                        float(slope[k0]), float(slope[k1]))
+
+    xD = interp(xs, slopes["x"])
+    rD = interp(rs, slopes["r"])
+    machD = interp(Ms, slopes["M"])
+    thetaD = interp(ths, slopes["theta"])
+    mdot = interp(wall_side, dens)
+    D = MOCNode(x=float(xD), r=float(rD), M=float(max(machD, 1.000001)),
+                theta=float(thetaD), gamma=float(rrc[k0].gamma))
+    return float(mdot), D, int(i), float(ratio)
+
+
 # ----------------------------------------------------------------------
 #  NASA Deriv / RungeKutta (C+ characteristic in radius)
 # ----------------------------------------------------------------------
@@ -2590,12 +2744,180 @@ def _nasa_deriv_denominator_factor(node: MOCNode, gamma: float) -> float:
     return float(b - c)
 
 
+# --- sigma-parametrised DE march (IBR-53 W5 / S8 stage 3) -------------------
+#
+# Per-step caps of the regular-parameter DE march (numerical-method choices,
+# step control only): the flow-angle change per step mirrors the kernel's
+# production row step (kernel_dtheta_limit_deg 0.25), the relative Mach
+# change per step is FIND_POINT_E_MACH_STEP_REL_CAP, and the annular mass per
+# step is capped at mdot/n_steps exactly as in find_point_e, so a resolved DE
+# carries >= n_steps nodes.  The step is halved while the realised mass of a
+# step exceeds 1.5x the cap (the mass rate grows from zero at a D on the
+# b - c = 0 boundary).
+DE_SIGMA_DTHETA_CAP_RAD = math.radians(0.25)
+DE_SIGMA_MASS_CAP_SLACK = 1.5
+
+
+def _de_sigma_rhs(r: float, M: float, theta: float, gamma: float):
+    """Host form of ``rao_ift._de_sigma_rhs``: d(x, r, M, theta)/d sigma.
+
+    NASA ``Deriv`` (:func:`nasa_deriv`) gives d(M, theta)/dr with the
+    denominator ``r sin(theta+mu)(b - c)``, singular on Rao's dR = 0
+    boundary (rao1999.pdf PDF p4, Eq. (5)).  Multiplying through by that
+    denominator is a regular parametrisation of the same characteristic
+    ODE (the same curve wherever ``b - c > 0``); at ``b - c = 0`` the state
+    still moves (dM, dtheta finite) while dr = dx = 0.
+    """
+    M = max(float(M), 1.000001)
+    mu = math.asin(1.0 / M)
+    m2 = M * M
+    m32 = (m2 - 1.0) ** 1.5
+    tt0 = 1.0 + 0.5 * (gamma - 1.0) * m2
+    bc = 2.0 * m32 / math.tan(theta) - ((0.5 * (gamma + 1.0) * m2 - 2.0) * m2 + 2.0)
+    dM = -math.sin(theta - mu) * M * (m2 - 1.0) * tt0
+    dth = (math.sin(theta) * (0.5 * (gamma - 1.0) * m2 * m2 + 1.0)
+           - m32 * math.cos(theta)) / M
+    dr = r * math.sin(theta + mu) * bc
+    dx = r * math.cos(theta + mu) * bc
+    return dx, dr, dM, dth
+
+
+def _de_sigma_rk4(h: float, x: float, r: float, M: float, th: float, gamma: float):
+    k1 = _de_sigma_rhs(r, M, th, gamma)
+    k2 = _de_sigma_rhs(r + 0.5 * h * k1[1], M + 0.5 * h * k1[2], th + 0.5 * h * k1[3], gamma)
+    k3 = _de_sigma_rhs(r + 0.5 * h * k2[1], M + 0.5 * h * k2[2], th + 0.5 * h * k2[3], gamma)
+    k4 = _de_sigma_rhs(r + h * k3[1], M + h * k3[2], th + h * k3[3], gamma)
+    xn = x + h * (k1[0] + 2.0 * k2[0] + 2.0 * k3[0] + k4[0]) / 6.0
+    rn = r + h * (k1[1] + 2.0 * k2[1] + 2.0 * k3[1] + k4[1]) / 6.0
+    Mn = M + h * (k1[2] + 2.0 * k2[2] + 2.0 * k3[2] + k4[2]) / 6.0
+    thn = th + h * (k1[3] + 2.0 * k2[3] + 2.0 * k3[3] + k4[3]) / 6.0
+    return xn, rn, Mn, thn
+
+
+def _annular_mdot_regular(p_lo: MOCNode, p_hi: MOCNode) -> float:
+    """:func:`_annular_mdot` without ``(x1 - x0)/(r1 - r0)``:
+    ``pi (r0 + r1) [(ru0 + ru1)(r1 - r0) - (rv0 + rv1)(x1 - x0)] / 2``
+    (algebraically identical; finite for a step that starts with dr = 0)."""
+    ru0, rv0 = p_lo.rho * p_lo.u, p_lo.rho * p_lo.v
+    ru1, rv1 = p_hi.rho * p_hi.u, p_hi.rho * p_hi.v
+    return float(0.5 * math.pi * (p_lo.r + p_hi.r)
+                 * ((ru0 + ru1) * (p_hi.r - p_lo.r) - (rv0 + rv1) * (p_hi.x - p_lo.x)))
+
+
+def find_point_e_sigma(
+    D: MOCNode,
+    mdot_match: float,
+    gamma: float,
+    n_steps: int = 24,
+    max_steps: int | None = None,
+    status: dict | None = None,
+) -> tuple[list[MOCNode], float]:
+    """C+ line DE from ``D`` in the regular parameter sigma until the DE mass
+    equals ``mdot_match`` (IBR-53 W5 / S8 stage 3: the Rao 1999 DEF branch).
+
+    Same curve and the same trapezoidal mass as :func:`find_point_e` where
+    ``b - c > 0``, but RK4 in sigma (``_de_sigma_rhs``) instead of r, so the
+    march can start ON the valid-region boundary ``b - c = 0`` (dR = 0 at D,
+    rao1999.pdf PDF p4) -- the post-jump state of the DEF closure (d)
+    (``def_branch.def_jump``).  Step size: the smallest of the per-step caps
+    ``DE_SIGMA_DTHETA_CAP_RAD``, ``FIND_POINT_E_MACH_STEP_REL_CAP`` (relative
+    M) and ``mdot_match / n_steps`` (mass, with ``DE_SIGMA_MASS_CAP_SLACK``).
+    The last step is bisected so ``|mass_DE - mdot_match| <= 1e-9 mdot``.
+
+    ``status["termination"]``: ``"mass_closed"``, ``"zero_target"``,
+    ``"radial_increment_vanishes"`` (``b - c <= 0`` at a node after D, i.e.
+    dR <= 0: DE turns back toward the axis, a limiting line -- Rao's invalid
+    region), ``"max_steps"``, ``"nonfinite"``.  ``status["min_bc_after_D"]``
+    is the smallest ``b - c`` over the nodes after D.
+    """
+    def _mark(reason: str) -> None:
+        if status is not None:
+            status["termination"] = reason
+
+    if max_steps is None:
+        max_steps = max(400, 8 * max(int(n_steps), 1))
+    if mdot_match <= 0.0:
+        _mark("zero_target")
+        return [D], 0.0
+    p0 = MOCNode(float(D.x), float(D.r), max(float(D.M), 1.000001), float(D.theta), gamma)
+    nodes = [p0]
+    mass_total = 0.0
+    dm_cap = mdot_match / max(int(n_steps), 1)
+    min_bc = math.inf
+    _mark("max_steps")
+    for _ in range(max_steps):
+        _, dr_s, dM_s, dth_s = _de_sigma_rhs(p0.r, p0.M, p0.theta, gamma)
+        caps = [DE_SIGMA_DTHETA_CAP_RAD / max(abs(dth_s), 1e-300),
+                FIND_POINT_E_MACH_STEP_REL_CAP * p0.M / max(abs(dM_s), 1e-300)]
+        dx_s = dr_s / math.tan(p0.theta + p0.mu)
+        dm_rate = abs(2.0 * math.pi * p0.r * (p0.rho * p0.u * dr_s - p0.rho * p0.v * dx_s))
+        if dm_rate > 0.0:
+            caps.append(dm_cap / dm_rate)
+        h = min(caps)
+        for _halve in range(40):
+            xn, rn, Mn, thn = _de_sigma_rk4(h, p0.x, p0.r, p0.M, p0.theta, gamma)
+            if not all(math.isfinite(v) for v in (xn, rn, Mn, thn)):
+                h *= 0.5
+                continue
+            p_next = MOCNode(float(xn), float(rn), float(max(Mn, 1.000001)), float(thn), gamma)
+            dm = _annular_mdot_regular(p0, p_next)
+            if dm > DE_SIGMA_MASS_CAP_SLACK * dm_cap and mass_total + dm < mdot_match:
+                h *= 0.5
+                continue
+            break
+        else:
+            _mark("nonfinite")
+            break
+        if not all(math.isfinite(v) for v in (xn, rn, Mn, thn)):
+            _mark("nonfinite")
+            break
+        bc_next = _b_minus_c(p_next.M, p_next.theta, gamma)
+        min_bc = min(min_bc, bc_next)
+        if status is not None:
+            status["min_bc_after_D"] = float(min_bc)
+        if not bc_next > 0.0 or p_next.r < p0.r:
+            nodes.append(p_next)
+            _mark("radial_increment_vanishes")
+            break
+        if mass_total + dm < mdot_match:
+            nodes.append(p_next)
+            mass_total += dm
+            p0 = p_next
+            continue
+        # Final step: bisect s in [0, h] onto the mass target.
+        s_lo, s_hi = 0.0, h
+        best_p, best_dm = p_next, dm
+        for _ in range(60):
+            s_mid = 0.5 * (s_lo + s_hi)
+            xm, rm, Mm, thm = _de_sigma_rk4(s_mid, p0.x, p0.r, p0.M, p0.theta, gamma)
+            p_mid = MOCNode(float(xm), float(rm), float(max(Mm, 1.000001)), float(thm), gamma)
+            dm_mid = _annular_mdot_regular(p0, p_mid)
+            err = mass_total + dm_mid - mdot_match
+            if err < 0.0:
+                s_lo = s_mid
+            else:
+                s_hi = s_mid
+                best_p, best_dm = p_mid, dm_mid
+            if abs(err) <= 1e-9 * mdot_match:
+                best_p, best_dm = p_mid, dm_mid
+                break
+            if (s_hi - s_lo) <= 1e-14 * h:
+                break
+        nodes.append(best_p)
+        mass_total += best_dm
+        _mark("mass_closed")
+        break
+    return nodes, float(mass_total)
+
+
 def fixed_end_de_trial_validity(
     mass_BD: float,
     de_nodes: list[MOCNode],
     mass_DE: float,
     termination: str | None,
     gamma: float,
+    *,
+    exclude_start_margin: bool = False,
 ) -> dict:
     """Classify one fixed-end DE trial (IBR-53 F2).
 
@@ -2623,7 +2945,11 @@ def fixed_end_de_trial_validity(
         abs(mass_DE - mass_BD) / mass_BD if mass_BD > 0.0 else math.nan
     )
     margins = [_nasa_deriv_denominator_factor(n, gamma) for n in de_nodes]
-    finite = [m for m in margins if math.isfinite(m)]
+    # IBR-53 S8 (DEF closure (d)): a DE that starts ON the valid-region
+    # boundary (the post-jump state, b - c = 0 at D' by construction) is
+    # judged on the nodes after D' only.
+    judged = margins[1:] if exclude_start_margin else margins
+    finite = [m for m in judged if math.isfinite(m)]
     min_margin = min(finite) if finite else math.inf
     margin_at_d = margins[0] if margins else math.nan
     reasons: list[str] = []
@@ -3053,6 +3379,9 @@ def calc_lrc_de(
     pa_over_p0: float = 0.0,
     n_points: int = 24,
     end_condition: str = "rao_free",
+    bd_interpolation: str = "linear",
+    d_closure: str = "valid",
+    def_max_turn_deg: float | None = None,
 ) -> RaoTopology:
     """
     NASA ``CalcLRCDE`` analogue (C++ line 1472).
@@ -3083,12 +3412,45 @@ def calc_lrc_de(
     objects (legacy path).  When called with a non-kernel sequence the
     function falls back to a single-shot solve using the supplied curve
     as BD and skips the outer secant.
+
+    ``bd_interpolation`` (IBR-53 W2): ``"linear"`` (default, the NASA rule
+    :func:`calc_mdot_bd_grid`) or ``"c1"`` (:func:`calc_mdot_bd_c1`, cubic
+    Hermite in BD arc length; ``fixed_end`` only -- the ``rao_free`` path
+    stays pinned to the NASA oracle).
+
+    ``d_closure`` (IBR-53 W5 / S8 stage 3): ``"valid"`` (default; Rao's
+    valid-region construction, unchanged) or ``"def_rao1999"`` (Rao, Beck
+    and Booth 1999 discontinuous exit flow, ``fixed_end`` only; see
+    :mod:`def_branch` for the closure choices).  In DEF mode every D trial
+    takes the pre-jump state D' from the BD rule and applies
+    :func:`def_branch.def_jump` (no jump where ``b - c >= 0`` at D'; else the
+    isentropic compression onto ``b - c = 0``, refused above
+    ``def_max_turn_deg``, default ``def_branch.DEF_MAX_TURN_DEG``); DE is
+    marched from the post-jump state with :func:`find_point_e_sigma` (the
+    post-jump state sits on the dR = 0 boundary, where the r-stepped
+    :func:`find_point_e` is singular) and must keep ``b - c > 0`` after D'.
+    The BD mass runs from B to D' (closure (e)).  The returned topology's
+    ``D`` is the pre-jump node on BD, ``DE[0]`` the post-jump node at the
+    same position, and ``walk_diagnostics["def_jump"]`` records the jump.
     """
     if end_condition not in ("rao_free", "fixed_end"):
         raise ValueError(
             f"end_condition must be 'rao_free' or 'fixed_end', "
             f"got {end_condition!r}"
         )
+    if bd_interpolation not in BD_INTERPOLATION_MODES:
+        raise ValueError(
+            f"bd_interpolation must be one of {BD_INTERPOLATION_MODES}, "
+            f"got {bd_interpolation!r}")
+    if bd_interpolation != "linear" and end_condition != "fixed_end":
+        raise ValueError("bd_interpolation='c1' is implemented for "
+                         "end_condition='fixed_end' only")
+    if d_closure not in D_CLOSURES:
+        raise ValueError(f"d_closure must be one of {D_CLOSURES}, got {d_closure!r}")
+    if d_closure != "valid" and end_condition != "fixed_end":
+        raise ValueError("d_closure='def_rao1999' is implemented for "
+                         "end_condition='fixed_end' only")
+    _bd_rule = calc_mdot_bd_c1 if bd_interpolation == "c1" else calc_mdot_bd_grid
     bd_rrc, mass_along_bd, theta_B_value = _resolve_bd_and_massflow(
         kernel, gamma, x_E, r_E,
     )
@@ -3102,10 +3464,56 @@ def calc_lrc_de(
     cf_target = thrust_coefficient(Me, gamma, Pe_ideal, pa_over_p0, epsilon)
 
     trial_validity: dict[float, dict] = {}
+    trial_jumps: dict[float, object] = {}
+    if d_closure == "def_rao1999":
+        from lrekit.components.nozzle.solvers import def_branch as _def
+
+        _max_turn = (_def.DEF_MAX_TURN_DEG if def_max_turn_deg is None
+                     else float(def_max_turn_deg))
+
+    def evaluate_def(frac: float):
+        # Rao 1999 DEF trial (S8 stage 3): D' on BD, jump, sigma-marched DE.
+        f_clamped = float(max(0.0, min(frac, 1.0)))
+        mass_BD, D_pre, _, _ = _bd_rule(bd_rrc, mass_along_bd, f_clamped)
+        nan = float("nan")
+        try:
+            jump = _def.def_jump(float(D_pre.M), float(D_pre.theta), gamma,
+                                 max_turn_deg=_max_turn)
+        except ValueError as exc:
+            jump = None
+            jump_detail = str(exc)
+        else:
+            jump_detail = jump.detail
+        trial_jumps[f_clamped] = jump
+        if jump is None or jump.status == "refused":
+            trial_validity[f_clamped] = {
+                "valid": False, "physical": True, "numerical": False,
+                "reasons": ("def_jump_refused",), "mass_closure_rel": nan,
+                "min_denominator_factor": nan,
+                "denominator_factor_at_D": float(_b_minus_c(D_pre.M, D_pre.theta, gamma)),
+                "termination": "def_jump_refused", "detail": jump_detail,
+            }
+            return nan, mass_BD, D_pre, [D_pre], 0.0, nan
+        D_post = MOCNode(float(D_pre.x), float(D_pre.r), float(jump.M_post),
+                         float(jump.theta_post), gamma)
+        de_status: dict = {}
+        de_nodes, mass_DE = find_point_e_sigma(
+            D_post, mass_BD, gamma, n_steps=n_points, status=de_status)
+        E = de_nodes[-1]
+        residual = (E.r - r_E) / max(abs(r_E), 1e-12)
+        validity = fixed_end_de_trial_validity(
+            mass_BD, de_nodes, mass_DE, de_status.get("termination"), gamma,
+            exclude_start_margin=True)
+        trial_validity[f_clamped] = validity
+        if not validity["valid"]:
+            residual = nan
+        return residual, mass_BD, D_pre, de_nodes, mass_DE, nan
 
     def evaluate(frac: float):
+        if d_closure == "def_rao1999":
+            return evaluate_def(frac)
         f_clamped = float(max(0.0, min(frac, 1.0)))
-        mass_BD, D, _, _ = calc_mdot_bd_grid(bd_rrc, mass_along_bd, f_clamped)
+        mass_BD, D, _, _ = _bd_rule(bd_rrc, mass_along_bd, f_clamped)
         de_status: dict = {}
         de_nodes, mass_DE = find_point_e(
             D, mass_BD, gamma, n_steps=n_points, status=de_status,
@@ -3137,11 +3545,29 @@ def calc_lrc_de(
         return residual, mass_BD, D, de_nodes, mass_DE, theta_calc
 
     if end_condition == "fixed_end":
-        return _calc_lrc_de_fixed_end(
+        topo = _calc_lrc_de_fixed_end(
             evaluate, bd_rrc, bd_flow_nodes, mass_along_bd,
             theta_B_value, r_E, Rt, gamma, pa_over_p0,
             trial_validity=trial_validity,
         )
+        if bd_interpolation != "linear" and topo.walk_diagnostics is not None:
+            # Read by topology.build_bde_topology so its D matches this one.
+            topo.walk_diagnostics["bd_interpolation"] = bd_interpolation
+        if d_closure == "def_rao1999" and topo.walk_diagnostics is not None:
+            jump = trial_jumps.get(float(max(0.0, min(topo.d_fraction, 1.0))))
+            topo.walk_diagnostics["d_closure"] = d_closure
+            topo.walk_diagnostics["de_integrator"] = "sigma_rk4"
+            topo.walk_diagnostics["def_jump"] = (
+                None if jump is None else {
+                    "status": jump.status, "M_pre": jump.M_pre,
+                    "theta_pre": jump.theta_pre, "M_post": jump.M_post,
+                    "theta_post": jump.theta_post, "turn_rad": jump.turn_rad,
+                    "nu_pre": jump.nu_pre, "nu_post": jump.nu_post,
+                    "margin_pre": jump.margin_pre, "margin_post": jump.margin_post,
+                    "oblique_shock_p0_ratio": jump.oblique_shock_p0_ratio,
+                    "max_turn_deg": _max_turn,
+                })
+        return topo
 
     # NASA-style bracket: scan from next-to-wall to next-to-axis along
     # BD by arc-length fraction.  Skip points where DE integration
@@ -3622,12 +4048,28 @@ def _calc_wall_contour_rows(
     de_masses: list[float],
     iD: int,
     gamma: float,
+    *,
+    close_de_mass: bool = False,
+    closure_out: dict | None = None,
 ) -> tuple[list[list[MOCNode]], list[MOCNode], bool]:
     """Port NASA ``CalcWallContour`` and retain only the physical B-D-E strip.
 
     The mass match uses indices ``0..iD``.  Nodes beyond ``iD`` are the
     auxiliary DE-to-axis continuation and are not part of the nozzle's
     B-D-E region, so they must not leak into ``grid_rows`` or field audits.
+
+    ``close_de_mass`` (IBR-53 round 3, S12 a; numerical-method choice, used
+    by the DEF wall only): the last row's wall node is E itself, while the
+    other rows are matched against ``mass_bd_grid - de_masses[j + 1]``.  The
+    two totals come from different quadratures (``calc_massflow_along_rrc``
+    on the BD grid vs ``_de_cumulative_mass`` on the DE nodes), so their
+    relative mismatch (eps 4.524, gamma 1.24, DEF L48: 7.2e-4 at prod24,
+    3.1e-4 at prod36; independent of the DE resolution) is otherwise dumped
+    into the final wall segment, whose tangency error grows as DE is
+    refined (-3.98 deg at 192 DE points, -4.25 deg at 384).  With
+    ``close_de_mass`` the cumulative DE masses are scaled by
+    ``mass_bd_grid / de_masses[-1]`` so E and the mass-matched nodes lie on
+    the same streamline.  ``closure_out["scale"]`` receives the factor.
     """
     if not bfe_full_rows:
         return [], [], False
@@ -3638,6 +4080,11 @@ def _calc_wall_contour_rows(
     if iD >= len(bd_massflow):
         return bfe_full_rows, [row[0] for row in bfe_full_rows], False
     mass_bd_grid = float(bd_massflow[0] - bd_massflow[iD])
+    if close_de_mass and float(de_masses[-1]) > 0.0 and mass_bd_grid > 0.0:
+        scale = mass_bd_grid / float(de_masses[-1])
+        de_masses = [float(m) * scale for m in de_masses]
+        if closure_out is not None:
+            closure_out["scale"] = float(scale)
 
     cropped_rows: list[list[MOCNode]] = []
     wall_nodes: list[MOCNode] = []
@@ -3699,13 +4146,52 @@ def _calc_wall_contour_rows(
     return cropped_rows, wall_nodes, complete
 
 
-def calc_bde_region(kernel: MOCKernel, topology: RaoTopology) -> BDERegion:
+def def_fan_nodes(D_pre, D_post, gamma: float, *,
+                  dtheta_max_rad: float = DEF_FAN_DTHETA_MAX_RAD) -> list[MOCNode]:
+    """Interior rays of the centred compression fan at D' (IBR-53 S8 stage 4).
+
+    Rao, Beck and Booth 1999 (rao1999.pdf PDF p5): "a bundle of isentropic
+    compression waves coalescing at point D'".  The waves are right-running
+    and cross the left-running control surface DE, so ``theta - nu`` is
+    conserved across them (def_branch closure (c)): ray ``k`` of ``n`` has
+    ``theta_k = theta_pre + (k/n) turn`` and ``nu_k = nu_pre + (k/n) turn``,
+    ``n = ceil(|turn| / dtheta_max_rad)``.  Returns rays ``1..n-1`` (the
+    pre-jump state is the BD node at D', the post-jump state is ``DE[0]``),
+    all at the position of D'.
+    """
+    turn = float(D_post.theta) - float(D_pre.theta)
+    if not (math.isfinite(turn) and turn < 0.0):
+        return []
+    n = max(1, int(math.ceil(abs(turn) / float(dtheta_max_rad) - 1e-12)))
+    nu_pre = float(prandtl_meyer(max(float(D_pre.M), 1.000001), gamma))
+    nodes = []
+    for k in range(1, n):
+        frac = k / n
+        nu_k = nu_pre + frac * turn
+        M_k = float(mach_from_prandtl_meyer(nu_k, gamma))
+        nodes.append(MOCNode(float(D_pre.x), float(D_pre.r), max(M_k, 1.000001),
+                             float(D_pre.theta) + frac * turn, float(gamma)))
+    return nodes
+
+
+def calc_bde_region(kernel: MOCKernel, topology: RaoTopology, *,
+                    def_fan_dtheta_max_rad: float = DEF_FAN_DTHETA_MAX_RAD,
+                    def_close_de_mass: bool = False) -> BDERegion:
     """Port NASA ``CalcBDERegion`` for the wall-to-DE post-kernel rows.
 
     This back-calculates the region bounded by wall-B, BD, and DE, then
     runs the first source-shaped ports of ``CalcRemainingMesh`` and
     ``CalcWallContour`` so callers can compare a BFE-family artifact
     without claiming NASA-reference parity.
+
+    IBR-53 S8 stage 4: for a ``d_closure="def_rao1999"`` topology whose
+    D' jump is nonzero (``walk_diagnostics["def_jump"]["status"] ==
+    "jump"``; ``topology.D`` pre-jump on BD, ``topology.DE[0]`` post-jump at
+    the same position) the centred compression fan of :func:`def_fan_nodes`
+    is inserted at D' as zero-mass rows between BD and the first DE row, so
+    the wall turns through the compression (``def_fan_rows`` counts them,
+    the post-jump ray ``DE[0]`` included).  Every other topology is
+    unchanged.
     """
     bd_full_row, iD = _insert_node_on_bd(kernel.bd, topology.D)
     bd_seed_row = bd_full_row[:iD + 1]
@@ -3716,7 +4202,20 @@ def calc_bde_region(kernel: MOCKernel, topology: RaoTopology) -> BDERegion:
     ]
     if not de_nodes:
         return BDERegion(rows=(), iD=iD, complete_remaining_mesh=False)
-    if math.hypot(de_nodes[0].x - topology.D.x, de_nodes[0].r - topology.D.r) > 1e-9:
+    fan_rows = 0
+    walk = getattr(topology, "walk_diagnostics", None) or {}
+    jump = walk.get("def_jump") if walk.get("d_closure") == "def_rao1999" else None
+    if (isinstance(jump, dict) and jump.get("status") == "jump"
+            and math.hypot(de_nodes[0].x - topology.D.x,
+                           de_nodes[0].r - topology.D.r) <= 1e-9):
+        fan = def_fan_nodes(topology.D, de_nodes[0], float(kernel.gamma),
+                            dtheta_max_rad=def_fan_dtheta_max_rad)
+        D_pre_node = MOCNode(float(topology.D.x), float(topology.D.r),
+                             float(max(topology.D.M, 1.000001)),
+                             float(topology.D.theta), float(kernel.gamma))
+        de_nodes = [D_pre_node] + fan + de_nodes
+        fan_rows = len(fan) + 1
+    elif math.hypot(de_nodes[0].x - topology.D.x, de_nodes[0].r - topology.D.r) > 1e-9:
         de_nodes.insert(0, MOCNode(
             float(topology.D.x), float(topology.D.r),
             float(max(topology.D.M, 1.000001)), float(topology.D.theta),
@@ -3739,6 +4238,7 @@ def calc_bde_region(kernel: MOCKernel, topology: RaoTopology) -> BDERegion:
                     rows=tuple(rows), iD=iD, complete_remaining_mesh=False,
                     negative_r_truncated_rows=negative_r_truncations,
                     topology_truncated_rows=topology_truncations,
+                    def_fan_rows=fan_rows,
                 )
             current[i] = point
         completed = [node for node in current if node is not None]
@@ -3764,14 +4264,21 @@ def calc_bde_region(kernel: MOCKernel, topology: RaoTopology) -> BDERegion:
                 complete_remaining_mesh=False,
                 negative_r_truncated_rows=negative_r_truncations,
                 topology_truncated_rows=topology_truncations,
+                def_fan_rows=fan_rows,
             )
         bfe_full_rows.append(remaining)
         previous_seed = completed
         previous_full = remaining
 
     de_masses = _de_cumulative_mass(de_nodes)
+    # IBR-53 round 3 (S12 a): ``def_close_de_mass`` closes the D'-E mass of
+    # the wall crop on the BD mass (see _calc_wall_contour_rows); applied
+    # only to a DEF topology with a jump (fan rows present), so every
+    # valid-region construction is bit-identical.
+    closure: dict = {}
     cropped_rows, wall_nodes, wall_complete = _calc_wall_contour_rows(
         bd_full_row, bfe_full_rows, de_masses, iD, kernel.gamma,
+        close_de_mass=bool(def_close_de_mass and fan_rows > 0), closure_out=closure,
     )
 
     # ``complete_remaining_mesh`` certifies the mesh ran to completion — every
@@ -3800,6 +4307,8 @@ def calc_bde_region(kernel: MOCKernel, topology: RaoTopology) -> BDERegion:
         wall_contour_complete=bool(wall_complete),
         negative_r_truncated_rows=negative_r_truncations,
         topology_truncated_rows=topology_truncations,
+        def_fan_rows=fan_rows,
+        de_mass_closure_scale=float(closure.get("scale", 1.0)),
     )
 
 
@@ -3930,6 +4439,9 @@ def set_theta_b(
     n_de_polish: int | None = None,
     theta_b_warm_start_deg: float | None = None,
     theta_b_warm_start_label: int | None = None,
+    bd_interpolation: str = "linear",
+    d_closure: str = "valid",
+    def_max_turn_deg: float | None = None,
 ) -> tuple[RaoTopology, MOCKernel]:
     """
     NASA ``SetThetaB`` outer loop on the initial wall expansion angle.
@@ -3984,7 +4496,16 @@ def set_theta_b(
     probe without sign information; ``theta_b_warm_start_label`` (the
     previous design's ``d_walk_branch_label`` = D-walk branch id, R3-P2)
     makes a branch change fall back to the cold path.  Both are ignored for ``end_condition="rao_free"``.
+
+    ``d_closure`` / ``def_max_turn_deg`` (IBR-53 S8, fixed_end only) are
+    passed to every :func:`calc_lrc_de` call: with ``"def_rao1999"`` the
+    theta_B shooting runs on the Rao 1999 DEF family (see calc_lrc_de).
     """
+    if d_closure not in D_CLOSURES:
+        raise ValueError(f"d_closure must be one of {D_CLOSURES}, got {d_closure!r}")
+    if d_closure != "valid" and end_condition != "fixed_end":
+        raise ValueError("d_closure='def_rao1999' is implemented for "
+                         "end_condition='fixed_end' only")
     if not 0.0 < length_pct <= 100.0:
         raise ValueError("length_pct must be in (0, 100]")
     max_rrcs = _validated_kernel_row_budget(max_rrcs)
@@ -4041,6 +4562,10 @@ def set_theta_b(
             pa_over_p0=pa_over_p0,
             n_points=(n_de_points if n_de is None else int(n_de)),
             end_condition=end_condition,
+            **({} if bd_interpolation == "linear"
+               else {"bd_interpolation": bd_interpolation}),
+            **({} if d_closure == "valid"
+               else {"d_closure": d_closure, "def_max_turn_deg": def_max_turn_deg}),
         )
         return topology, kernel
 
@@ -5121,6 +5646,19 @@ def trace_kernel_cd(
     from index ``i+1``.  Reversing that connectivity from D therefore reaches
     the symmetry-axis point C without inventing a streamline or scaling the
     DE result by mass fraction.
+
+    Start-line closure (IBR-53 round 2, S10a): when D sits close to B
+    (short or low-area-ratio nozzles) the reversed C+ characteristic
+    reaches the kernel's initial-value line ``rrcs[0]`` above the axis
+    (measured at gamma 1.24 / L80 / n24: foot at r/Rt 0.005-0.082 for eps
+    3.25-2.8, builds/ibr53/r2/solver2/q1_s10_admap.log), so it has no axis
+    point.  The surface is then closed along the start line itself, from
+    its axis node up to the foot: a curve from the axis to D lying in the
+    computed, shock-free kernel flow, through which the integral mass and
+    momentum balances hold (the kernel's throat mass flow is the start-line
+    flux, ``kernel.massflow[0][0]``).  Recorded in the diagnostics
+    (``start_line_closure_points``, ``start_line_closure_foot_r_over_rt``);
+    a trace that reaches the axis inside the kernel is unchanged.
     """
     if not kernel.rrcs or len(kernel.rrcs[-1]) < 2:
         raise ValueError("kernel must contain a populated final BD row")
@@ -5131,6 +5669,7 @@ def trace_kernel_cd(
         x=float(D.x), r=float(D.r), M=float(D.M), theta=float(D.theta),
     )]
     reached_axis = abs(float(D.r)) <= 1e-10 * max(kernel.Rt, 1.0)
+    ended_on_start_line = False
     for j in range(len(kernel.rrcs) - 1, 0, -1):
         current = kernel.rrcs[j]
         previous = kernel.rrcs[j - 1]
@@ -5143,6 +5682,19 @@ def trace_kernel_cd(
         if q >= len(previous) - 1.0 - 1e-12:
             reached_axis = abs(parent.r) <= 1e-8 * max(kernel.Rt, 1.0)
             break
+        if j == 1:
+            ended_on_start_line = True
+    closure_points = 0
+    foot_r = float("nan")
+    if not reached_axis and ended_on_start_line and len(kernel.rrcs[0]) >= 2:
+        start_line = kernel.rrcs[0]
+        foot_r = float(backwards[-1].r)
+        if abs(float(start_line[-1].r)) <= 1e-8 * max(kernel.Rt, 1.0):
+            k0 = int(math.floor(q + 1e-12)) + 1
+            for k in range(k0, len(start_line)):
+                backwards.append(start_line[k].to_flow_node())
+                closure_points += 1
+            reached_axis = closure_points > 0
 
     cd = tuple(reversed(backwards))
     radii = np.asarray([node.r for node in cd], dtype=float)
@@ -5151,9 +5703,13 @@ def trace_kernel_cd(
         and np.all(np.diff(radii) >= -1e-9 * max(kernel.Rt, 1.0))
     )
     diagnostics = {
-        "method": "nasa_kernel_row_connectivity",
+        "method": ("nasa_kernel_row_connectivity+start_line_closure"
+                   if closure_points else "nasa_kernel_row_connectivity"),
         "points": len(cd),
         "reached_axis": bool(reached_axis),
+        "start_line_closure_points": int(closure_points),
+        "start_line_closure_foot_r_over_rt": float(
+            foot_r / max(kernel.Rt, 1e-12)) if closure_points else 0.0,
         "monotone_axis_to_d_radius": monotone_radius,
         "d_projection_distance": float(projection_distance),
         "d_projection_distance_over_rt": float(
@@ -5346,6 +5902,109 @@ def calc_mdot_bd(kernel_bd, d_fraction: float, gamma: float) -> tuple[float, lis
     """Legacy polyline mdot up to the D fractional arc position."""
     segment = bd_segment_at_fraction(kernel_bd, d_fraction)
     return curve_mass_flux(segment, gamma), segment
+
+
+def bd_lm_c1_tables(kernel_bd, gamma: float) -> dict:
+    """Node tables of :func:`calc_mdot_bd_lm_c1` (one source for the host
+    rule and its JAX port ``numerics.jax.assembly``, which precomputes them
+    once per solve because the kernel BD is static during the LM).
+
+    Keys: ``seg`` (segment arc lengths), ``acc`` (running arc length at each
+    node, summed sequentially as the host segment search does), ``total``,
+    ``x, r, M, theta`` (node values), ``sx, sr, sM, stheta``
+    (:func:`bd_c1_node_slopes` in arc length), ``cum`` (cumulative polyline
+    mass ``curve_mass_flux`` from the wall to each node) and ``dens``
+    (``2 pi r rho V |sin(beta - theta)|`` with the C1 tangent ``beta``)."""
+    nodes = _flow_node_seq(kernel_bd)
+    seg = [math.hypot(p1.x - p0.x, p1.r - p0.r) for p0, p1 in zip(nodes[:-1], nodes[1:])]
+    acc = [0.0]
+    for ds in seg:
+        acc.append(acc[-1] + ds)
+    s = np.concatenate([[0.0], np.cumsum(seg)]) if seg else np.zeros(1)
+    xs = np.array([float(p.x) for p in nodes])
+    rs = np.array([float(p.r) for p in nodes])
+    Ms = np.array([float(p.M) for p in nodes])
+    ths = np.array([float(p.theta) for p in nodes])
+    sx, sr, sM, sth = (bd_c1_node_slopes(s, arr) for arr in (xs, rs, Ms, ths))
+    cum = np.zeros(len(nodes))
+    for j in range(len(nodes) - 1):
+        cum[j + 1] = cum[j] + curve_mass_flux([nodes[j], nodes[j + 1]], gamma)
+    dens = np.empty(len(nodes))
+    for j, p in enumerate(nodes):
+        M = max(float(p.M), 1.000001)
+        rho = isentropic_density_ratio(M, gamma)
+        V = M * math.sqrt(gamma * isentropic_temperature_ratio(M, gamma))
+        beta = math.atan2(float(sr[j]), float(sx[j]))
+        dens[j] = 2.0 * math.pi * max(float(p.r), 1e-12) * rho * V * abs(
+            math.sin(beta - float(p.theta)))
+    return {"nodes": nodes, "seg": np.asarray(seg, dtype=float),
+            "acc": np.asarray(acc, dtype=float), "total": float(sum(seg)),
+            "x": xs, "r": rs, "M": Ms, "theta": ths,
+            "sx": sx, "sr": sr, "sM": sM, "stheta": sth, "cum": cum, "dens": dens}
+
+
+def calc_mdot_bd_lm_c1(kernel_bd, d_fraction: float,
+                       gamma: float) -> tuple[float, list[FlowNode]]:
+    """C1 counterpart of :func:`calc_mdot_bd` (IBR-53 W2 / S9 (a)).
+
+    The variational LM exact-D attachment locates D with :func:`calc_mdot_bd`:
+    a polyline cut at the arc fraction (D linear between BD nodes) and the
+    polyline mass :func:`curve_mass_flux` up to it.  Here D's
+    ``(x, r, M, theta)`` are cubic Hermites in BD arc length with the
+    :func:`bd_c1_node_slopes` node derivatives (the shooting rule
+    :func:`calc_mdot_bd_c1` uses the same), and the mass is a cubic Hermite
+    through the exact cumulative polyline masses at the nodes with node
+    slopes ``2 pi r rho V |sin(beta - theta)|`` -- the integrand of
+    :func:`curve_mass_flux` with the C1 BD tangent ``beta``
+    (:func:`bd_lm_c1_tables`).  Node values equal the linear rule (the same
+    segment list up to the node); between nodes the map is C1 in
+    ``d_fraction``.  Same return shape as :func:`calc_mdot_bd`: ``(mass,
+    wall-to-D segment)`` with D last.  Interpolation order is a
+    numerical-method choice.
+    """
+    tab = bd_lm_c1_tables(kernel_bd, gamma)
+    nodes, seg = tab["nodes"], tab["seg"]
+    if len(nodes) < 2:
+        return curve_mass_flux(nodes, gamma), nodes
+    total = tab["total"]
+    if total <= 1e-14:
+        return curve_mass_flux([nodes[0]], gamma), [nodes[0]]
+    target = float(np.clip(d_fraction, 0.0, 1.0)) * total
+    # Same segment search as bd_segment_at_fraction (acc = running sums).
+    acc = tab["acc"]
+    k = len(seg) - 1
+    for j in range(len(seg)):
+        if acc[j + 1] < target:
+            continue
+        k = j
+        break
+    ds = float(seg[k])
+    if ds <= 1e-14:
+        D = FlowNode(x=float(nodes[k].x), r=float(nodes[k].r),
+                     M=max(float(nodes[k].M), 1.000001), theta=float(nodes[k].theta))
+        return float(tab["cum"][k]), list(nodes[:k + 1]) + [D]
+    ratio = float(min(max((target - float(acc[k])) / ds, 0.0), 1.0))
+
+    def interp(name, slope):
+        return _hermite(ratio, ds, float(tab[name][k]), float(tab[name][k + 1]),
+                        float(tab[slope][k]), float(tab[slope][k + 1]))
+
+    D = FlowNode(x=float(interp("x", "sx")), r=float(interp("r", "sr")),
+                 M=max(float(interp("M", "sM")), 1.000001),
+                 theta=float(interp("theta", "stheta")))
+    return float(interp("cum", "dens")), list(nodes[:k + 1]) + [D]
+
+
+def calc_mdot_bd_rule(kernel_bd, d_fraction: float, gamma: float,
+                      bd_interpolation: str = "linear") -> tuple[float, list[FlowNode]]:
+    """The LM exact-D attachment rule selected by ``bd_interpolation``:
+    :func:`calc_mdot_bd` (``"linear"``, bit-identical default) or
+    :func:`calc_mdot_bd_lm_c1` (``"c1"``)."""
+    if bd_interpolation == "linear":
+        return calc_mdot_bd(kernel_bd, d_fraction, gamma)
+    if bd_interpolation == "c1":
+        return calc_mdot_bd_lm_c1(kernel_bd, d_fraction, gamma)
+    raise ValueError(f"bd_interpolation must be one of {BD_INTERPOLATION_MODES}")
 
 
 def _resolve_bd_and_massflow(

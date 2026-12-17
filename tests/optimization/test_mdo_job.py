@@ -213,6 +213,31 @@ def test_postsolve_contour_validation_is_an_exact_explicit_model_selection():
     ).digest()
 
 
+def test_rao_bvp_contour_options_are_rejected_with_top_and_digest_neutral():
+    """IBR-53 M13: contour_bd_interpolation, contour_lmin_cache_path and
+    contour_gamma_derivative are Rao BVP provider options (validated like
+    contour_resolution): the default TOP provider rejects them, and a job
+    that leaves them unset digests exactly as before they existed."""
+    from lrekit.optimization.nozzle import ANALYTIC_TOP_PROVIDER_ID, RAO_BVP_PROVIDER_ID
+
+    for name, value in (("contour_bd_interpolation", "c1"),
+                        ("contour_lmin_cache_path", "lmin_nodes.json"),
+                        ("contour_gamma_derivative", False)):
+        for provider in (None, ANALYTIC_TOP_PROVIDER_ID):
+            kw = {} if provider is None else {"contour_provider": provider}
+            with pytest.raises(JobValidationError, match="applies only"):
+                ModelSelection(**kw, **{name: value})
+        selected = ModelSelection(contour_provider=RAO_BVP_PROVIDER_ID,
+                                  **{name: value})
+        assert _analyze_job(models=selected).digest() != _analyze_job(
+            models=ModelSelection(contour_provider=RAO_BVP_PROVIDER_ID)
+        ).digest()
+    payload = _analyze_job().to_dict()["models"]
+    for name in ("contour_bd_interpolation", "contour_lmin_cache_path",
+                 "contour_gamma_derivative"):
+        assert name not in payload
+
+
 def test_job_resolution_eagerly_validates_the_selected_rao_domain(tmp_path):
     from lrekit.optimization.contour_validation import VARIATIONAL_VALIDATOR_MODEL_ID
 

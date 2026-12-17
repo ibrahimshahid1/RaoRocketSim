@@ -46,13 +46,13 @@ def main() -> int:
     print(format_chart_benchmark_report(result))
 
     def _clean(v):
-        if isinstance(v, float) and math.isnan(v):
+        if isinstance(v, dict):
+            return {k: _clean(item) for k, item in v.items()}
+        if isinstance(v, float) and not math.isfinite(v):
             return None
         return v
 
-    rows = [
-        {k: _clean(v) for k, v in vars(row).items()} for row in result.rows
-    ]
+    rows = [_clean(row) for row in result.to_dict()["rows"]]
 
     source_counts: dict[str, int] = {}
     for row in result.rows:
@@ -62,6 +62,8 @@ def main() -> int:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps({
         "physics_weight": 1.0,
+        "gamma": result.gamma,
+        "evaluate_moc": False,
         "de_circularized": True,
         "columns_note": (
             "solver theta_N = solved kernel theta_B; solver theta_E = "
@@ -69,7 +71,9 @@ def main() -> int:
             "Rao-1960 parabola-fit chart delta (a finding, not an error)"
         ),
         "theta_n_source_counts": source_counts,
+        "n_total": result.n_total,
         "n_completed": result.n_completed,
+        "n_failed": result.n_failed,
         "rms_theta_n_deg": _clean(result.rms_theta_n_deg),
         "rms_theta_e_deg": _clean(result.rms_theta_e_deg),
         "max_theta_n_deg": _clean(result.max_theta_n_deg),

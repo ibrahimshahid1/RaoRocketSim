@@ -382,6 +382,7 @@ def resolve_engine_inputs(
     contour_comparison_policy: Mapping[str, Any] | None = None,
     surfaces: Any = None,
     propellant: str | None = None,
+    contour_provider_model_identity: str | None = None,
     coolant: str | None = None,
     regen_mass_flow: float | None = None,
 ) -> ResolvedEngineInputs:
@@ -526,6 +527,13 @@ def resolve_engine_inputs(
         raise ValueError(
             "Rao domain/comparison identities require a selected "
             "postsolve_contour_validator_id"
+        )
+    if contour_provider_model_identity is not None:
+        # Full provider identity (backend, resolution profile, derivative
+        # basis, domain); recorded only when supplied so the analytic TOP
+        # contract and its digest are unchanged.
+        identities["contour_provider_model_identity"] = str(
+            contour_provider_model_identity
         )
     if surfaces is not None:
         identities["property_table_sha256"] = str(
