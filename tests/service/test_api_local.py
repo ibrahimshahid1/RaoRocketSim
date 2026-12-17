@@ -1,7 +1,6 @@
 """Job-service API and LocalBackend (IBR-50, plan §1.2, §1.4, §4 "Local").
 
-The real worker (``lrekit.service.worker``) is replaced by a tiny fake
-script, injected through ``LocalBackend(command=...)``.  The fake imports
+Most tests inject a fake through ``LocalBackend(command=...)``. The fake imports
 ``lrekit`` the way the worker would (``python -s`` + the backend's
 ``PYTHONPATH``), records what it saw in ``probe.json``, and in its
 ``supervise`` mode follows the supervisor's start/finish protocol
@@ -9,8 +8,9 @@ script, injected through ``LocalBackend(command=...)``.  The fake imports
 manifest), so the API's queue, status, cancel and lost-worker paths are
 exercised end to end without the runner.
 
-Fast: every launched process is a short-lived fake (no JAX, no runner),
-tied to this process (``tie_to_submitter``) and SIGKILLed in teardown.
+The lifecycle tests run the real supervisor, job host and adapter with a
+synthetic runner. Fast tests need no JAX. Their workers are tied to the
+submitter and cleaned up in teardown.
 """
 
 from __future__ import annotations
@@ -163,8 +163,10 @@ elif mode == "supervise":
     emit("stage_started", "S02.resolve")
     emit("stage_finished", "S02.resolve", status="succeeded", provisional=True)
     emit("stage_started", "S04.performance")
-    end = time.monotonic() + duration
-    while time.monotonic() < end:
+    end = None if os.environ.get("FAKE_WAIT_FOR_FINISH") else time.monotonic() + duration
+    while end is None or time.monotonic() < end:
+        if (run_dir / "finish").exists():
+            break
         if (run_dir / "CANCEL").exists():
             emit("cancel_requested", "S04.performance", hard=False, trigger="cancel_file")
             finish("cancelled", inflight="S04.performance")
@@ -853,7 +855,7 @@ def test_cancel_never_writes_into_an_ended_run(store, fake):
 # --------------------------------------------------------------------------- #
 
 def test_admission_is_fifo_and_bounded_by_max_concurrent(store, fake):
-    fake("supervise", duration=0.6)
+    fake("supervise", extra_env={"FAKE_WAIT_FOR_FINISH": "1"})
     first = api.submit(_job(), store=store)
     second = api.submit(_job(), store=store)
     third = api.submit(_job(), store=store)
@@ -862,6 +864,7 @@ def test_admission_is_fifo_and_bounded_by_max_concurrent(store, fake):
     assert api.status(second.run_id, store=store).backend_state == "queued"
     assert not (Path(second.run_dir) / "backend.json").exists()
     for handle in (first, second, third):
+        (Path(handle.run_dir) / "finish").touch()
         assert api.wait(handle.run_id, timeout_s=30, poll_s=0.05, store=store).run_status == "succeeded"
     records = [read_manifest(Path(h.run_dir)) for h in (first, second, third)]
     assert records[1].started_at >= records[0].ended_at
@@ -959,6 +962,146 @@ def test_events_and_artifacts_of_a_finished_run(store, fake):
         api.artifacts(handle.run_id, component="nozzle_bell", store=store)
     with pytest.raises(ValueError):
         api.events(handle.run_id, -1, store=store)
+
+
+# The real service with a deterministic, dependency-free job in place of the runner.
+# A ready file confirms execution is inside the stage, past its banner, and the
+# helper started by the job has installed its signal handler.
+_SYNTHETIC_HOST = r'''
+import os, subprocess, sys, time
+from pathlib import Path
+from lrekit.service import legacy, worker
+
+def run(argv):
+    out = Path(argv[-1])
+    print("▸ Constructing contour", flush=True)
+    (out / "contour.csv").write_text("completed fixture")
+    banner = os.environ.get("STAGE_BANNER")
+    if banner:
+        print(banner, flush=True)
+    if banner == "▸ Regen geometry":
+        (out / "regen_3d.png").write_bytes(b"unfinished fixture")
+    subprocess.Popen([sys.executable, "-s", "-c",
+        "import signal, time; from pathlib import Path; "
+        "signal.signal(signal.SIGTERM, signal.SIG_IGN); Path('ready').touch(); time.sleep(30)"])
+    exit_mode = os.environ.get("STOP_MODE")
+    if exit_mode:
+        deadline = time.monotonic() + 3
+        while not Path("ready").exists():
+            if time.monotonic() >= deadline:
+                raise RuntimeError("synthetic helper did not start")
+            time.sleep(0.02)
+        if exit_mode == "crash":
+            os._exit(33)
+        (out / "summary.json").write_text("{}\n")
+        return 0
+    time.sleep(30)
+
+worker.prepare_process = lambda path: None
+legacy._import_runner_main = lambda: run
+sys.exit(worker.execute(Path(sys.argv[1])))
+'''
+
+_SYNTHETIC_SUPERVISOR = f'''
+import sys
+from pathlib import Path
+from lrekit.service import worker
+worker._job_host_command = lambda path: [sys.executable, "-s", "-c", {_SYNTHETIC_HOST!r}, str(path)]
+sys.exit(worker.supervise(Path(sys.argv[1])))
+'''
+
+
+@pytest.mark.parametrize("mode,expected", [("success", "succeeded"), ("crash", "failed")])
+def test_job_host_exit_reclaims_the_worker_group(store, mode, expected):
+    backend = LocalBackend(command=[sys.executable, "-s", "-c", _SYNTHETIC_SUPERVISOR],
+                           env={"STOP_MODE": mode})
+    handle = api.submit(_job(["--no-banner"]), store=store, backend=backend, tie_to_submitter=True)
+    root = Path(handle.run_dir)
+    assert api.wait(handle.run_id, store=store, poll_s=0.02, timeout_s=6).run_status == expected
+    _wait_for(lambda: not _proc.group_pids(int(handle.native_id)), timeout_s=3,
+              what="supervisor, job host and job helper to exit")
+    assert (root / "ready").is_file()
+    record = read_manifest(root)
+    assert record.ended and record.backend.state == expected
+    assert record.package_status == ("complete" if mode == "success" else "partial")
+    artifacts = {artifact.path: artifact for artifact in api.artifacts(handle.run_id, store=store)}
+    assert set(artifacts) == ({"contour.csv", "summary.json"} if mode == "success" else {"contour.csv"})
+    assert artifacts["contour.csv"].component == "nozzle"
+    for path, artifact in artifacts.items():
+        digest, size = _io.sha256_file(root / "out" / path)
+        assert (artifact.artifact_id, artifact.bytes) == (f"sha256:{digest}", size)
+        assert artifact.status == ("complete" if mode == "success" else "partial")
+    events = _events(root)
+    assert [event["seq"] for event in events] == list(range(1, len(events) + 1))
+    assert [event["payload"] for event in events if event["type"] == "artifact"] == [
+        artifact.to_dict() for artifact in artifacts.values()]
+    assert [event["payload"]["run_status"] for event in events if event["type"] == "run_finished"] == [expected]
+    assert events[-1]["type"] == "run_finished"
+
+
+@pytest.mark.parametrize("hard", [False, True])
+@pytest.mark.parametrize("banner,stage", [("▸ Sizing wall + channels", "S07.wall_sizing"),
+                                           ("▸ Regen geometry", "S11.regen_cad")])
+def test_cancel_mid_stage_reclaims_the_worker_group(store, banner, stage, hard):
+    backend = LocalBackend(command=[sys.executable, "-s", "-c", _SYNTHETIC_SUPERVISOR],
+                           env={"STAGE_BANNER": banner}, tie_to_submitter=True,
+                           kill_grace_s=1, supervisor_finalise_s=1)
+    previous = api.register_backend(backend)
+    try:
+        handle = api.submit(_job(["--no-banner"]), store=store)
+        root = Path(handle.run_dir)
+        _wait_for((root / "ready").exists, what="the job's child to start")
+        assert [e["stage"] for e in _events(root) if e["type"] == "stage_started"][-1] == stage
+        started = time.monotonic()
+        api.cancel(handle.run_id, store=store, hard=hard)
+        final = api.wait(handle.run_id, store=store, poll_s=0.02, timeout_s=5)
+        assert final.run_status == "cancelled" and time.monotonic() - started < 5
+        record = read_manifest(root)
+        assert record.backend.extra["tie_to_pid"] == os.getpid()
+        assert [s.id for s in record.stages if s.status == "cancelled"] == [stage]
+        artifacts = {a.path: a.status for a in record.artifacts}
+        assert artifacts["contour.csv"] == "complete"
+        if stage == "S11.regen_cad":
+            assert artifacts["regen_3d.png"] == "partial"
+        _wait_for(lambda: not _proc.group_pids(int(handle.native_id)), timeout_s=3,
+                  what="supervisor, job host and job helper to exit")
+        events = _events(root)
+        assert [e["seq"] for e in events] == list(range(1, len(events) + 1))
+        for event_type in ("cancel_requested", "cancelled"):
+            assert [e["stage"] for e in events if e["type"] == event_type] == [stage]
+        assert events[-1]["type"] == "run_finished"
+    finally:
+        api.register_backend(previous, name="local")
+
+
+def test_lost_submitter_reclaims_the_worker_group(store):
+    """The submitting process exits mid-stage. The supervisor must finish without it."""
+    submit = f"""
+import sys, time
+from pathlib import Path
+from lrekit.service import api
+from lrekit.service.backends.local import LocalBackend
+
+backend = LocalBackend(command=[sys.executable, "-s", "-c", {_SYNTHETIC_SUPERVISOR!r}],
+                       env={{"STAGE_BANNER": "▸ Sizing wall + channels"}}, kill_grace_s=1)
+handle = api.submit({_job(["--no-banner"])!r}, store=sys.argv[1], backend=backend, tie_to_submitter=True)
+while not (Path(handle.run_dir) / "ready").exists():
+    time.sleep(0.02)
+"""
+    with subprocess.Popen([sys.executable, "-s", "-c", submit, str(store)],
+                          env={**os.environ, "PYTHONPATH": str(SRC)}) as submitter:
+        try:
+            assert submitter.wait(15) == 0
+        finally:
+            if submitter.poll() is None:
+                submitter.kill()
+    root, = (store / "runs").iterdir()
+    _wait_for(lambda: read_manifest(root).ended, timeout_s=5, what="submitter loss to be recorded")
+    record = read_manifest(root)
+    assert record.run_status == "failed" and record.error == f"submitter {submitter.pid} exited"
+    assert json.loads((root / "CANCEL").read_text())["reason"] == "submitter_lost"
+    _wait_for(lambda: not _proc.group_pids(int(record.backend.native_id)), timeout_s=3,
+              what="the abandoned worker group to exit")
 
 
 def test_unknown_runs_are_reported(store):

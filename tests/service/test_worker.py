@@ -635,6 +635,22 @@ def test_supervise_requires_a_store_run_directory(tmp_path):
         worker.EXIT_INVALID_JOB)
 
 
+def test_reclaim_worker_group_rechecks_member_identity(monkeypatch):
+    leader, current, departed, reused = 401, 402, 403, 404
+    gone = iter(("first start", "reused start"))
+    signals = []
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "getpid", lambda: leader)
+        patch.setattr(os, "getpgrp", lambda: leader)
+        patch.setattr(os, "getsid", lambda pid: leader)
+        patch.setattr(os, "kill", lambda pid, sig: signals.append((pid, sig)))
+        patch.setattr(_proc, "group_pids", lambda pgid: [leader, current, departed, reused])
+        patch.setattr(_proc, "pid_alive", lambda pid, *, pgid: pgid == leader and pid != departed)
+        patch.setattr(_proc, "process_start", lambda pid: next(gone) if pid == reused else str(pid))
+        worker._Supervisor._reclaim_worker_group()
+    assert signals == [(current, signal.SIGKILL)]
+
+
 # --------------------------------------------------------------------------- #
 # execute (job host), in-process                                                #
 # --------------------------------------------------------------------------- #
@@ -796,16 +812,19 @@ def test_a_job_host_dies_with_its_supervisor(tmp_path):
         time.sleep(2 * worker.SUPERVISOR_WATCH_S)
         assert _proc.pid_alive(host) and _proc.pid_alive(grandchild)
         os.kill(supervisor.pid, signal.SIGKILL)
-        supervisor.wait(10)
+        # Leave the supervisor unreaped. A stalled submitter must not
+        # prevent cleanup and a zombie still passes kill(pid, 0).
         deadline = time.monotonic() + 10
-        while (_proc.pid_alive(host) or _proc.pid_alive(grandchild)) and time.monotonic() < deadline:
+        while _proc.group_pids(supervisor.pid) and time.monotonic() < deadline:
             time.sleep(0.05)
+        assert not _proc.group_pids(supervisor.pid)
         assert not _proc.pid_alive(host) and not _proc.pid_alive(grandchild)
     finally:
         try:
             os.killpg(supervisor.pid, signal.SIGKILL)
         except OSError:
             pass
+        supervisor.wait(10)
 
 
 def test_a_job_host_whose_supervisor_is_already_gone_does_not_start(tmp_path):

@@ -3,7 +3,7 @@
 One job is one worker (plan §1.6 "Isolation"), because the runner and the
 solver stack hold process-wide state: the propellant registry
 ``_REGISTERED``, Matplotlib's ``pyplot`` global, JAX x64, and the cwd-relative
-``--out``/``repository_root``.  The worker is two processes:
+``--out``/``repository_root``.  The worker has two roles:
 
 * the **supervisor** -- ``python -s -m lrekit.service.worker <run_dir>``,
   what the backend starts.  Standard library only; it never imports the
@@ -749,6 +749,7 @@ class _Supervisor:
         _log(f"job host {self.job_host.pid} started for run {self.paths.run_id}")
         self._record_job_host(self.job_host)
         self._monitor(self.job_host)
+        self._reclaim_worker_group()
 
     def _record_job_host(self, proc: subprocess.Popen[bytes]) -> None:
         """Put the job host's identity in ``manifest.backend.extra`` (``JOB_HOST_EXTRA_KEY``).
@@ -896,6 +897,24 @@ class _Supervisor:
             _log(f"kill_tree failed ({type(exc).__name__}: {exc}); SIGKILL to the job host only")
             with contextlib.suppress(ProcessLookupError):
                 os.kill(proc.pid, signal.SIGKILL)
+
+    @staticmethod
+    def _reclaim_worker_group() -> None:
+        """Stop reparented helpers once the job host has exited.
+
+        Run only in the supervisor's dedicated session. A caller that runs
+        ``supervise`` inside a shared process group may have unrelated peers.
+        """
+        pid = os.getpid()
+        if os.getpgrp() != pid or os.getsid(0) != pid:
+            return
+        for member in _proc.group_pids(pid):
+            if member == pid:
+                continue
+            start = _proc.process_start(member)
+            if _proc.same_process(member, start, pgid=pid):
+                with contextlib.suppress(OSError):
+                    os.kill(member, signal.SIGKILL)
 
     # -- step 6 -------------------------------------------------------------- #
 
@@ -1056,6 +1075,8 @@ class _Supervisor:
             self._kill(proc)
             with contextlib.suppress(Exception):
                 proc.wait(timeout=10)
+        if proc is not None:
+            self._reclaim_worker_group()
         if not self.owned:
             return EXIT_INVALID_JOB
         error = f"supervisor error: {type(exc).__name__}: {exc}"
@@ -1228,7 +1249,7 @@ def execute(run_dir: Path) -> int:
         _log(f"job host refusing to run: {exc}")
         return EXIT_INVALID_JOB
     started = time.monotonic()
-    _watch_supervisor()
+    managed = _watch_supervisor()
     token = _cancel.CancelToken(paths.root)
     saved = _install_job_host_signals(token)
     try:
@@ -1242,10 +1263,49 @@ def execute(run_dir: Path) -> int:
                 cancelled=True, cancel_trigger=exc.trigger))
             return 0
     finally:
+        # A cooperative stop can leave subprocesses running (including one
+        # that ignored a group SIGTERM). Once we exit, they are reparented
+        # and no longer visible to the supervisor's tree walk. Stop them
+        # while the tree is intact. Never touch a direct caller's children.
+        if managed:
+            with contextlib.suppress(OSError):
+                _proc.kill_tree(os.getpid(), signal.SIGKILL)
         _restore_handlers(saved)
 
 
-def _watch_supervisor() -> None:
+def _linux_group_guard(supervisor: int) -> None:
+    """Clean up the private worker group if Linux kills the host first.
+
+    PR_SET_PDEATHSIG kills only the host. Its watcher thread cannot then
+    clean up any descendants. Fork this small guard before starting threads
+    or importing the runner. The host's normal exit path reclaims the guard
+    along with its other children. Only the supervisor's dedicated session
+    qualifies, and the guard itself keeps the group id from being reused.
+    """
+    if os.getsid(0) != supervisor or os.getpgrp() != supervisor:
+        return
+    if os.fork():
+        return
+    try:
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        # A zombie supervisor still passes kill(pid, 0) until its parent
+        # reaps it. Wait for exit itself, even with a stalled submitter.
+        try:
+            import select
+
+            poll = select.poll()
+            poll.register(os.pidfd_open(supervisor), select.POLLIN)
+            poll.poll()
+        except (AttributeError, OSError):  # kernels without pidfd_open
+            while _proc.pid_alive(supervisor, pgid=supervisor):
+                time.sleep(SUPERVISOR_WATCH_S)
+        os.killpg(0, signal.SIGKILL)
+    finally:
+        os._exit(0)
+
+
+def _watch_supervisor() -> bool:
     """Tie the job host's life to its supervisor's (``LREKIT_SUPERVISOR_PID``).
 
     Memory, walltime and submitter limits, and the run's final record, all
@@ -1254,7 +1314,8 @@ def _watch_supervisor() -> None:
     tree, and keeps the run ``running`` with its reservation held.  So:
 
     * Linux: ``prctl(PR_SET_PDEATHSIG, SIGKILL)``, which the kernel delivers
-      even while a native call holds the GIL;
+      even while a native call holds the GIL. A separate guard reclaims
+      the remaining members of the dedicated worker group;
     * every platform: a daemon thread compares ``os.getppid()`` with the
       supervisor's pid every :data:`SUPERVISOR_WATCH_S`; once they differ
       (the supervisor died and the job host was reparented) it SIGKILLs the
@@ -1263,7 +1324,7 @@ def _watch_supervisor() -> None:
       soon as the call returns, and ``LocalBackend.status`` kills a recorded
       orphan as a backstop.)
 
-    No-op when the variable is unset (a job host started by hand or a test).
+    Return whether this is a managed job host. No-op for a direct caller.
     """
 
     raw = os.environ.get("LREKIT_SUPERVISOR_PID")
@@ -1272,8 +1333,11 @@ def _watch_supervisor() -> None:
     except ValueError:
         expected = 0
     if expected <= 1:
-        return
+        return False
+    if os.getppid() != expected:
+        _die_orphaned(expected)
     if sys.platform.startswith("linux"):
+        _linux_group_guard(expected)
         with contextlib.suppress(Exception):
             import ctypes
 
@@ -1281,6 +1345,7 @@ def _watch_supervisor() -> None:
     if os.getppid() != expected:
         _die_orphaned(expected)
     _cancel.start_helper_thread(_supervisor_watch_loop, name="lrekit-supervisor-watch", args=(expected,))
+    return True
 
 
 def _supervisor_watch_loop(expected: int) -> None:
