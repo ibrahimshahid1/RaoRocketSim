@@ -132,6 +132,29 @@ def _reporting_only_config(**overrides):
     return RaoSolverConfig(**base)
 
 
+def test_off_chart_wall_seed_reports_fallback_without_chart_values():
+    sol = solve_rao_bvp(_reporting_only_config(epsilon=4.524, formulation="legacy"))
+    diagnostic = sol.construction_diagnostics["design_angles"]
+    assert diagnostic["theta_N_source"] == "chart_domain_seed_fallback"
+    assert diagnostic["seed_angle_source"] == "chart_domain_seed_fallback"
+    assert diagnostic["theta_N_chart_deg"] is None
+    assert diagnostic["theta_E_chart_deg"] is None
+    assert diagnostic["chart_provenance"] is None
+    assert diagnostic["theta_N_seed_deg"] == pytest.approx(diagnostic["theta_N_reported_deg"])
+
+
+def test_seed_angle_lookup_propagates_unexpected_errors(monkeypatch):
+    from lrekit.components.nozzle import geometry
+    from lrekit.components.nozzle.solvers.variational import _design_angles_rad
+
+    def broken_lookup(*args):
+        raise ValueError("could not read chart data")
+
+    monkeypatch.setattr(geometry, "lookup_angles", broken_lookup)
+    with pytest.raises(ValueError, match="could not read chart data"):
+        _design_angles_rad(10.0, 80.0)
+
+
 def test_reported_angles_are_solver_outputs_not_chart(monkeypatch):
     """Characteristic formulation: theta_N is the kernel theta_B (the
     fixed-end secant closure, ~24.7 deg at the reference, within 1 deg of
@@ -188,6 +211,8 @@ def test_reported_angles_are_solver_outputs_not_chart(monkeypatch):
         (25.74, 10.49), abs=1e-9)
     assert diag["theta_N_chart_deg"] == pytest.approx(25.74, abs=1e-9)
     assert diag["theta_E_chart_deg"] == pytest.approx(10.49, abs=1e-9)
+    assert "NASA SP-125 Figure 4-14" in diag["chart_provenance"]
+    assert "sp125-fig4-14:v2" in diag["chart_provenance"]
 
 
 def test_legacy_formulation_keeps_chart_reporting():

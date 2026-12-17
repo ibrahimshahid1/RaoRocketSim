@@ -14,6 +14,7 @@ import pytest
 import numpy as np
 from lrekit.components.nozzle import top_chart
 from lrekit.components.nozzle.geometry import (
+    RaoChartDomainError,
     bell_nozzle_contour,
     lookup_angles,
     rao_chart_domain_status,
@@ -79,9 +80,9 @@ class TestLookupAngles:
             float(top_chart.LENGTH_PERCENT[0]),
             float(top_chart.LENGTH_PERCENT[-1]),
         ]
-        with pytest.raises(ValueError, match=_CHART_DOMAIN_REFUSAL):
+        with pytest.raises(RaoChartDomainError, match=_CHART_DOMAIN_REFUSAL):
             lookup_angles(epsilon, length_pct)
-        with pytest.raises(ValueError, match=_CHART_DOMAIN_REFUSAL):
+        with pytest.raises(RaoChartDomainError, match=_CHART_DOMAIN_REFUSAL):
             bell_nozzle_contour(
                 Rt=0.020, epsilon=epsilon, length_pct=length_pct
             )

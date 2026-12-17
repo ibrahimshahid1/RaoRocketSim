@@ -54,6 +54,7 @@ from lrekit.core.gas_dynamics import (
     area_mach_relation,
     thrust_coefficient as ideal_thrust_coefficient,
 )
+from lrekit.components.nozzle.top_chart import EVIDENCE as TOP_CHART_EVIDENCE
 from lrekit.components.nozzle.solvers.moc import (
     _make_point,
     CharPoint,
@@ -1831,17 +1832,29 @@ def compare_rao_solutions_common_coordinates(
     )
 
 
+def _design_angles_with_source(
+    epsilon: float, length_pct: float, fallback_theta_n_deg: float,
+) -> tuple[float, float, str]:
+    """Return wall seed angles in radians and identify the source."""
+    from lrekit.components.nozzle.geometry import RaoChartDomainError, lookup_angles
+
+    try:
+        theta_n_deg, theta_e_deg = lookup_angles(epsilon, length_pct)
+        source = "chart_lookup"
+    except RaoChartDomainError:
+        theta_n_deg = fallback_theta_n_deg
+        theta_e_deg = max(0.0, 0.5 * fallback_theta_n_deg)
+        source = "chart_domain_seed_fallback"
+    return math.radians(theta_n_deg), math.radians(theta_e_deg), source
+
+
 def _design_angles_rad(epsilon: float, length_pct: float,
                        fallback_theta_n_deg: float = 30.0) -> tuple[float, float]:
     """Return wall design throat/exit angles independently of CE state."""
-    try:
-        from lrekit.components.nozzle.geometry import lookup_angles
-
-        theta_n_deg, theta_e_deg = lookup_angles(epsilon, length_pct)
-    except Exception:
-        theta_n_deg = fallback_theta_n_deg
-        theta_e_deg = max(0.0, 0.5 * fallback_theta_n_deg)
-    return math.radians(theta_n_deg), math.radians(theta_e_deg)
+    theta_n, theta_e, _ = _design_angles_with_source(
+        epsilon, length_pct, fallback_theta_n_deg
+    )
+    return theta_n, theta_e
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -6528,7 +6541,7 @@ def solve_rao_bvp(config: RaoSolverConfig) -> RaoSolution:
     # forward-audit starting line); the *reported* solution angles
     # under the characteristic formulation are solver outputs — see
     # the design-angle reporting block before the RaoSolution return.
-    theta_n_chart, theta_e_chart = _design_angles_rad(
+    theta_n_chart, theta_e_chart, seed_angle_source = _design_angles_with_source(
         config.epsilon, config.length_pct, config.thetaN_guess_deg
     )
     Nx = Rd * math.sin(theta_n_chart)
@@ -7168,21 +7181,25 @@ def solve_rao_bvp(config: RaoSolverConfig) -> RaoSolution:
         theta_e_source = "ce_exit_flow_angle"
     else:
         theta_n_report = float(theta_n_chart)
-        theta_n_source = "chart_lookup"
+        theta_n_source = seed_angle_source
         theta_e_report = float(theta_e_wall_export)
         theta_e_source = "wall_export_slope"
+    actual_chart_lookup = seed_angle_source == "chart_lookup"
     construction_diagnostics["design_angles"] = {
         "theta_N_reported_deg": math.degrees(theta_n_report),
         "theta_E_reported_deg": math.degrees(theta_e_report),
         "theta_N_source": theta_n_source,
         "theta_E_source": theta_e_source,
-        "theta_N_chart_deg": math.degrees(theta_n_chart),
-        "theta_E_chart_deg": math.degrees(theta_e_chart),
+        "seed_angle_source": seed_angle_source,
+        "theta_N_seed_deg": math.degrees(theta_n_chart),
+        "theta_E_seed_deg": math.degrees(theta_e_chart),
+        "theta_N_chart_deg": math.degrees(theta_n_chart) if actual_chart_lookup else None,
+        "theta_E_chart_deg": math.degrees(theta_e_chart) if actual_chart_lookup else None,
         "theta_E_wall_export_deg": math.degrees(theta_e_wall_export),
         "chart_provenance": (
-            "Rao 1960 ARS J. parabola-fit charts (computed at gamma=1.23; "
-            "contours gamma-insensitive per Rao 1961 ARS J. 31(11) p.1490)"
-        ),
+            f"NASA SP-125 Figure 4-14 (PDF p. {TOP_CHART_EVIDENCE['figure_pdf_page']}), "
+            f"reviewer digitization {TOP_CHART_EVIDENCE['chart_id']}"
+        ) if actual_chart_lookup else None,
     }
     return RaoSolution(
         wall_raw=raw_wall,

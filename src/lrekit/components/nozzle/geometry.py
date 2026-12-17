@@ -44,14 +44,18 @@ _interp_theta_e = RegularGridInterpolator(
 )
 
 
+class RaoChartDomainError(ValueError):
+    """A wall-angle lookup requested a point outside the held chart."""
+
+
 def lookup_angles(epsilon: float, length_pct: float) -> tuple[float, float]:
     """
     Interpolate reviewer measurements of SP-125 Figure 4-14 wall angles.
 
     The held chart covers epsilon 5-50 and lengths 60-100 percent.  Values are
     approximate chart readings, with a source-printed anchor at (14, 80).
-    Outside-domain queries raise ValueError; no extrapolation is attributed
-    to the source.  See ``raosim.rao_top_chart.EVIDENCE`` for uncertainty.
+    Outside-domain queries raise ``RaoChartDomainError``. See
+    ``raosim.rao_top_chart.EVIDENCE`` for uncertainty.
 
     Parameters
     ----------
@@ -64,7 +68,7 @@ def lookup_angles(epsilon: float, length_pct: float) -> tuple[float, float]:
     """
     status = rao_chart_domain_status(epsilon, length_pct)
     if not status["in_domain"]:
-        raise ValueError(
+        raise RaoChartDomainError(
             "Rao/TOP angle lookup is outside the held SP-125 chart domain "
             f"epsilon={status['epsilon_range']}, "
             f"length_pct={status['length_pct_range']}; supply independently "

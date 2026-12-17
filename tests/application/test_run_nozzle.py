@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 
+from lrekit.components.nozzle.geometry import RaoChartDomainError
 from lrekit.components.nozzle.throat import (
     REPOSITORY_UPSTREAM_RADIUS_RATIO_EXTENSION_BOUNDS,
     throat_discharge_coefficient_hall,
@@ -691,8 +692,109 @@ def test_bezier_chart_extrapolation_is_refused_even_with_override(tmp_path):
             f"ValueError traceback, not a refusal):\n{output[-4000:]}"
         )
         assert "outside the held SP-125 chart domain" in output, output[-4000:]
-        assert not (out / "contour.csv").exists()
-        assert not (out / "summary.json").exists()
+        assert not out.exists()
+
+
+@pytest.fixture
+def stub_cli_performance(monkeypatch):
+    from lrekit.application import design
+    from lrekit.performance import engine
+
+    performance = SimpleNamespace(
+        propellant_name="test stub", thrust=1.0, Isp=1.0, Cf_actual=1.0,
+        c_star=1.0, c_star_effective=1.0, eta_cstar=1.0, eta_CF=1.0,
+        eta_Isp=1.0, m_dot=1.0, Me=1.0, Pe=1.0,
+    )
+    monkeypatch.setattr(
+        engine, "compute_engine_performance", lambda **kwargs: performance
+    )
+    monkeypatch.setattr(
+        design, "throat_radius_for_target_thrust", lambda *args, **kwargs: 0.02
+    )
+
+
+@pytest.mark.parametrize(
+    ("method", "error_type"),
+    [("bezier", ValueError), ("rao-bvp", RaoChartDomainError)],
+)
+def test_runner_propagates_other_contour_errors(
+    monkeypatch, tmp_path, stub_cli_performance, method, error_type,
+):
+    from lrekit.application import runner
+
+    error = error_type("outside the held SP-125 chart domain")
+
+    def fail_solve(args):
+        raise error
+
+    monkeypatch.setattr(runner, "_solve", fail_solve)
+    out = tmp_path / "blocked"
+    with pytest.raises(error_type) as exc:
+        runner.main([
+            "--no-banner", "--length-pct", "101", "--contour-method", method,
+            "--injector", "none", "--no-electric-pump", "--out", str(out),
+        ])
+    assert exc.value is error
+    assert not out.exists()
+
+
+def test_chart_refusal_preserves_existing_output(tmp_path, stub_cli_performance):
+    from lrekit.application import runner
+
+    out = tmp_path / "existing"
+    out.mkdir()
+    record = out / "summary.json"
+    record.write_text("existing result", encoding="utf-8")
+    exit_code = runner.main([
+        "--no-banner", "--length-pct", "101", "--allow-chart-extrapolation",
+        "--injector", "none", "--no-electric-pump", "--out", str(out),
+    ])
+    assert exit_code == 2
+    assert list(out.iterdir()) == [record]
+    assert record.read_text(encoding="utf-8") == "existing result"
+
+
+@pytest.mark.parametrize(
+    ("name", "expected_method"),
+    [
+        ("test_13kn_sealevel_regen_allstl.args", "bezier"),
+        ("test_13kn_movable_pintle.args", "bezier"),
+        ("test_13kn_rao_bvp_flowfield.args", "rao-bvp"),
+    ],
+)
+def test_d02_checked_in_argfiles_dispatch_to_contour(
+    monkeypatch, tmp_path, stub_cli_performance, name, expected_method,
+):
+    from lrekit.application import runner
+    from lrekit.cli import main
+    from lrekit.components.nozzle import geometry
+    from lrekit.components.pump import brep
+
+    class ContourDispatched(Exception):
+        pass
+
+    def record_dispatch(method, epsilon, length_pct):
+        assert method == expected_method
+        assert (epsilon, length_pct) == (5.0, 80.0)
+        assert geometry.rao_chart_domain_status(epsilon, length_pct)["in_domain"]
+        raise ContourDispatched
+
+    def fake_bezier(*, epsilon, length_pct, **_):
+        record_dispatch("bezier", epsilon, length_pct)
+
+    def fake_bvp(config):
+        record_dispatch("rao-bvp", config.epsilon, config.length_pct)
+
+    argfile = REPO / "examples" / "cli" / name
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["lrekit", f"@{argfile}"])
+    monkeypatch.setattr(brep, "cadquery_available", lambda: True)
+    monkeypatch.setattr(geometry, "bell_nozzle_contour", fake_bezier)
+    monkeypatch.setattr(runner.rv, "solve_rao_bvp", fake_bvp)
+
+    with pytest.raises(ContourDispatched):
+        main()
+    assert not (tmp_path / "builds").exists()
 
 
 def test_explicit_gamma_is_authoritative_across_cli_physics(tmp_path):

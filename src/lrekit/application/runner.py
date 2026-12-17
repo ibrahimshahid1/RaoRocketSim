@@ -348,6 +348,7 @@ from lrekit.components.chamber.geometry import (
 )
 from lrekit.core.materials import get_material, material_names, material_table
 from lrekit.components.cooling.screens import default_coolant_inlet_temperature
+from lrekit.components.nozzle.geometry import RaoChartDomainError
 from lrekit.components.nozzle.solvers.variational import RaoSolverConfig
 from lrekit.components.cooling.geometry import generate_regen_nozzle
 from lrekit.components.nozzle.throat import (
@@ -4360,8 +4361,6 @@ def main(argv: list[str] | None = None) -> int:
     _apply_split_injector_pressure_model(args, ap)
     _validate_pump_args(args, ap)
 
-    args.out.mkdir(parents=True, exist_ok=True)
-
     # ---- config summary --------------------------------------------------
     print(cyan("▸ " + bold("Build plan")))
     style = (f"helical {args.helix_turns:g} turns" if args.helix_turns
@@ -4472,24 +4471,9 @@ def main(argv: list[str] | None = None) -> int:
         print(yellow("    note: full JAX LM solve — this runs for minutes."))
     try:
         sol = _solve(args)
-    except ValueError as exc:
-        # Decision D-02 (2026-12-12): the Bezier contour reads the held
-        # SP-125 Fig. 4-14 v2 chart (epsilon 5-50, length 60-100 %) with no
-        # extrapolation, so lookup_angles raises for points outside it.
-        # Turn that into the typed refusal (exit 2, nothing written), as the
-        # pre-D-02 chart-domain export gate did.  Only that refusal is
-        # converted: any other ValueError (or any error on the rao-bvp path,
-        # which does not raise for off-chart points) propagates unchanged.
-        from lrekit.components.nozzle.geometry import rao_chart_domain_status
-
-        chart_refusal = (
-            not bvp_mode
-            and "outside the held SP-125 chart domain" in str(exc)
-            and not rao_chart_domain_status(
-                args.epsilon, args.length_pct
-            )["in_domain"]
-        )
-        if not chart_refusal:
+    except RaoChartDomainError as exc:
+        # D-02 maps a refused Bezier chart lookup to the CLI's exit code 2.
+        if bvp_mode:
             raise
         print(red(
             f"    contour refused: {exc}  No contour or CAD artifacts "
@@ -4502,6 +4486,7 @@ def main(argv: list[str] | None = None) -> int:
                 "extrapolated values."
             ), flush=True)
         return 2
+    args.out.mkdir(parents=True, exist_ok=True)
     r = sol.residuals
     residual_tol = 2e-3
     gate = r.max_scaled <= residual_tol
